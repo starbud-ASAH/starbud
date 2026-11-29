@@ -1,0 +1,51 @@
+/* Responsif */
+@media (max-width: 860px) {
+  h1 {
+    font-size: 40px;
+  }
+
+  h2 {
+    font-size: 32px;
+  }
+
+  .two,
+  .g4,
+  .gc,
+  .hf,
+  .ft .w,
+  .k4,
+  .fg,
+  .home-ops-grid,
+  .loc-grid,
+  .menu-fav-card {
+    grid-template-columns: 1fr !important;
+  }
+
+  nav.sb-nav a.l {
+    display: none;
+  }
+
+  .ad {
+    grid-template-columns: 1fr;
+  }
+
+  .sb {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .stp {
+    grid-template-columns: 1fr !important;
+  }
+
+  .ai {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .w {
+    padding: 0 20px;
+  }
+}

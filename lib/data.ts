@@ -1,0 +1,372 @@
+export const IMAGES = {
+  logo: "/images/logo.jpg",
+  hero: "/images/hero.jpg",
+  wajan: "/images/wajan.jpg",
+  cer: "/images/cer.jpg",
+  p1: "/images/p1.jpg",
+  p2: "/images/p2.jpg",
+  p3: "/images/p3.jpg",
+  p4: "/images/p4.jpg",
+  p5: "/images/p5.jpg",
+  a: "/images/a.jpg",
+  b: "/images/b.jpg",
+  c: "/images/c.jpg",
+  d: "/images/d.jpg",
+  e: "/images/e.jpg",
+  f: "/images/f.jpg",
+  g: "/images/g.jpg",
+  h: "/images/h.jpg",
+  map: "/images/map.jpg",
+  g1: "/images/g1.jpg",
+  g2: "/images/g2.jpg",
+  g3: "/images/g3.jpg",
+  g4: "/images/g4.jpg",
+  g5: "/images/g5.jpg",
+  g6: "/images/g6.jpg",
+  g7: "/images/g7.jpg",
+  g8: "/images/g8.jpg",
+  g9: "/images/g9.jpg",
+  g10: "/images/g10.jpg",
+} as const;
+
+export type ImageKey = keyof typeof IMAGES;
+
+export const MENU_IMAGE_KEYS = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
+
+export interface MenuItem {
+  id: number;
+  n: string;
+  d: string;
+  p: number;
+  c: number;
+  i: ImageKey;
+  t: string;
+  on: number;
+  fav: boolean | number;
+}
+
+export const CATEGORIES = [
+  "Kopi Kayu Bakar",
+  "Teh & Susu",
+  "Jeruk Segar & Minuman Lain",
+  "Makanan & Kudapan",
+] as const;
+
+const RAW_MENU: Array<[string, string, number, number, ImageKey, string]> = [
+  [
+    "Kopi Hitam Original",
+    "Seduhan pekat robusta khas warkop, aroma smokey tegas dan harum kayu bakar.",
+    5000,
+    0,
+    "h",
+    "#PahitMantap #Smokey",
+  ],
+  [
+    "Es Kopi Susu Gula Aren",
+    "Espresso pekat berpadu susu segar dan lelehan gula aren cair asli berderak es.",
+    12000,
+    0,
+    "c",
+    "#DinginSegar #ManisPas",
+  ],
+  [
+    "Kopi Telur (Talua)",
+    "Kopi tubruk panas dikocok berbusa bersama kuning telur segar dan rempah hangat.",
+    10000,
+    0,
+    "a",
+    "#Creamy #Hangat",
+  ],
+  [
+    "Kopi Jahe Bara",
+    "Kopi tubruk robusta berpadu jahe merah geprek bakar arang yang menghangatkan.",
+    10000,
+    0,
+    "g",
+    "#HangatBadan #PedasSegar",
+  ],
+  [
+    "Teh Tarik Busa Melimpah",
+    "Teh tarik berbusa krim melimpah khas warkop, manis dan pekat.",
+    9000,
+    1,
+    "e",
+    "#Creamy",
+  ],
+  [
+    "Es Lemon Tea Segar",
+    "Teh dingin segar berpadu perasan lemon.",
+    7000,
+    1,
+    "e",
+    "#Segar",
+  ],
+  [
+    "Teh Seduh Manis",
+    "Teh wangi melati klasik diseduh hangat atau dingin.",
+    4000,
+    1,
+    "f",
+    "#Wangi",
+  ],
+  [
+    "Ci Wa Cing Dingin",
+    "Racikan segar herbal khas warkop, manis menyegarkan.",
+    8000,
+    1,
+    "e",
+    "#Herbal",
+  ],
+  [
+    "Es Jeruk Peras Segar",
+    "Jeruk peras asli, dingin dan segar.",
+    6000,
+    2,
+    "b",
+    "#Segar",
+  ],
+  [
+    "Jeruk Hangat Tradisional",
+    "Jeruk peras hangat dengan sentuhan gula batu.",
+    6000,
+    2,
+    "b",
+    "#Hangat",
+  ],
+  [
+    "Milo Panas / Es Mix",
+    "Milo klasik, bisa panas maupun es.",
+    8000,
+    2,
+    "b",
+    "#Manis",
+  ],
+  [
+    "Roti Bakar Bandung Srikaya Arang",
+    "Roti bantal tebal dipanggang di atas bara arang, dibalut srikaya pandan.",
+    10000,
+    3,
+    "d",
+    "#Srikaya",
+  ],
+  [
+    "Telur ½ Matang Kopitiam",
+    "Telur setengah matang gurih ala kopitiam.",
+    7000,
+    3,
+    "d",
+    "#Gurih",
+  ],
+  [
+    "Pisang Goreng Pasir Brown Sugar",
+    "Pisang kepok berselimut adonan pasir renyah, gula palem dan wijen.",
+    10000,
+    3,
+    "d",
+    "#KriukWijen #ManisAlami",
+  ],
+];
+
+export const INITIAL_MENU: MenuItem[] = RAW_MENU.map((m, idx) => ({
+  id: idx + 1,
+  n: m[0],
+  d: m[1],
+  p: m[2],
+  c: m[3],
+  i: m[4],
+  t: m[5],
+  on: 1,
+  fav: [1, 3, 13].includes(idx),
+}));
+
+export const NAV_LINKS = [
+  { href: "/", key: "", label: "Beranda" },
+  { href: "/cerita", key: "cerita", label: "Cerita Kopi" },
+  { href: "/menu", key: "menu", label: "Menu" },
+  { href: "/galeri", key: "galeri", label: "Galeri Suasana" },
+  { href: "/lokasi", key: "lokasi", label: "Lokasi & Info" },
+  { href: "/faq", key: "faq", label: "FAQ" },
+] as const;
+
+export interface StoryStep {
+  title: string;
+  subtitle: string;
+  image: ImageKey;
+  description: string;
+  footer: string;
+}
+
+export const STORY_STEPS: StoryStep[] = [
+  {
+    title: "Biji Kopi Pilihan",
+    subtitle: "Hulu Bahan",
+    image: "p1",
+    description:
+      "Dipetik matang sempurna dari kebun dataran kepulauan, disortir cermat demi kemurnian rasa sebelum tersentuh api.",
+    footer: "Robusta Berkarakter Tebal & Minim Asam",
+  },
+  {
+    title: "Sangrai Kayu Bakar",
+    subtitle: "Sentuhan Bara",
+    image: "p2",
+    description:
+      "Biji kopi disangrai menggunakan kayu bakar; panas kuali tebal mengunci aroma manis karamel alami.",
+    footer: "Bara Kayu Buah Rambutan & Asam Tua",
+  },
+  {
+    title: "Penggilingan Bubuk Segar",
+    subtitle: "Tekstur & Kesegaran",
+    image: "p3",
+    description:
+      "Digiling medium-coarse khusus warkop, menjaga ampas mengendap tenang tanpa rasa pahit berlebih.",
+    footer: "Giling Berkala dalam Porsi Pas Seduh",
+  },
+  {
+    title: "Peracikan & Penyeduhan Langsung",
+    subtitle: "Keterampilan Barista",
+    image: "p4",
+    description:
+      "Kopi diracik dan diseduh ketika dipesan; air mendidih dari teko leher panjang dialirkan presisi.",
+    footer: "Suhu Mendidih 95°C — Seduh Dadakan",
+  },
+  {
+    title: "Siap Disajikan di Meja Ulin",
+    subtitle: "Muara Pertemuan",
+    image: "p5",
+    description:
+      "Secangkir kopi siap dinikmati. Sederhana, hangat, dan tetap mempertahankan karakter racikan Starbud.",
+    footer: "Teman Ngobrol Warga Selasar Citra Niaga",
+  },
+];
+
+export interface GalleryItem {
+  key: ImageKey;
+  index: number;
+  title: string;
+  time: string;
+  aspect: string;
+  rotate: string;
+}
+
+export const GALLERY_ITEMS: GalleryItem[] = [
+  { key: "g1", index: 1, title: "Pendar Lentera & Plang Kayu", time: "19.42 WITA", aspect: "4/3", rotate: "-1.5deg" },
+  { key: "g2", index: 2, title: "Seduh Kain Belacu & Uap Panas", time: "", aspect: "3/4", rotate: "1deg" },
+  { key: "g3", index: 3, title: "Perjumpaan Tanpa Sekat", time: "21.00 WITA", aspect: "4/3", rotate: "-.8deg" },
+  { key: "g4", index: 4, title: "Sangrai Biji di Wajan Besi", time: "Arang Ulin", aspect: "3/4", rotate: "1.2deg" },
+  { key: "g5", index: 5, title: "Selasar Menjelang Maghrib", time: "17.50 WITA", aspect: "4/3", rotate: "-1deg" },
+  { key: "g6", index: 6, title: "Warga & Nada Akustik", time: "23.30 WITA", aspect: "4/3", rotate: ".8deg" },
+  { key: "g7", index: 7, title: "Gerimis di Paving Arkade", time: "22.15 WITA", aspect: "4/3", rotate: "-1.2deg" },
+  { key: "g8", index: 8, title: "Rak Kaleng Seng & Biji Kopi", time: "", aspect: "4/3", rotate: "1deg" },
+  { key: "g9", index: 9, title: "Seduhan Cangkir Kaca Buram", time: "", aspect: "4/3", rotate: "-.6deg" },
+  { key: "g10", index: 10, title: "Lentera Tembaga Larut Malam", time: "00.45 WITA", aspect: "4/3", rotate: "1deg" },
+];
+
+export const FAQ_ITEMS: Array<[string, string]> = [
+  [
+    "Di mana lokasi Warkop Starbud?",
+    "Kawasan Cagar Budaya Citra Niaga Blok B-14, Jalan Niaga Utara, Pelabuhan, Kota Samarinda, Kalimantan Timur 75112. Letaknya di area selasar arkade kayu dengan deretan bangku ulin yang mudah dijangkau dari gerbang utama.",
+  ],
+  [
+    "Kapan jam operasional Starbud?",
+    "Setiap hari 16.00 — 01.00 WITA (Jumat 16.30 — 01.30, akhir pekan hingga 02.00). Pesanan terakhir 30 menit sebelum tutup.",
+  ],
+  [
+    "Apa saja menu yang tersedia?",
+    "Kopi kayu bakar, teh & susu, jeruk segar, serta makanan & kudapan. Lihat selengkapnya di halaman Menu.",
+  ],
+  [
+    "Berapa kisaran harga menu di Starbud?",
+    "Mulai Rp 4.000 hingga sekitar Rp 18.000, tanpa pajak tersembunyi.",
+  ],
+  [
+    "Bagaimana proses pengolahan kopi menggunakan kayu bakar?",
+    "Biji disangrai di atas bara kayu, digiling segar, lalu diracik dan diseduh saat dipesan. Lihat halaman Cerita Kopi.",
+  ],
+  [
+    "Apa yang membuat kopi Starbud memiliki cita rasa khas?",
+    "Sangrai kayu bakar mengunci aroma manis karamel alami dengan karakter robusta yang tebal dan minim asam.",
+  ],
+  [
+    "Bagaimana cara menuju lokasi Starbud?",
+    "Gunakan tombol Buka Petunjuk Arah di halaman Lokasi & Info.",
+  ],
+  [
+    "Bagaimana cara menghubungi Starbud?",
+    "WhatsApp +62 812-5890-1989 atau Instagram @warkopstarbud.",
+  ],
+];
+
+export const DEFAULT_FACILITIES: Array<[string, string]> = [
+  ["WiFi Kencang", "Fiber 150 Mbps, low-latency untuk kerja & nugas."],
+  ["Colokan Tiap Sudut", "Stopkontak tersedia di tiap bilik meja & lesehan."],
+  ["Parkir Motor Luas", "Kapasitas 40+ motor, berpagar, penjaga malam."],
+  ["Musholla Bersih", "Tempat wudhu terpisah, sajadah harum."],
+  ["Zona Udara Segar", "Area semi-outdoor, pendopo bebas asap rokok."],
+];
+
+export interface SalesRow {
+  n: string;
+  q: number;
+  s: number;
+}
+
+export const DEFAULT_SALES: SalesRow[] = [
+  { n: "Kopi Hitam Original", q: 842, s: 842 * 5000 },
+  { n: "Es Kopi Susu Gula Aren", q: 612, s: 612 * 12000 },
+  { n: "Pisang Goreng Pasir", q: 480, s: 480 * 10000 },
+  { n: "Kopi Jahe Bara", q: 180, s: 180 * 10000 },
+];
+
+export const AI_AUDIENCES = [
+  "Mahasiswa Nugas",
+  "Pekerja WFH / Remote",
+  "Komunitas Motor / Nongkrong",
+  "Penikmat Kopi Tradisional",
+] as const;
+
+export const AI_FORMATS = [
+  "Edukasi Sangrai Kayu",
+  "Promo / Diskon Malam",
+  "Story Keseharian",
+  "Behind The Pawon",
+] as const;
+
+export const AI_HOOKS = [
+  "Bara Api Tak Pernah Padam, Deadline Skripsi Pasti Terlewati.",
+  "Satu Tungku, Seribu Cerita Malam.",
+  "Seduhan Arang yang Bikin Obrolan Lupa Waktu.",
+] as const;
+
+export type SiteSettings = Record<string, string>;
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  h1: "Tradisi kopi kayu bakar",
+  h2: "Satu kedai, satu tungku\nkayu bakar.",
+  h3: "Warung kopi tradisional dengan aroma asap kayu pilihan dan biji kopi lokal yang disangrai dengan tangan. Tempat singgah hangat untuk satu cangkir atau sepanjang malam.",
+  h4: "16.00 — 01.00 WIB",
+  h5: "Jl. Rimba Kopi No. 12, Sleman",
+  h6: "Kenapa Kayu Bakar?",
+  h7: "Di Starbud, kami memanggang biji kopi menggunakan kayu bakar. Cara ini sudah menjadi bagian dari tradisi, dan dipercaya mampu menghadirkan aroma khas serta rasa yang lebih dalam pada setiap cangkir.",
+  h8: "Mengenal proses sangrai →",
+  s1: "Mengenal Kopi Starbud Lebih Dekat",
+  s2: "Proses sederhana dan cara tradisional menjadi bagian dari setiap sajian kopi Starbud.",
+  s3: "Starbud menghadirkan sajian kopi dengan cara tradisional yang tetap dipertahankan. Dari proses sangrai menggunakan kayu bakar hingga kopi diracik saat dipesan, setiap tahap menjadi bagian dari karakter kopi yang disajikan.",
+  s4: "Biji Kopi Pilihan|Sangrai Kayu Bakar|Penggilingan Bubuk Segar|Peracikan & Penyeduhan Langsung|Siap Disajikan di Meja Ulin",
+  s5: "Satu Proses, Satu Cangkir Cerita.",
+  s6: "Begitulah perjalanan kopi Starbud, dari proses sangrai kayu bakar hingga menjadi sajian yang menemani waktu berkumpul.",
+  l1: "Jl. Rimba Kopi No. 12, Kawasan Budaya, Sleman, DI Yogyakarta",
+  l2: "100m timur Gapura Gerbang Rimba, samping sanggar ukir bambu.",
+  l3: "-6.2088, 106.8456",
+  l4: "16.00 — 01.00 WIB",
+  l5: "16.30 — 01.30 WIB",
+  l6: "16.00 — 02.00 WIB",
+  l7: "+62 812-5890-1989",
+  l8: "WiFi Kencang|Colokan Tiap Sudut|Parkir Motor Luas|Musholla Bersih|Zona Udara Segar",
+  g1: "STARBUD",
+  g2: "Citra Niaga · Samarinda",
+  g3: "Buka Sekarang · Sampai 11 pm",
+  g4: "Selalu hangat saat senja berlabuh di tepian Mahakam.",
+  g5: "Merawat tradisi tongkrongan warkop bersahaja lewat sangrai kayu arang, biji kopi kepulauan, dan keramahan meja panjang sejak 1989.",
+  g6: "@warkopstarbud",
+  g7: "https://maps.google.com/?q=Citra+Niaga+Samarinda+Warkop+Starbud",
+};
