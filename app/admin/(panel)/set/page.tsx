@@ -3,16 +3,11 @@
 import { SettingsFormPage, type SettingsField } from "@/components/admin/SettingsFormPage";
 
 const SET_FIELDS: SettingsField[] = [
-  { key: "g1", label: "Nama Brand / Kedai", defaultValue: "WARKOP STARBUD" },
+  { key: "g1", label: "Nama Brand / Kedai (Navbar)", defaultValue: "STARBUD" },
   {
     key: "g2",
-    label: "Sub-Tagline Header",
-    defaultValue: "KOPI KAYU BAKAR • CITRA NIAGA",
-  },
-  {
-    key: "g3",
-    label: "Status Badge Operasional",
-    defaultValue: "Buka Sekarang • 16.00 - 01.00 WITA",
+    label: "Tag Lokasi Hero & Footer",
+    defaultValue: "Citra Niaga · Samarinda",
   },
   {
     key: "g4",
@@ -26,10 +21,14 @@ const SET_FIELDS: SettingsField[] = [
       "Merawat tradisi tongkrongan warkop bersahaja lewat sangrai kayu arang.",
     multiline: true,
   },
-  { key: "g6", label: "Akun Instagram", defaultValue: "@warkopstarbud" },
+  {
+    key: "g6",
+    label: "Akun / URL Instagram (Tombol Header & Footer)",
+    defaultValue: "@warkopstarbud",
+  },
   {
     key: "g7",
-    label: "Tautan Google Maps",
+    label: "Tautan Google Maps (Navigasi)",
     defaultValue: "https://maps.google.com/?q=Citra+Niaga+Samarinda+Warkop+Starbud",
   },
 ];

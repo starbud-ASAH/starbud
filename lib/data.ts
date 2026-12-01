@@ -1,6 +1,13 @@
 export const IMAGES = {
   logo: "/images/logo.jpg",
   hero: "/images/hero.jpg",
+  heroBg: "/images/hero-bg.jpg",
+  heroSplash: "/images/hero-splash.jpg",
+  heroCup: "/images/hero-cup.jpg",
+  fav1: "/images/fav-1.png",
+  fav2: "/images/fav-2.png",
+  fav3: "/images/fav-3.png",
+  fav4: "/images/fav-4.png",
   wajan: "/images/wajan.jpg",
   cer: "/images/cer.jpg",
   p1: "/images/p1.jpg",
@@ -54,20 +61,28 @@ export const CATEGORIES = [
 
 const RAW_MENU: Array<[string, string, number, number, ImageKey, string]> = [
   [
-    "Kopi Hitam Original",
-    "Seduhan pekat robusta khas warkop, aroma smokey tegas dan harum kayu bakar.",
+    "Kopi Tubruk Arang",
+    "Bold, earthy, sentuhan rasa karamel gosong gurih khas kayu bakar.",
     5000,
     0,
     "h",
-    "#PahitMantap #Smokey",
+    "#SeduhanMurni #Panas",
   ],
   [
-    "Es Kopi Susu Gula Aren",
-    "Espresso pekat berpadu susu segar dan lelehan gula aren cair asli berderak es.",
+    "Kopi Jahe Bara",
+    "Rempah jahe geprek bakar membakar dinginnya malam obrolan.",
+    10000,
+    0,
+    "g",
+    "#Hangat #Memulihkan",
+  ],
+  [
+    "Kopi Susu Starbud",
+    "Creamy legit, racikan kental manis lokal berpadu ekstrak seduh arang.",
     12000,
     0,
     "c",
-    "#DinginSegar #ManisPas",
+    "#BisaPanas/Dingin",
   ],
   [
     "Kopi Telur (Talua)",
@@ -76,14 +91,6 @@ const RAW_MENU: Array<[string, string, number, number, ImageKey, string]> = [
     0,
     "a",
     "#Creamy #Hangat",
-  ],
-  [
-    "Kopi Jahe Bara",
-    "Kopi tubruk robusta berpadu jahe merah geprek bakar arang yang menghangatkan.",
-    10000,
-    0,
-    "g",
-    "#HangatBadan #PedasSegar",
   ],
   [
     "Teh Tarik Busa Melimpah",
@@ -158,12 +165,12 @@ const RAW_MENU: Array<[string, string, number, number, ImageKey, string]> = [
     "#Gurih",
   ],
   [
-    "Pisang Goreng Pasir Brown Sugar",
-    "Pisang kepok berselimut adonan pasir renyah, gula palem dan wijen.",
+    "Pisang Goreng Pasir",
+    "Pisang kepok manis renyah bertabur gula aren dan wijen sangrai.",
     10000,
     3,
     "d",
-    "#KriukWijen #ManisAlami",
+    "#CemilanTemanNgopi",
   ],
 ];
 
@@ -176,7 +183,7 @@ export const INITIAL_MENU: MenuItem[] = RAW_MENU.map((m, idx) => ({
   i: m[4],
   t: m[5],
   on: 1,
-  fav: [1, 3, 13].includes(idx),
+  fav: [0, 1, 2, 13].includes(idx),
 }));
 
 export const NAV_LINKS = [
@@ -340,14 +347,15 @@ export const AI_HOOKS = [
 export type SiteSettings = Record<string, string>;
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  h1: "Tradisi kopi kayu bakar",
-  h2: "Satu kedai, satu tungku\nkayu bakar.",
+  h1: "WARKOP STARBUD",
+  h2: "Tempat Singgah,\nCerita Secangkir Kopi.",
   h3: "Warung kopi tradisional dengan aroma asap kayu pilihan dan biji kopi lokal yang disangrai dengan tangan. Tempat singgah hangat untuk satu cangkir atau sepanjang malam.",
   h4: "16.00 — 01.00 WIB",
-  h5: "Jl. Rimba Kopi No. 12, Sleman",
-  h6: "Kenapa Kayu Bakar?",
+  h5: "Citra Niaga, Samarinda",
+  h6: "CERITA STARBUD",
   h7: "Di Starbud, kami memanggang biji kopi menggunakan kayu bakar. Cara ini sudah menjadi bagian dari tradisi, dan dipercaya mampu menghadirkan aroma khas serta rasa yang lebih dalam pada setiap cangkir.",
-  h8: "Mengenal proses sangrai →",
+  h8: "Mengenal proses sangrai",
+  h9: "/images/hero-splash.jpg",
   s1: "Mengenal Kopi Starbud Lebih Dekat",
   s2: "Proses sederhana dan cara tradisional menjadi bagian dari setiap sajian kopi Starbud.",
   s3: "Starbud menghadirkan sajian kopi dengan cara tradisional yang tetap dipertahankan. Dari proses sangrai menggunakan kayu bakar hingga kopi diracik saat dipesan, setiap tahap menjadi bagian dari karakter kopi yang disajikan.",

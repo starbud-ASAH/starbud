@@ -26,7 +26,7 @@ export default function MenuPage() {
   const activeItems = menu.filter(
     (m) => m.on && (selectedCategory < 0 || m.c === selectedCategory),
   );
-  const topFavorites = menu.filter((m) => m.fav && m.on).slice(0, 3);
+  const topFavorites = menu.filter((m) => m.fav && m.on).slice(0, 4);
 
   return (
     <>
@@ -56,7 +56,7 @@ export default function MenuPage() {
             Paling sering dipesan
           </h3>
           <p style={{ color: "#a8a29e", fontSize: 12 }}>
-            Tiga racikan terfavorit yang paling sering menemani obrolan santai.
+            Empat racikan terfavorit yang paling sering menemani obrolan santai.
           </p>
         </div>
 
