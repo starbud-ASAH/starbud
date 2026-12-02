@@ -51,8 +51,12 @@ function readCachedStorage<T>(key: string, fallback: T, isSession = false): T {
   }
 }
 
-function writeStorage<T>(key: string, value: T, isSession = false) {
-  if (typeof window === "undefined") return;
+function writeStorage<T>(
+  key: string,
+  value: T,
+  isSession = false,
+): boolean {
+  if (typeof window === "undefined") return false;
   try {
     const store = isSession ? window.sessionStorage : window.localStorage;
     const raw = JSON.stringify(value);
@@ -60,8 +64,9 @@ function writeStorage<T>(key: string, value: T, isSession = false) {
     const cacheKey = `${isSession ? "s:" : "l:"}${key}`;
     cache.set(cacheKey, { raw, value });
     emitStorageChange();
+    return true;
   } catch {
-    // Ignore quota or storage errors in restricted browsers
+    return false;
   }
 }
 
@@ -84,8 +89,8 @@ export function useMenuItems(): MenuItem[] {
   );
 }
 
-export function saveMenuItems(items: MenuItem[]) {
-  writeStorage("sb_m", items);
+export function saveMenuItems(items: MenuItem[]): boolean {
+  return writeStorage("sb_m", items);
 }
 
 export function useFavoriteIds(): number[] {
@@ -112,8 +117,8 @@ export function useSiteSettings(): SiteSettings {
   );
 }
 
-export function saveSiteSettings(settings: SiteSettings) {
-  writeStorage("sb_s", settings);
+export function saveSiteSettings(settings: SiteSettings): boolean {
+  return writeStorage("sb_s", settings);
 }
 
 export function useGallerySettings(): GallerySettings {

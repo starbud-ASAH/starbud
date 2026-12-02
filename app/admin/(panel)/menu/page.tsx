@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
-import { CATEGORIES, IMAGES } from "@/lib/data";
+import { CATEGORIES, getMenuImageSrc } from "@/lib/data";
 import { saveMenuItems, useMenuItems } from "@/lib/storage";
 import { rp } from "@/lib/utils";
 
@@ -11,9 +11,15 @@ export default function AdminMenuPage() {
   const menu = useMenuItems();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState(-1);
+  const [status, setStatus] = useState<"active" | "inactive" | "all">("active");
+  const activeCount = menu.filter((m) => m.on).length;
+  const inactiveCount = menu.length - activeCount;
 
   const normalizedQuery = search.toLowerCase();
-  const filtered = menu.filter(
+  const statusFiltered = menu.filter(
+    (m) => status === "all" || (status === "active" ? Boolean(m.on) : !m.on),
+  );
+  const filtered = statusFiltered.filter(
     (m) =>
       (category < 0 || m.c === category) &&
       (m.n + m.t).toLowerCase().includes(normalizedQuery),
@@ -45,7 +51,7 @@ export default function AdminMenuPage() {
             TOTAL MENU AKTIF
           </span>
           <b>
-            {menu.filter((m) => m.on).length}{" "}
+            {activeCount}{" "}
             <small style={{ fontSize: 11, color: "#1f9d6e" }}>
               Siap disajikan
             </small>
@@ -90,7 +96,7 @@ export default function AdminMenuPage() {
           }
           onClick={() => setCategory(-1)}
         >
-          SEMUA ({menu.length})
+          SEMUA ({statusFiltered.length})
         </span>
         {CATEGORIES.map((c, i) => (
           <span
@@ -106,6 +112,55 @@ export default function AdminMenuPage() {
             {c.toUpperCase()}
           </span>
         ))}
+        <span
+          style={{
+            marginLeft: 8,
+            fontSize: 9,
+            fontWeight: 700,
+            color: "#57534e",
+          }}
+        >
+          STATUS
+        </span>
+        <button
+          type="button"
+          className={`tab ${status === "active" ? "on" : ""}`}
+          style={
+            status === "active"
+              ? { background: "#1f1b18", color: "#fff", fontWeight: 600 }
+              : { background: "#ede8e2", color: "#1f1b18" }
+          }
+          aria-pressed={status === "active"}
+          onClick={() => setStatus("active")}
+        >
+          AKTIF ({activeCount})
+        </button>
+        <button
+          type="button"
+          className={`tab ${status === "inactive" ? "on" : ""}`}
+          style={
+            status === "inactive"
+              ? { background: "#1f1b18", color: "#fff", fontWeight: 600 }
+              : { background: "#ede8e2", color: "#1f1b18" }
+          }
+          aria-pressed={status === "inactive"}
+          onClick={() => setStatus("inactive")}
+        >
+          NONAKTIF ({inactiveCount})
+        </button>
+        <button
+          type="button"
+          className={`tab ${status === "all" ? "on" : ""}`}
+          style={
+            status === "all"
+              ? { background: "#1f1b18", color: "#fff", fontWeight: 600 }
+              : { background: "#ede8e2", color: "#1f1b18" }
+          }
+          aria-pressed={status === "all"}
+          onClick={() => setStatus("all")}
+        >
+          SEMUA STATUS ({menu.length})
+        </button>
         <input
           id="q"
           style={{ maxWidth: 240, marginLeft: "auto" }}
@@ -131,7 +186,7 @@ export default function AdminMenuPage() {
             {filtered.map((m) => (
               <tr key={m.id}>
                 <td>
-                  <img src={IMAGES[m.i] ?? IMAGES.a} alt={m.n} />
+                  <img src={getMenuImageSrc(m)} alt={m.n} />
                 </td>
                 <td>
                   <b>{m.n}</b>
@@ -177,7 +232,8 @@ export default function AdminMenuPage() {
         </table>
       </div>
       <p style={{ fontSize: 11, color: "#57534e", marginTop: 10 }}>
-        Menampilkan {filtered.length} dari {menu.length} menu
+        Menampilkan {filtered.length} dari {statusFiltered.length} menu dalam
+        filter ini
       </p>
     </AdminPage>
   );

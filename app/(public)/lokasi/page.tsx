@@ -58,7 +58,7 @@ export default function LokasiPage() {
           </div>
           <h1 style={{ marginTop: 20 }}>Temukan Starbud.</h1>
         </div>
-        <p style={{ maxWidth: 380, color: "#d6d3d1" }}>
+        <p className="loc-intro-copy" style={{ maxWidth: 380 }}>
           Pintu selasar kami selalu terbuka untuk Anda yang mencari kehangatan kopi kayu
           bakar dan ketenangan malam Kota Samarinda.
         </p>
@@ -178,7 +178,7 @@ export default function LokasiPage() {
             <h3 style={{ fontSize: 22, fontWeight: 500, margin: "6px 0" }}>
               Ada Rencana Rombongan?
             </h3>
-            <p style={{ fontSize: 12, color: "#a8a29e", marginBottom: 14 }}>
+            <p className="loc-reservation-copy" style={{ fontSize: 12, marginBottom: 14 }}>
               Konfirmasi meja besar sebelum datang atau cek stok seduhan khas malam ini
               langsung.
             </p>

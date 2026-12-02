@@ -6,11 +6,12 @@ import { useState, type FormEvent } from "react";
 import { AdminPage } from "./AdminShell";
 import {
   CATEGORIES,
-  IMAGES,
+  getMenuImageSrc,
   MENU_IMAGE_KEYS,
   type ImageKey,
   type MenuItem,
 } from "@/lib/data";
+import { imageFileToDataUrl } from "@/lib/imageUpload";
 import {
   prependActivityLog,
   saveMenuItems,
@@ -34,9 +35,35 @@ function MenuFormFields({
   const [fav, setFav] = useState(Boolean(existing?.fav));
   const [on, setOn] = useState(existing ? Boolean(existing.on) : true);
   const [imageKey, setImageKey] = useState<ImageKey>(existing?.i ?? "a");
+  const [uploadedImage, setUploadedImage] = useState(existing?.image ?? "");
+  const [imageStatus, setImageStatus] = useState("");
+  const [imageStatusIsError, setImageStatusIsError] = useState(false);
+  const [processingImage, setProcessingImage] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const handleImageSelect = async (file: File) => {
+    setProcessingImage(true);
+    setImageStatus("");
+    setImageStatusIsError(false);
+    try {
+      setUploadedImage(await imageFileToDataUrl(file));
+      setImageStatus("✓ Foto siap disimpan bersama menu.");
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan saat mengolah gambar.";
+      setImageStatusIsError(true);
+      setImageStatus(`✕ ${message}`);
+    } finally {
+      setProcessingImage(false);
+    }
+  };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (processingImage) return;
+    setFormError("");
     const numericPrice = Number(price) || 0;
     const itemData: Omit<MenuItem, "id"> = {
       n: name.trim(),
@@ -44,6 +71,7 @@ function MenuFormFields({
       p: numericPrice,
       c: category,
       i: imageKey,
+      image: uploadedImage || undefined,
       t: tags.trim(),
       fav: fav ? 1 : 0,
       on: on ? 1 : 0,
@@ -53,7 +81,10 @@ function MenuFormFields({
       ? menu.map((m) => (m.id === existing.id ? { ...m, ...itemData } : m))
       : [...menu, { id: Date.now(), ...itemData }];
 
-    saveMenuItems(nextMenu);
+    if (!saveMenuItems(nextMenu)) {
+      setFormError("Gagal menyimpan menu. Periksa ruang penyimpanan browser.");
+      return;
+    }
     prependActivityLog(
       `${existing ? "Pembaruan" : "Penambahan"} menu "${itemData.n}" — ${rp(itemData.p)}.`,
     );
@@ -143,13 +174,52 @@ function MenuFormFields({
           <h3 style={{ fontWeight: 500 }}>Foto Sajian Menu</h3>
           <img
             id="pv"
-            src={IMAGES[imageKey]}
+            src={getMenuImageSrc({ i: imageKey, image: uploadedImage || undefined })}
             alt={name || "Preview foto menu"}
-            style={{ borderRadius: 12, margin: "14px 0", width: "100%" }}
+            style={{
+              borderRadius: 12,
+              margin: "14px 0",
+              width: "100%",
+              maxHeight: 240,
+              objectFit: "cover",
+            }}
           />
+          <label htmlFor="m-image">Upload foto dari perangkat</label>
+          <input
+            id="m-image"
+            type="file"
+            accept="image/*"
+            disabled={processingImage}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              if (file) void handleImageSelect(file);
+            }}
+          />
+          <p style={{ fontSize: 11, color: "#57534e", marginTop: 6 }}>
+            JPG, PNG, atau WebP. Maksimal 10 MB; foto dikompresi dan disimpan di
+            browser ini.
+          </p>
+          {imageStatus ? (
+            <p
+              role={imageStatusIsError ? "alert" : "status"}
+              style={{
+                color: imageStatusIsError ? "#b42318" : "#1f9d6e",
+                fontSize: 11,
+              }}
+            >
+              {imageStatus}
+            </p>
+          ) : null}
           <select
             value={imageKey}
-            onChange={(e) => setImageKey(e.target.value as ImageKey)}
+            aria-label="Pilih foto bawaan"
+            onChange={(e) => {
+              setImageKey(e.target.value as ImageKey);
+              setUploadedImage("");
+              setImageStatus("");
+              setImageStatusIsError(false);
+            }}
           >
             {MENU_IMAGE_KEYS.map((k) => (
               <option key={k} value={k}>
@@ -166,10 +236,15 @@ function MenuFormFields({
         <Link className="btn o" href="/admin/menu">
           BATAL
         </Link>
-        <button type="submit" className="btn d">
+        <button type="submit" className="btn d" disabled={processingImage}>
           SIMPAN PERUBAHAN
         </button>
       </div>
+      {formError ? (
+        <p role="alert" style={{ color: "#b42318", marginTop: 10 }}>
+          {formError}
+        </p>
+      ) : null}
     </form>
   );
 }

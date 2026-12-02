@@ -3,32 +3,36 @@
 import { SettingsFormPage, type SettingsField } from "@/components/admin/SettingsFormPage";
 
 const HOME_FIELDS: SettingsField[] = [
-  { key: "h1", label: "Label Kecil Atas", defaultValue: "TRADISI KOPI KAYU BAKAR" },
+  { key: "h1", label: "Judul Utama Hero", defaultValue: "WARUNG KOPI STARBUD" },
   {
     key: "h2",
-    label: "Judul Utama (Headline)",
-    defaultValue: "Satu kedai, satu tungku kayu bakar.",
-  },
-  {
-    key: "h3",
-    label: "Paragraf Pembuka",
-    defaultValue:
-      "Warung kopi tradisional dengan aroma asap kayu pilihan dan biji kopi lokal yang disangrai dengan tangan.",
+    label: "Subjudul Hero (Opsional)",
+    defaultValue: "Tempat Singgah,\nCerita Secangkir Kopi.",
     multiline: true,
   },
-  { key: "h4", label: "Teks Jam Seduh", defaultValue: "16.00 — 01.00 WIB" },
-  { key: "h5", label: "Ringkasan Alamat", defaultValue: "Jl. Rimba Kopi No. 12, Sleman" },
-  { key: "h6", label: "Judul Bagian Filosofi", defaultValue: "Kenapa Kayu Bakar?" },
+  { key: "h4", label: "Jam Operasional (Hero & Operasional)", defaultValue: "16.00 — 01.00 WITA" },
+  {
+    key: "h5",
+    label: "Ringkasan Lokasi (Hero)",
+    defaultValue: "Citra Niaga Blok B-14, Pelabuhan, Kec. Samarinda Kota, Kota Samarinda",
+  },
+  { key: "h6", label: "Judul Bagian Cerita / Filosofi", defaultValue: "CERITA STARBUD" },
   {
     key: "h7",
     label: "Isi Paragraf Filosofi",
-    defaultValue: "Di Starbud, kami memanggang biji kopi menggunakan kayu bakar.",
+    defaultValue: "Di Starbud, kami memanggang biji kopi menggunakan kayu bakar. Cara ini sudah menjadi bagian dari tradisi, dan dipercaya mampu menghadirkan aroma khas serta rasa yang lebih dalam pada setiap cangkir.",
     multiline: true,
   },
   {
     key: "h8",
-    label: "Teks Tombol Tautan",
-    defaultValue: "Mengenal proses sangrai →",
+    label: "Teks Tombol Cerita Kopi",
+    defaultValue: "Kisah Starbud",
+  },
+  {
+    key: "h9",
+    label: "Foto Utama Hero",
+    defaultValue: "/images/hero-splash.jpg",
+    type: "image",
   },
 ];
 

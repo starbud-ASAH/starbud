@@ -129,6 +129,22 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
             alignItems: "center",
           }}
         >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 5V3" />
+            <circle cx="12" cy="2.5" r="1" />
+            <rect x="4" y="7" width="16" height="13" rx="4" />
+            <path d="M2 12h2m16 0h2M9 12h.01M15 12h.01M9 16h6" />
+          </svg>
           <span>Tanya Kopi AI</span>
           <button
             type="button"
@@ -155,8 +171,44 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
         />
       </div>
 
-      <button id="fab" type="button" onClick={() => openBot()}>
-        ✦ Tanya Kopi AI
+      <button
+        id="fab"
+        type="button"
+        onClick={() => openBot()}
+        aria-label="Tanya Kopi AI"
+        title="Tanya Kopi AI"
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5V3" />
+          <circle cx="12" cy="2.5" r="1" />
+          <rect x="4" y="7" width="16" height="13" rx="4" />
+          <path d="M2 12h2m16 0h2M9 12h.01M15 12h.01M9 16h6" />
+        </svg>
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          style={{ display: "none" }}
+        >
+          <path d="M12 2a9 9 0 0 0-9 9v3.5A2.5 2.5 0 0 0 5.5 17H7a1.5 1.5 0 0 0 1.5-1.5v-4A1.5 1.5 0 0 0 7 10H5.07A7.002 7.002 0 0 1 18.93 10H17a1.5 1.5 0 0 0-1.5 1.5v4A1.5 1.5 0 0 0 17 17h1.18a5.5 5.5 0 0 1-4.12 2.86A2 2 0 0 0 12.5 19h-1a1.5 1.5 0 0 0 0 3h1a2 2 0 0 0 1.85-1.24A7.5 7.5 0 0 0 21 14.5V11a9 9 0 0 0-9-9Z" />
+        </svg>
+        <span>Tanya Kopi AI</span>
       </button>
     </PublicShellContext.Provider>
   );

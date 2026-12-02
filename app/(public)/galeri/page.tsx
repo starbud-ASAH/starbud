@@ -15,30 +15,20 @@ export default function GaleriPage() {
 
   return (
     <>
-      <div
-        className="hero"
-        style={{
-          minHeight: 300,
-          background: "radial-gradient(#3a2f26,#0d0b0a)",
-        }}
-      >
-        <div className="w">
-          <span
-            className="pill"
-            style={{ display: "inline-flex", background: "#fff", color: "#000" }}
-          >
-            DOKUMENTASI VISUAL · CITRA NIAGA, SAMARINDA
-          </span>
-          <h1 style={{ fontSize: 48, marginTop: 20 }}>
-            Sudut, Selasar, dan
-            <br />
-            Suasana yang Bernyawa.
-          </h1>
-        </div>
-      </div>
+      <header className="gallery-hero">
+        <h1>DOKUMENTASI STARBUD</h1>
+        <svg
+          className="gallery-hero-wave"
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M0 8C170 62 350 72 535 40C710 10 840 12 1010 35C1185 60 1300 42 1440 0V120H0V8Z" />
+        </svg>
+      </header>
 
-      <div className="sec">
-        <div className="hf">
+      <section className="gallery-content" aria-label="Dokumentasi suasana Starbud">
+        <div className="gallery-grid">
           {visibleItems.map((g) => {
             const customTitle = gallerySettings[`t${g.index}`];
             const title =
@@ -51,23 +41,21 @@ export default function GaleriPage() {
             } as CSSProperties;
 
             return (
-              <div
+              <button
                 key={g.key}
+                type="button"
+                className="gallery-frame"
                 style={style}
+                aria-label={`Buka foto: ${title}`}
+                title={title}
                 onClick={() => openLightbox(IMAGES[g.key])}
               >
                 <img src={IMAGES[g.key]} alt={title} />
-                <b>
-                  NO. {String(g.index).padStart(2, "0")} — {title}
-                </b>
-                <span className="sm" style={{ fontSize: 8, color: "#78716c" }}>
-                  {g.time}
-                </span>
-              </div>
+              </button>
             );
           })}
         </div>
-      </div>
+      </section>
     </>
   );
 }
