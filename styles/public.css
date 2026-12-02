@@ -58,7 +58,7 @@ nav.sb-nav {
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(20, 16, 14, 0.96);
+  background: rgba(8, 8, 8, 0.96);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -67,7 +67,7 @@ nav.sb-nav .nav-bar-inner {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  height: 64px;
+  height: 56px;
   gap: 20px;
 }
 
@@ -83,16 +83,11 @@ nav.sb-nav .nav-bar-inner {
   white-space: nowrap;
 }
 
-.nav-cup-icon {
-  color: #ffffff;
-  flex-shrink: 0;
-}
-
 .nav-links {
   justify-self: center;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 22px;
 }
 
 nav.sb-nav a.l {
@@ -1411,8 +1406,7 @@ html[data-theme=light] .tab.on {
 }
 
 /* Navbar links & mobile drawer in light mode */
-html[data-theme="light"] nav.sb-nav .lg,
-html[data-theme="light"] .nav-cup-icon {
+html[data-theme="light"] nav.sb-nav .lg {
   color: #1f1b18;
 }
 
