@@ -12,6 +12,7 @@ const ADMIN_NAV = [
   { href: "/admin/menu", key: "menu", label: "Kelola Menu" },
   { href: "/admin/story", key: "story", label: "Kelola Cerita" },
   { href: "/admin/gal", key: "gal", label: "Kelola Galeri" },
+  { href: "/admin/faq", key: "faq", label: "Kelola FAQ" },
   { href: "/admin/loc", key: "loc", label: "Kelola Lokasi & Info" },
   { href: "/admin/ai", key: "ai", label: "Ide Konten AI" },
   { href: "/admin/stat", key: "stat", label: "Analisis Produk" },

@@ -2,13 +2,19 @@
 
 import { useState } from "react";
 import { usePublicShell } from "@/components/public/PublicShellContext";
-import { CATEGORIES, getMenuImageSrc } from "@/lib/data";
-import { toggleFavoriteId, useFavoriteIds, useMenuItems } from "@/lib/storage";
+import { getMenuImageSrc } from "@/lib/data";
+import {
+  toggleFavoriteId,
+  useFavoriteIds,
+  useMenuCategories,
+  useMenuItems,
+} from "@/lib/storage";
 import { rp } from "@/lib/utils";
 
 export default function MenuPage() {
   const { openBot } = usePublicShell();
   const menu = useMenuItems();
+  const categories = useMenuCategories();
   const favIds = useFavoriteIds();
   const [selectedCategory, setSelectedCategory] = useState<number>(() => {
     if (typeof window === "undefined") return -1;
@@ -60,7 +66,7 @@ export default function MenuPage() {
                         Favorit pelanggan No. {index + 1}
                       </span>
                       <span className="menu-feature-category">
-                        {CATEGORIES[item.c]}
+                        {categories[item.c] ?? "Menu"}
                       </span>
                     </div>
                     <h3>{item.n}</h3>
@@ -109,20 +115,20 @@ export default function MenuPage() {
             >
               Semua Menu
             </button>
-            {CATEGORIES.map((category, index) => (
+            {categories.map((category, index) => (
               <button
-                key={category}
+                key={`${category}-${index}`}
                 type="button"
                 className={`tab ${selectedCategory === index ? "on" : ""}`}
                 onClick={() => handleCategoryChange(index)}
                 aria-pressed={selectedCategory === index}
               >
-                {index === 2 ? "Jeruk Segar" : category}
+                {category.startsWith("Jeruk") ? "Jeruk Segar" : category}
               </button>
             ))}
           </div>
 
-          {CATEGORIES.map((categoryName, index) => {
+          {categories.map((categoryName, index) => {
             const items = activeItems.filter((item) => item.c === index);
             if (!items.length) return null;
 

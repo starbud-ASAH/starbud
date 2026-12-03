@@ -3,15 +3,25 @@
 import type { CSSProperties } from "react";
 import { usePublicShell } from "@/components/public/PublicShellContext";
 import { GALLERY_ITEMS, IMAGES } from "@/lib/data";
-import { useGallerySettings } from "@/lib/storage";
+import { useGalleryItems, type GalleryRecord } from "@/lib/storage";
+
+const FALLBACK_GALLERY: GalleryRecord[] = GALLERY_ITEMS.map((item) => ({
+  id: item.index,
+  src: IMAGES[item.key],
+  title: item.title,
+  time: item.time,
+  aspect: item.aspect,
+  rotate: item.rotate,
+  urutan: item.index,
+  aktif: true,
+}));
 
 export default function GaleriPage() {
-  const gallerySettings = useGallerySettings();
+  const galleryItems = useGalleryItems();
   const { openLightbox } = usePublicShell();
 
-  const visibleItems = GALLERY_ITEMS.filter(
-    (item) => gallerySettings[`o${item.index}`] !== 0,
-  );
+  const items = galleryItems.length ? galleryItems : FALLBACK_GALLERY;
+  const visibleItems = items.filter((item) => item.aktif);
 
   return (
     <>
@@ -30,11 +40,7 @@ export default function GaleriPage() {
       <section className="gallery-content" aria-label="Dokumentasi suasana Starbud">
         <div className="gallery-grid">
           {visibleItems.map((g) => {
-            const customTitle = gallerySettings[`t${g.index}`];
-            const title =
-              typeof customTitle === "string" && customTitle.trim()
-                ? customTitle
-                : g.title;
+            const title = g.title || "Dokumentasi Starbud";
             const style = {
               "--r": g.rotate,
               "--a": g.aspect,
@@ -42,15 +48,15 @@ export default function GaleriPage() {
 
             return (
               <button
-                key={g.key}
+                key={g.id}
                 type="button"
                 className="gallery-frame"
                 style={style}
                 aria-label={`Buka foto: ${title}`}
                 title={title}
-                onClick={() => openLightbox(IMAGES[g.key])}
+                onClick={() => openLightbox(g.src)}
               >
-                <img src={IMAGES[g.key]} alt={title} />
+                <img src={g.src} alt={title} />
               </button>
             );
           })}

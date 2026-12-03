@@ -135,6 +135,24 @@ nav.sb-nav a.l.on {
   gap: 8px;
 }
 
+.nav-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 230px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #1f1b18;
+  border: 1px solid #302823;
+  color: #d6d3d1;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .nav-mobile-toggle {
   display: none;
   width: 34px;
@@ -3598,6 +3616,10 @@ html[data-theme="light"] .menu-item-footer button {
   }
 
   .nav-links {
+    display: none;
+  }
+
+  .nav-status {
     display: none;
   }
 

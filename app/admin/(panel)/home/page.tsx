@@ -1,5 +1,6 @@
 "use client";
 
+import { PromoEditor } from "@/components/admin/PromoEditor";
 import { SettingsFormPage, type SettingsField } from "@/components/admin/SettingsFormPage";
 
 const HOME_FIELDS: SettingsField[] = [
@@ -42,6 +43,8 @@ export default function AdminHomePage() {
       title="Kelola Tampilan Beranda"
       subtitle="Perbarui teks utama yang tampil di halaman depan website (judul utama langsung berubah di Beranda)."
       fields={HOME_FIELDS}
-    />
+    >
+      <PromoEditor />
+    </SettingsFormPage>
   );
 }

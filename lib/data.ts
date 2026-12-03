@@ -251,6 +251,57 @@ export const STORY_STEPS: StoryStep[] = [
   },
 ];
 
+export interface PromoBeranda {
+  aktif: boolean;
+  badge: string;
+  diskon: string;
+  judul: string;
+  deskripsi: string;
+  kode: string;
+  catatan: string;
+  bannerUrl: string;
+}
+
+export const DEFAULT_PROMO: PromoBeranda = {
+  aktif: true,
+  badge: "PROMO",
+  diskon: "5%",
+  judul: "Ngopi Asyik, Harga Menarik.",
+  deskripsi:
+    "Nikmati potongan spesial hari ini untuk setiap seduhan kopi kayu bakar dan kudapan hangat di kedai.",
+  kode: "STARBUD5",
+  catatan: "",
+  bannerUrl: IMAGES.g2,
+};
+
+export interface HeroSlide {
+  src: string;
+  alt: string;
+}
+
+export const HERO_SLIDES: HeroSlide[] = [
+  {
+    src: IMAGES.g10,
+    alt: "Seduhan kopi dengan teko tembaga di atas bara kayu bakar Starbud",
+  },
+  {
+    src: IMAGES.wajan,
+    alt: "Proses sangrai biji kopi tradisional di atas wajan kayu bakar",
+  },
+  {
+    src: IMAGES.g2,
+    alt: "Peracikan dan penuangan seduhan kopi Starbud secara langsung",
+  },
+  {
+    src: IMAGES.cer,
+    alt: "Peracik menyangrai kopi dengan alat tradisional di atas kayu bakar",
+  },
+  {
+    src: IMAGES.p3,
+    alt: "Bubuk kopi segar dan biji kopi yang siap diseduh",
+  },
+];
+
 export interface GalleryItem {
   key: ImageKey;
   index: number;
@@ -314,6 +365,11 @@ export const DEFAULT_FACILITIES: Array<[string, string]> = [
   ["Parkir Motor Luas", "Kapasitas 40+ motor, berpagar, penjaga malam."],
   ["Musholla Bersih", "Tempat wudhu terpisah, sajadah harum."],
   ["Zona Udara Segar", "Area semi-outdoor, pendopo bebas asap rokok."],
+];
+
+export const DEFAULT_LOGS = [
+  "Pembaruan harga menu sajian — Es Kopi Susu Gula Aren disesuaikan menjadi Rp 11.000.",
+  "Penambahan 1 foto dokumentasi baru.",
 ];
 
 export interface SalesRow {

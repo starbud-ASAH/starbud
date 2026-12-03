@@ -10,10 +10,23 @@ import {
   IMAGES,
 } from "@/lib/data";
 import {
-  useGallerySettings,
+  useGalleryItems,
   useMenuItems,
+  usePromo,
   useSiteSettings,
+  type GalleryRecord,
 } from "@/lib/storage";
+
+const FALLBACK_GALLERY: GalleryRecord[] = GALLERY_ITEMS.map((item) => ({
+  id: item.index,
+  src: IMAGES[item.key],
+  title: item.title,
+  time: item.time,
+  aspect: item.aspect,
+  rotate: item.rotate,
+  urutan: item.index,
+  aktif: true,
+}));
 
 const FEATURED_ORDER: Record<string, number> = {
   h: 0,
@@ -39,7 +52,8 @@ function formatMenuMeta(tagString: string): string {
 export default function HomePage() {
   const menu = useMenuItems();
   const settings = useSiteSettings();
-  const gallerySettings = useGallerySettings();
+  const promo = usePromo();
+  const galleryItems = useGalleryItems();
   const { openLightbox } = usePublicShell();
   const [promoOpen, setPromoOpen] = useState(false);
 
@@ -53,6 +67,8 @@ export default function HomePage() {
   }, [promoOpen]);
 
   const h1 = settings.h1 ?? DEFAULT_SITE_SETTINGS.h1;
+  const h2 = settings.h2 ?? DEFAULT_SITE_SETTINGS.h2;
+  const h3 = settings.h3 ?? DEFAULT_SITE_SETTINGS.h3;
   const h4 = settings.h4 ?? DEFAULT_SITE_SETTINGS.h4;
   const h5 = settings.h5 ?? DEFAULT_SITE_SETTINGS.h5;
   const h6 = settings.h6 ?? DEFAULT_SITE_SETTINGS.h6;
@@ -72,22 +88,17 @@ export default function HomePage() {
         (FEATURED_ORDER[a.i] ?? 99) - (FEATURED_ORDER[b.i] ?? 99),
     );
 
-  const visibleGallery = GALLERY_ITEMS.filter(
-    (item) => gallerySettings[`o${item.index}`] !== 0,
-  );
+  const gallery = galleryItems.length ? galleryItems : FALLBACK_GALLERY;
+  const visibleGallery = gallery.filter((item) => item.aktif);
   const pickGallery = (preferredIdx: number, fallbackPos: number) =>
-    visibleGallery.find((g) => g.index === preferredIdx) ??
+    visibleGallery.find((g) => g.urutan === preferredIdx) ??
     visibleGallery[fallbackPos] ??
-    GALLERY_ITEMS[fallbackPos];
+    gallery[fallbackPos] ??
+    FALLBACK_GALLERY[fallbackPos];
 
   const galLead = pickGallery(3, 0);
   const galTop = pickGallery(6, 1);
   const galBottom = pickGallery(9, 2);
-
-  const getGalleryTitle = (item: (typeof GALLERY_ITEMS)[number], fallback: string) => {
-    const custom = gallerySettings[`t${item.index}`];
-    return typeof custom === "string" && custom.trim() ? custom : fallback;
-  };
 
   return (
     <>
@@ -95,6 +106,43 @@ export default function HomePage() {
       <section className="home-hero">
         <div className="w home-hero-inner">
           <h1 className="home-hero-title">{h1}</h1>
+
+          <div
+            style={{
+              position: "relative",
+              zIndex: 2,
+              maxWidth: 620,
+              margin: "12px auto 0",
+              textAlign: "center",
+            }}
+          >
+            {h2 ? (
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 15,
+                  fontWeight: 600,
+                  lineHeight: 1.5,
+                  color: "#e7e2dc",
+                  whiteSpace: "pre-line",
+                }}
+              >
+                {h2}
+              </p>
+            ) : null}
+            {h3 ? (
+              <p
+                style={{
+                  margin: "8px 0 0",
+                  fontSize: 11.5,
+                  lineHeight: 1.7,
+                  color: "#a8a29e",
+                }}
+              >
+                {h3}
+              </p>
+            ) : null}
+          </div>
 
           <div className="home-hero-media">
             <img
@@ -176,32 +224,32 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* ─── 4. BANNER PROMO 5% ─── */}
-          <div
-            className="home-promo-banner"
-            style={{ backgroundImage: `url(${IMAGES.g2})` }}
-          >
-            <div className="home-promo-top">
-              <div className="home-promo-badge">
-                <span className="home-promo-word">PROMO</span>
-                <span className="home-promo-pct">5%</span>
+          {promo.aktif ? (
+            <div
+              className="home-promo-banner"
+              style={{
+                backgroundImage: `url(${promo.bannerUrl || IMAGES.g2})`,
+              }}
+            >
+              <div className="home-promo-top">
+                <div className="home-promo-badge">
+                  <span className="home-promo-word">{promo.badge}</span>
+                  <span className="home-promo-pct">{promo.diskon}</span>
+                </div>
+                <button
+                  type="button"
+                  className="home-promo-btn"
+                  onClick={() => setPromoOpen(true)}
+                >
+                  Lihat info lebih lanjut
+                </button>
               </div>
-              <button
-                type="button"
-                className="home-promo-btn"
-                onClick={() => setPromoOpen(true)}
-              >
-                Lihat info lebih lanjut
-              </button>
+              <div className="home-promo-bottom">
+                <h3 className="home-promo-title">{promo.judul}</h3>
+                <p className="home-promo-sub">{promo.deskripsi}</p>
+              </div>
             </div>
-            <div className="home-promo-bottom">
-              <h3 className="home-promo-title">Ngopi Asyik, Harga Menarik.</h3>
-              <p className="home-promo-sub">
-                Nikmati potongan spesial hari ini untuk setiap seduhan kopi kayu
-                bakar dan kudapan hangat di kedai.
-              </p>
-            </div>
-          </div>
+          ) : null}
 
           {/* ─── 5. GALERI STARBUD ─── */}
           <div className="home-gallery-sec">
@@ -227,17 +275,17 @@ export default function HomePage() {
               <button
                 type="button"
                 className="home-gallery-card featured"
-                onClick={() => openLightbox(IMAGES[galLead.key])}
-                aria-label={`Perbesar foto ${getGalleryTitle(galLead, "Meja Panjang & Sudut Kehangatan")}`}
+                onClick={() => openLightbox(galLead.src)}
+                aria-label={`Perbesar foto ${galLead.title || "Meja Panjang & Sudut Kehangatan"}`}
               >
                 <img
-                  src={IMAGES[galLead.key]}
-                  alt={getGalleryTitle(galLead, "Meja Panjang & Sudut Kehangatan")}
+                  src={galLead.src}
+                  alt={galLead.title || "Meja Panjang & Sudut Kehangatan"}
                 />
                 <div className="home-gallery-overlay">
                   <span className="home-gallery-tag">SUASANA KEDAI</span>
                   <strong className="home-gallery-cap-lg">
-                    {getGalleryTitle(galLead, "Meja Panjang & Sudut Kehangatan")}
+                    {galLead.title || "Meja Panjang & Sudut Kehangatan"}
                   </strong>
                 </div>
               </button>
@@ -246,31 +294,22 @@ export default function HomePage() {
                 <button
                   type="button"
                   className="home-gallery-card"
-                  onClick={() => openLightbox(IMAGES[galTop.key])}
-                  aria-label={`Perbesar foto ${getGalleryTitle(galTop, galTop.title)}`}
+                  onClick={() => openLightbox(galTop.src)}
+                  aria-label={`Perbesar foto ${galTop.title}`}
                 >
-                  <img
-                    src={IMAGES[galTop.key]}
-                    alt={getGalleryTitle(galTop, galTop.title)}
-                  />
+                  <img src={galTop.src} alt={galTop.title} />
                 </button>
 
                 <button
                   type="button"
                   className="home-gallery-card"
-                  onClick={() => openLightbox(IMAGES[galBottom.key])}
-                  aria-label={`Perbesar foto ${getGalleryTitle(galBottom, galBottom.title)}`}
+                  onClick={() => openLightbox(galBottom.src)}
+                  aria-label={`Perbesar foto ${galBottom.title}`}
                 >
-                  <img
-                    src={IMAGES[galBottom.key]}
-                    alt={getGalleryTitle(galBottom, galBottom.title)}
-                  />
+                  <img src={galBottom.src} alt={galBottom.title} />
                   <div className="home-gallery-overlay compact">
                     <span className="home-gallery-cap-sm">
-                      {getGalleryTitle(
-                        galBottom,
-                        "Ruang Pertemuan & Obrolan Tanpa Sekat",
-                      )}
+                      {galBottom.title || "Ruang Pertemuan & Obrolan Tanpa Sekat"}
                     </span>
                     <span className="home-gallery-time">
                       {galBottom.time || "21.00 WITA"}
@@ -297,7 +336,9 @@ export default function HomePage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="home-promo-modal-head">
-              <span className="home-promo-modal-kicker">PROMO SPESIAL 5%</span>
+              <span className="home-promo-modal-kicker">
+                {promo.badge} SPESIAL {promo.diskon}
+              </span>
               <button
                 type="button"
                 className="home-promo-modal-close"
@@ -308,20 +349,18 @@ export default function HomePage() {
               </button>
             </div>
             <h3 id="promo-modal-title" className="home-promo-modal-title">
-              Ngopi Asyik, Harga Menarik.
+              {promo.judul}
             </h3>
-            <p className="home-promo-modal-desc">
-              Dapatkan potongan langsung <strong>5%</strong> untuk seluruh menu
-              kopi kayu bakar, minuman segar, dan kudapan di Warkop Starbud
-              Citra Niaga.
-            </p>
-            <div className="home-promo-modal-code">
-              <span>KODE PROMO DI KASIR</span>
-              <b>STARBUD5</b>
-            </div>
+            <p className="home-promo-modal-desc">{promo.deskripsi}</p>
+            {promo.kode ? (
+              <div className="home-promo-modal-code">
+                <span>KODE PROMO DI KASIR</span>
+                <b>{promo.kode}</b>
+              </div>
+            ) : null}
             <p className="home-promo-modal-note">
-              Berlaku setiap hari selama jam operasional ({h4}). Tunjukkan
-              tampilan ini saat memesan di kedai.
+              {promo.catatan ||
+                `Berlaku setiap hari selama jam operasional (${h4}). Tunjukkan tampilan ini saat memesan di kedai.`}
             </p>
             <div className="home-promo-modal-actions">
               <Link

@@ -46,6 +46,7 @@ export function Navbar() {
   const pathname = usePathname();
   const settings = useSiteSettings();
   const brand = settings.g1 ?? DEFAULT_SITE_SETTINGS.g1;
+  const statusBadge = settings.g3 ?? DEFAULT_SITE_SETTINGS.g3;
   const instagram = settings.g6 ?? DEFAULT_SITE_SETTINGS.g6;
   const instagramUrl = getInstagramUrl(instagram);
   const storedTheme = useSyncExternalStore<"dark" | "light">(
@@ -101,6 +102,12 @@ export function Navbar() {
         </div>
 
         <div className="nav-actions">
+          {statusBadge ? (
+            <span className="nav-status">
+              <span className="dot" />
+              {statusBadge}
+            </span>
+          ) : null}
           <button
             type="button"
             className="theme-switch"

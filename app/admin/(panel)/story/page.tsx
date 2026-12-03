@@ -1,6 +1,8 @@
 "use client";
 
+import { HeroSlidesEditor } from "@/components/admin/HeroSlidesEditor";
 import { SettingsFormPage, type SettingsField } from "@/components/admin/SettingsFormPage";
+import { StoryStepsEditor } from "@/components/admin/StoryStepsEditor";
 
 const STORY_FIELDS: SettingsField[] = [
   {
@@ -22,12 +24,6 @@ const STORY_FIELDS: SettingsField[] = [
     multiline: true,
   },
   {
-    key: "s4",
-    label: "Tahap 1–5 (judul, pisahkan |)",
-    defaultValue:
-      "Biji Kopi Pilihan|Sangrai Kayu Bakar|Penggilingan Bubuk Segar|Peracikan & Penyeduhan Langsung|Siap Disajikan di Meja Ulin",
-  },
-  {
     key: "s5",
     label: "Slogan Penutup",
     defaultValue: "Satu Proses, Satu Cangkir Cerita.",
@@ -47,6 +43,9 @@ export default function AdminStoryPage() {
       title="Kelola Cerita Kopi"
       subtitle="Kelola teks narasi, alur proses sangrai kayu bakar, dan penutup cerita."
       fields={STORY_FIELDS}
-    />
+    >
+      <StoryStepsEditor />
+      <HeroSlidesEditor />
+    </SettingsFormPage>
   );
 }

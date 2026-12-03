@@ -2,7 +2,7 @@ const MAX_IMAGE_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_STORED_IMAGE_SIZE = 2 * 1024 * 1024;
 const MAX_IMAGE_DIMENSION = 1600;
 
-export async function imageFileToDataUrl(file: File): Promise<string> {
+export async function compressImageFile(file: File): Promise<Blob> {
   if (!file.type.startsWith("image/")) {
     throw new Error("Pilih file gambar yang valid.");
   }
@@ -45,6 +45,10 @@ export async function imageFileToDataUrl(file: File): Promise<string> {
     throw new Error("Ukuran gambar setelah kompresi masih terlalu besar.");
   }
 
+  return blob;
+}
+
+export function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {

@@ -13,6 +13,8 @@ export function Footer() {
   const description = settings.g5 ?? DEFAULT_SITE_SETTINGS.g5;
   const instagram = settings.g6 ?? DEFAULT_SITE_SETTINGS.g6;
   const phone = settings.l7 ?? DEFAULT_SITE_SETTINGS.l7;
+  const hours = settings.h4 ?? DEFAULT_SITE_SETTINGS.h4;
+  const address = settings.h5 ?? DEFAULT_SITE_SETTINGS.h5;
 
   return (
     <footer className="ft">
@@ -31,12 +33,12 @@ export function Footer() {
         </div>
         <div>
           <h5>JAM OPERASIONAL</h5>
-          Setiap Hari <b style={{ float: "right", color: "#fff" }}>16.00 — 01.00 WITA</b>
+          Setiap Hari <b style={{ float: "right", color: "#fff" }}>{hours}</b>
           <p style={{ marginTop: 14, fontStyle: "italic" }}>“{quote}”</p>
         </div>
         <div>
           <h5>KEDAI &amp; KONTAK</h5>
-          Kawasan Cagar Budaya Citra Niaga Blok B-14, Kota Samarinda, Kalimantan Timur
+          {address}
           <br />
           <br />
           {phone}

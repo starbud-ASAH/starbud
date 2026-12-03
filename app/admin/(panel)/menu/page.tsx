@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
-import { CATEGORIES, getMenuImageSrc } from "@/lib/data";
-import { saveMenuItems, useMenuItems } from "@/lib/storage";
+import { getMenuImageSrc } from "@/lib/data";
+import {
+  saveMenuItems,
+  useMenuCategories,
+  useMenuItems,
+} from "@/lib/storage";
 import { rp } from "@/lib/utils";
 
 export default function AdminMenuPage() {
   const menu = useMenuItems();
+  const categories = useMenuCategories();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState(-1);
   const [status, setStatus] = useState<"active" | "inactive" | "all">("active");
@@ -98,9 +103,9 @@ export default function AdminMenuPage() {
         >
           SEMUA ({statusFiltered.length})
         </span>
-        {CATEGORIES.map((c, i) => (
+        {categories.map((c, i) => (
           <span
-            key={c}
+            key={`${c}-${i}`}
             className="tab"
             style={
               category === i
@@ -191,7 +196,7 @@ export default function AdminMenuPage() {
                 <td>
                   <b>{m.n}</b>
                   <br />
-                  <small>{CATEGORIES[m.c]}</small>
+                  <small>{categories[m.c] ?? "Tanpa kategori"}</small>
                 </td>
                 <td>
                   {m.t

@@ -5,16 +5,16 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AdminPage } from "./AdminShell";
 import {
-  CATEGORIES,
   getMenuImageSrc,
   MENU_IMAGE_KEYS,
   type ImageKey,
   type MenuItem,
 } from "@/lib/data";
-import { imageFileToDataUrl } from "@/lib/imageUpload";
+import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
 import {
   prependActivityLog,
   saveMenuItems,
+  useMenuCategories,
   useMenuItems,
 } from "@/lib/storage";
 import { rp } from "@/lib/utils";
@@ -27,6 +27,7 @@ function MenuFormFields({
   menu: MenuItem[];
 }) {
   const router = useRouter();
+  const categories = useMenuCategories();
   const [name, setName] = useState(existing?.n ?? "");
   const [category, setCategory] = useState(existing?.c ?? 0);
   const [price, setPrice] = useState(existing ? String(existing.p) : "");
@@ -46,7 +47,7 @@ function MenuFormFields({
     setImageStatus("");
     setImageStatusIsError(false);
     try {
-      setUploadedImage(await imageFileToDataUrl(file));
+      setUploadedImage(await imageFileToPublicUrl(file, "menu"));
       setImageStatus("✓ Foto siap disimpan bersama menu.");
     } catch (error) {
       const message =
@@ -79,7 +80,7 @@ function MenuFormFields({
 
     const nextMenu = existing
       ? menu.map((m) => (m.id === existing.id ? { ...m, ...itemData } : m))
-      : [...menu, { id: Date.now(), ...itemData }];
+      : [...menu, { id: -Date.now(), ...itemData }];
 
     if (!saveMenuItems(nextMenu)) {
       setFormError("Gagal menyimpan menu. Periksa ruang penyimpanan browser.");
@@ -117,8 +118,8 @@ function MenuFormFields({
                 value={category}
                 onChange={(e) => setCategory(Number(e.target.value))}
               >
-                {CATEGORIES.map((c, i) => (
-                  <option key={c} value={i}>
+                {categories.map((c, i) => (
+                  <option key={`${c}-${i}`} value={i}>
                     {c}
                   </option>
                 ))}
@@ -197,8 +198,8 @@ function MenuFormFields({
             }}
           />
           <p style={{ fontSize: 11, color: "#57534e", marginTop: 6 }}>
-            JPG, PNG, atau WebP. Maksimal 10 MB; foto dikompresi dan disimpan di
-            browser ini.
+            JPG, PNG, atau WebP. Maksimal 10 MB; foto dikompresi lalu diunggah
+            ke Supabase Storage.
           </p>
           {imageStatus ? (
             <p

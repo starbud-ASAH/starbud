@@ -2,25 +2,32 @@
 
 import Link from "next/link";
 import { AdminPage } from "@/components/admin/AdminShell";
-import { useActivityLogs, useMenuItems } from "@/lib/storage";
+import {
+  useActivityLogs,
+  useFaqItems,
+  useGalleryItems,
+  useHeroSlides,
+  useMenuItems,
+} from "@/lib/storage";
 import { rp } from "@/lib/utils";
 
 export default function AdminDashPage() {
   const menu = useMenuItems();
+  const gallery = useGalleryItems();
+  const faq = useFaqItems();
+  const heroSlides = useHeroSlides();
   const logs = useActivityLogs();
 
   const activeCount = menu.filter((m) => m.on).length;
+  const activeGallery = gallery.filter((item) => item.aktif).length;
+  const activeSlides = heroSlides.filter((slide) => slide.aktif).length;
   const topFavorites = menu.filter((m) => m.fav).slice(0, 3);
 
   const kpis = [
-    ["MINAT PETA & NAVIGASI", "342", "Klik rute Google Maps bulan ini."],
-    [
-      "TANYA KOPI AI",
-      "512",
-      "Pertanyaan terjawab seputar fasilitas & varian seduhan.",
-    ],
     ["KATALOG MENU AKTIF", String(activeCount), "Sajian siap seduh di web publik."],
-    ["ARSIP FOTO & NARASI", "18", "Foto terkurasi terbit aktif."],
+    ["FOTO GALERI AKTIF", String(activeGallery), "Dokumentasi suasana terbit di web."],
+    ["FAQ PUBLIK", String(faq.length), "Pertanyaan terjawab untuk pengunjung."],
+    ["SLIDE HERO CERITA", String(activeSlides), "Foto deck aktif di halaman cerita."],
   ] as const;
 
   return (

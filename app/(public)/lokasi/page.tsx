@@ -10,6 +10,7 @@ export default function LokasiPage() {
   const [copied, setCopied] = useState(false);
 
   const address = settings.l1 ?? DEFAULT_SITE_SETTINGS.l1;
+  const patokan = settings.l2 ?? DEFAULT_SITE_SETTINGS.l2;
   const coords = settings.l3 ?? DEFAULT_SITE_SETTINGS.l3;
   const monThu = settings.l4 ?? DEFAULT_SITE_SETTINGS.l4;
   const fri = settings.l5 ?? DEFAULT_SITE_SETTINGS.l5;
@@ -123,6 +124,11 @@ export default function LokasiPage() {
               </span>
               <br />
               <b>{address}</b>
+              {patokan ? (
+                <p style={{ margin: "6px 0 0", fontSize: 11, color: "#57534e" }}>
+                  Patokan: {patokan}
+                </p>
+              ) : null}
             </div>
             <button type="button" className="btn d" onClick={handleCopy}>
               {copied ? "TERSALIN" : "SALIN ALAMAT"}

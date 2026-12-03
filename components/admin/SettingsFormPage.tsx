@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AdminPage } from "./AdminShell";
-import { imageFileToDataUrl } from "@/lib/imageUpload";
+import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
 import { saveSiteSettings, useSiteSettings } from "@/lib/storage";
 
 export interface SettingsField {
@@ -17,10 +17,12 @@ export function SettingsFormPage({
   title,
   subtitle,
   fields,
+  children,
 }: {
   title: string;
   subtitle: string;
   fields: SettingsField[];
+  children?: ReactNode;
 }) {
   const saved = useSiteSettings();
   const [draft, setDraft] = useState<Record<string, string>>({});
@@ -52,7 +54,10 @@ export function SettingsFormPage({
     setStatus("");
     setStatusIsError(false);
     try {
-      const image = await imageFileToDataUrl(file);
+      const image = await imageFileToPublicUrl(
+        file,
+        key === "h9" ? "hero" : "settings",
+      );
       setDraft((prev) => ({ ...prev, [key]: image }));
       setStatus("✓ Gambar siap disimpan. Klik Simpan Perubahan untuk menerapkan.");
     } catch (error) {
@@ -113,7 +118,7 @@ export function SettingsFormPage({
                 />
                 <small style={{ color: "#57534e" }}>
                   JPG, PNG, atau WebP. Maksimal 10 MB; gambar akan dikompresi
-                  dan disimpan di browser ini.
+                  lalu diunggah ke Supabase Storage.
                 </small>
               </div>
             ) : f.multiline ? (
@@ -137,6 +142,7 @@ export function SettingsFormPage({
           </div>
         ))}
       </div>
+      {children}
       {status ? (
         <p
           id="ts"

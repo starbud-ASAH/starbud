@@ -2,31 +2,13 @@
 
 import Link from "next/link";
 import { useRef, useEffect, useState, useCallback } from "react";
-import { DEFAULT_SITE_SETTINGS, IMAGES, STORY_STEPS } from "@/lib/data";
-import { useSiteSettings } from "@/lib/storage";
-
-const HERO_DECK_IMAGES = [
-  {
-    src: IMAGES.g10,
-    alt: "Seduhan kopi dengan teko tembaga di atas bara kayu bakar Starbud",
-  },
-  {
-    src: IMAGES.wajan,
-    alt: "Proses sangrai biji kopi tradisional di atas wajan kayu bakar",
-  },
-  {
-    src: IMAGES.g2,
-    alt: "Peracikan dan penuangan seduhan kopi Starbud secara langsung",
-  },
-  {
-    src: IMAGES.cer,
-    alt: "Peracik menyangrai kopi dengan alat tradisional di atas kayu bakar",
-  },
-  {
-    src: IMAGES.p3,
-    alt: "Bubuk kopi segar dan biji kopi yang siap diseduh",
-  },
-] as const;
+import {
+  DEFAULT_SITE_SETTINGS,
+  HERO_SLIDES,
+  IMAGES,
+  STORY_STEPS,
+} from "@/lib/data";
+import { useHeroSlides, useSiteSettings, useStorySteps } from "@/lib/storage";
 
 const HERO_DECK_SLOTS = [
   { offset: 0, className: "front" },
@@ -38,25 +20,46 @@ const HERO_DECK_SLOTS = [
 
 export default function CeritaPage() {
   const settings = useSiteSettings();
+  const savedSlides = useHeroSlides();
+  const savedSteps = useStorySteps();
   const s1 = settings.s1 ?? DEFAULT_SITE_SETTINGS.s1;
+  const s2 = settings.s2 ?? DEFAULT_SITE_SETTINGS.s2;
   const s3 = settings.s3 ?? DEFAULT_SITE_SETTINGS.s3;
-  const s4 = settings.s4 ?? DEFAULT_SITE_SETTINGS.s4;
   const s5 = settings.s5 ?? DEFAULT_SITE_SETTINGS.s5;
   const s6 = settings.s6 ?? DEFAULT_SITE_SETTINGS.s6;
 
   const [activeDeckIndex, setActiveDeckIndex] = useState(0);
 
-  const customTitles = s4.split("|").map((x) => x.trim());
+  const activeSlides = savedSlides.filter((slide) => slide.aktif);
+  const heroDeck = activeSlides.length
+    ? activeSlides
+    : HERO_SLIDES.map((slide, index) => ({
+        id: index + 1,
+        src: slide.src,
+        alt: slide.alt,
+        urutan: index + 1,
+        aktif: true,
+      }));
+
+  const steps = savedSteps.length
+    ? savedSteps
+    : STORY_STEPS.map((step, index) => ({
+        id: index + 1,
+        title: step.title,
+        subtitle: step.subtitle,
+        description: step.description,
+        footer: step.footer,
+        mediaUrl: IMAGES[step.image],
+        urutan: index + 1,
+      }));
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setActiveDeckIndex(
-        (index) => (index + 1) % HERO_DECK_IMAGES.length,
-      );
+      setActiveDeckIndex((index) => (index + 1) % heroDeck.length);
     }, 3200);
 
     return () => window.clearInterval(timer);
-  }, []);
+  }, [heroDeck.length]);
 
   // Refs for dynamic dotted connecting curve
   const containerRef = useRef<HTMLDivElement>(null);
@@ -158,6 +161,21 @@ export default function CeritaPage() {
             <div className="cer-hero-story-card">
               <h2 className="cer-hero-card-title">{s1}</h2>
               <p className="cer-hero-card-desc">{s3}</p>
+              {s2 ? (
+                <p
+                  style={{
+                    margin: "12px 0 0",
+                    paddingLeft: 12,
+                    borderLeft: "2px solid #b8ab9a",
+                    fontSize: 11.5,
+                    lineHeight: 1.6,
+                    fontStyle: "italic",
+                    color: "#6b6259",
+                  }}
+                >
+                  {s2}
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -165,12 +183,11 @@ export default function CeritaPage() {
           <div className="cer-hero-deck" role="region" aria-label="Galeri proses sejarah kopi Starbud">
             {HERO_DECK_SLOTS.map(({ offset, className }) => {
               const imgIdx =
-                (activeDeckIndex + offset + HERO_DECK_IMAGES.length) %
-                HERO_DECK_IMAGES.length;
-              const item = HERO_DECK_IMAGES[imgIdx];
+                (activeDeckIndex + offset + heroDeck.length) % heroDeck.length;
+              const item = heroDeck[imgIdx];
               return (
                 <button
-                  key={item.src}
+                  key={item.id}
                   type="button"
                   className={`cer-deck-card ${className}`}
                   onClick={() => setActiveDeckIndex(imgIdx)}
@@ -216,14 +233,12 @@ export default function CeritaPage() {
           </svg>
 
           {/* 5 Tahapan Kopi */}
-          {STORY_STEPS.map((step, i) => {
-            const title = customTitles[i] || step.title;
+          {steps.map((step, i) => {
             const stepNum = `0${i + 1}`;
-            const isCardFirst = i % 2 === 1; // Tahap 02 & 04: Card on left, circle on right
+            const isCardFirst = i % 2 === 1;
 
             return (
-              <div key={step.subtitle} className={getStepClass(i)}>
-                {/* Lingkaran Gambar dengan Badge Nomor */}
+              <div key={step.id} className={getStepClass(i)}>
                 <div
                   className="cer-circle-col"
                   ref={(el) => {
@@ -234,19 +249,18 @@ export default function CeritaPage() {
                   <div className="cer-badge">{stepNum}</div>
                   <div className="cer-circle-frame">
                     <img
-                      src={IMAGES[step.image]}
-                      alt={title}
+                      src={step.mediaUrl}
+                      alt={step.title}
                       className="cer-circle-img"
                     />
                   </div>
                 </div>
 
-                {/* Kartu Informasi Putih */}
                 <div className="cer-card" style={{ order: isCardFirst ? 1 : 2 }}>
                   <div className="cer-card-tag">
                     TAHAP {stepNum} — {step.subtitle}
                   </div>
-                  <h3 className="cer-card-title">{title}</h3>
+                  <h3 className="cer-card-title">{step.title}</h3>
                   <p className="cer-card-desc">{step.description}</p>
                   <div className="cer-card-footer">
                     <svg
