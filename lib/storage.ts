@@ -26,18 +26,10 @@ import {
   type GalleryRecord,
 } from "./repositories/gallery";
 import { loadMenu, persistMenu } from "./repositories/menu";
-import {
-  addFavorite,
-  loadActivityLogs,
-  loadAiArchive,
-  loadFaq,
-  loadFavorites,
-  persistActivityLog,
-  persistAiArchive,
-  removeFavorite,
-  type AiArchiveRow,
-  type FaqItem,
-} from "./repositories/misc";
+import { loadActivityLogs, persistActivityLog } from "./repositories/activity";
+import { loadAiArchive, persistAiArchive, type AiArchiveRow } from "./repositories/ai";
+import { addFavorite, loadFavorites, removeFavorite } from "./repositories/favorites";
+import { loadFaq, type FaqItem } from "./repositories/faq";
 import {
   loadSiteSettings,
   loadStorySteps,
