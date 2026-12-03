@@ -46,21 +46,11 @@ export function PromoEditor() {
   };
 
   return (
-    <div className="pn" style={{ marginTop: 16 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
+    <section className="pn home-editor-card home-promo-card">
+      <div className="home-editor-heading">
         <div>
-          <h3 style={{ fontWeight: 500 }}>Banner Promo Beranda</h3>
-          <p style={{ fontSize: 12, color: "#57534e" }}>
-            Tampil sebagai banner promo dan modal detail di halaman beranda.
-          </p>
+          <h3>Promo</h3>
+          <p>Kelola promo yang ditampilkan di halaman depan website.</p>
         </div>
         <button
           type="button"
@@ -82,7 +72,7 @@ export function PromoEditor() {
         Tampilkan banner promo
       </label>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div className="home-promo-fields">
         <div>
           <label htmlFor="promo-badge">Label Badge</label>
           <input
@@ -116,7 +106,7 @@ export function PromoEditor() {
         onChange={(e) => patch({ deskripsi: e.target.value })}
       />
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div className="home-promo-fields">
         <div>
           <label htmlFor="promo-kode">Kode Promo</label>
           <input
@@ -167,6 +157,6 @@ export function PromoEditor() {
           {status}
         </p>
       ) : null}
-    </div>
+    </section>
   );
 }

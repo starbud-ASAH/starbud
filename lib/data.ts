@@ -423,6 +423,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   s4: "Biji Kopi Pilihan|Sangrai Kayu Bakar|Penggilingan Bubuk Segar|Peracikan & Penyeduhan Langsung|Siap Disajikan di Meja Ulin",
   s5: "Satu Proses, Satu Cangkir Cerita.",
   s6: "Begitulah perjalanan kopi Starbud, dari proses sangrai kayu bakar hingga menjadi sajian yang menemani waktu berkumpul.",
+  s7: IMAGES.f,
   l1: "Jl. Rimba Kopi No. 12, Kawasan Budaya, Sleman, DI Yogyakarta",
   l2: "100m timur Gapura Gerbang Rimba, samping sanggar ukir bambu.",
   l3: "-6.2088, 106.8456",

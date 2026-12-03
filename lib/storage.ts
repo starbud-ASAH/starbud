@@ -17,7 +17,6 @@ import {
   savePromo,
   type HeroSlideRecord,
 } from "./repositories/content";
-import { persistFaqItems } from "./repositories/faq";
 import {
   createGalleryItem,
   deleteGalleryItem,
@@ -29,7 +28,6 @@ import { loadMenu, persistMenu } from "./repositories/menu";
 import { loadActivityLogs, persistActivityLog } from "./repositories/activity";
 import { loadAiArchive, persistAiArchive, type AiArchiveRow } from "./repositories/ai";
 import { addFavorite, loadFavorites, removeFavorite } from "./repositories/favorites";
-import { loadFaq, type FaqItem } from "./repositories/faq";
 import {
   loadSiteSettings,
   loadStorySteps,
@@ -49,7 +47,6 @@ interface AppState {
   favorites: number[];
   settings: SiteSettings;
   gallery: GalleryRecord[];
-  faq: FaqItem[];
   ai: AiArchiveItem[];
   logs: string[];
   promo: PromoBeranda;
@@ -62,7 +59,6 @@ const CACHE_KEYS = {
   favorites: "sb_f",
   settings: "sb_s",
   gallery: "sb_g",
-  faq: "sb_faq",
   ai: "sb_ai",
   logs: "sb_log",
   visitor: "sb_v",
@@ -75,7 +71,6 @@ const CACHE_KEYS = {
 const EMPTY_FAVS: number[] = [];
 const EMPTY_SETTINGS: SiteSettings = {};
 const EMPTY_GALLERY: GalleryRecord[] = [];
-const EMPTY_FAQ: FaqItem[] = [];
 const EMPTY_AI: AiArchiveItem[] = [];
 const EMPTY_HERO_SLIDES: HeroSlideRecord[] = [];
 const EMPTY_STORY_STEPS: StoryStepRecord[] = [];
@@ -90,7 +85,6 @@ const state: AppState = {
   favorites: EMPTY_FAVS,
   settings: EMPTY_SETTINGS,
   gallery: EMPTY_GALLERY,
-  faq: EMPTY_FAQ,
   ai: EMPTY_AI,
   logs: DEFAULT_LOGS,
   promo: DEFAULT_PROMO,
@@ -176,9 +170,6 @@ function hydrateFromCache() {
   const gallery = readCache<GalleryRecord[] | null>(CACHE_KEYS.gallery, null);
   if (Array.isArray(gallery)) state.gallery = gallery;
 
-  const faq = readCache<FaqItem[] | null>(CACHE_KEYS.faq, null);
-  if (Array.isArray(faq)) state.faq = faq;
-
   const ai = readCache<AiArchiveItem[] | null>(CACHE_KEYS.ai, null);
   if (Array.isArray(ai)) state.ai = ai;
 
@@ -242,11 +233,6 @@ async function bootstrap() {
     loadGallery(supabase).then((gallery) => {
       state.gallery = gallery;
       writeCache(CACHE_KEYS.gallery, gallery);
-      emit();
-    }),
-    loadFaq(supabase).then((faq) => {
-      state.faq = faq;
-      writeCache(CACHE_KEYS.faq, faq);
       emit();
     }),
     loadAiArchive(supabase).then((ai) => {
@@ -313,8 +299,9 @@ export function useMenuCategories(): string[] {
   return useStore((snapshot) => snapshot.categories, DEFAULT_CATEGORIES);
 }
 
-export function saveMenuItems(items: MenuItem[]): boolean {
+export async function saveMenuItems(items: MenuItem[]): Promise<boolean> {
   const previous = state.menu;
+  const previousFavorites = state.favorites;
   const ids = new Set(items.map((item) => item.id));
   const favorites = state.favorites.filter((id) => ids.has(id));
 
@@ -325,25 +312,24 @@ export function saveMenuItems(items: MenuItem[]): boolean {
   emit();
 
   const supabase = getSupabaseBrowserClient();
-  if (supabase) {
-    void persistMenu(supabase, previous, items)
-      .then(() => loadMenu(supabase))
-      .then((result) => {
-        state.menu = result.items;
-        state.categories = result.categories.length
-          ? result.categories
-          : DEFAULT_CATEGORIES;
-        writeCache(CACHE_KEYS.menu, result.items);
-        writeCache(CACHE_KEYS.categories, state.categories);
-        pruneFavorites();
-        emit();
-      })
-      .catch((error: unknown) => {
-        console.error("[supabase] gagal menyimpan menu:", error);
-      });
-  }
+  if (!supabase) return true;
 
-  return true;
+  try {
+    const savedItems = await persistMenu(supabase, previous, items);
+    state.menu = savedItems;
+    writeCache(CACHE_KEYS.menu, savedItems);
+    pruneFavorites();
+    emit();
+    return true;
+  } catch (error) {
+    state.menu = previous;
+    state.favorites = previousFavorites;
+    writeCache(CACHE_KEYS.menu, previous);
+    writeCache(CACHE_KEYS.favorites, previousFavorites);
+    emit();
+    console.error("[supabase] gagal menyimpan menu:", error);
+    return false;
+  }
 }
 
 export function useFavoriteIds(): number[] {
@@ -476,35 +462,6 @@ export function deleteGalleryItemById(id: number) {
   const supabase = getSupabaseBrowserClient();
   if (supabase && id > 0) {
     void deleteGalleryItem(supabase, id);
-  }
-}
-
-export function useFaqItems(): FaqItem[] {
-  return useStore((snapshot) => snapshot.faq, EMPTY_FAQ);
-}
-
-export async function saveFaqItems(items: FaqItem[]): Promise<boolean> {
-  const previous = state.faq;
-  state.faq = items;
-  writeCache(CACHE_KEYS.faq, items);
-  emit();
-
-  const supabase = getSupabaseBrowserClient();
-  if (!supabase) return true;
-
-  try {
-    await persistFaqItems(supabase, items);
-    const saved = await loadFaq(supabase);
-    state.faq = saved;
-    writeCache(CACHE_KEYS.faq, saved);
-    emit();
-    return true;
-  } catch (error) {
-    state.faq = previous;
-    writeCache(CACHE_KEYS.faq, previous);
-    emit();
-    console.error("[supabase] gagal menyimpan FAQ:", error);
-    return false;
   }
 }
 
@@ -654,4 +611,4 @@ export function setAdminSession(active: boolean) {
   }
 }
 
-export type { AiArchiveRow, FaqItem, GalleryRecord };
+export type { AiArchiveRow, GalleryRecord };

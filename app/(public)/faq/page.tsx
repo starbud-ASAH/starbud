@@ -3,22 +3,19 @@
 import { useState } from "react";
 import { usePublicShell } from "@/components/public/PublicShellContext";
 import { DEFAULT_SITE_SETTINGS, FAQ_ITEMS } from "@/lib/data";
-import { useFaqItems, useSiteSettings } from "@/lib/storage";
+import { useSiteSettings } from "@/lib/storage";
 import { waHref } from "@/lib/utils";
 
 export default function FaqPage() {
   const { openBot } = usePublicShell();
   const settings = useSiteSettings();
-  const faqItems = useFaqItems();
   const [openIndex, setOpenIndex] = useState<number | null>(0);
   const phone = settings.l7 ?? DEFAULT_SITE_SETTINGS.l7;
-  const items = faqItems.length
-    ? faqItems
-    : FAQ_ITEMS.map(([question, answer], index) => ({
-        id: index + 1,
-        question,
-        answer,
-      }));
+  const items = FAQ_ITEMS.map(([question, answer], index) => ({
+    id: index + 1,
+    question,
+    answer,
+  }));
 
   return (
     <section className="faq-page">

@@ -5,7 +5,6 @@ import {
   DEFAULT_LOGS,
   DEFAULT_PROMO,
   DEFAULT_SITE_SETTINGS,
-  FAQ_ITEMS,
   GALLERY_ITEMS,
   HERO_SLIDES,
   IMAGES,
@@ -66,7 +65,6 @@ async function resetContent(sb: SupabaseClient) {
     "activity_logs",
     "hero_slide",
     "promo_beranda",
-    "faq",
     "galeri",
     "fasilitas",
     "jam_buka",
@@ -237,6 +235,7 @@ async function seedStory(sb: SupabaseClient) {
       urutan: 0,
       judul: d.s5,
       isi: d.s6,
+      media_url: d.s7,
       aktif: true,
     },
   ];
@@ -299,34 +298,6 @@ async function seedGallery(sb: SupabaseClient) {
       : await sb.from("galeri").insert(row);
     if (result.error) {
       throw new Error(`Gagal menyemai galeri ${item.title}: ${result.error.message}`);
-    }
-  }
-}
-
-async function seedFaq(sb: SupabaseClient) {
-  const { data, error } = await sb.from("faq").select("id,pertanyaan");
-  if (error) throw new Error(`Gagal membaca FAQ: ${error.message}`);
-  const existing = new Map(
-    ((data ?? []) as Array<{ id: number; pertanyaan: string }>).map((row) => [
-      row.pertanyaan,
-      Number(row.id),
-    ]),
-  );
-
-  for (let index = 0; index < FAQ_ITEMS.length; index += 1) {
-    const [pertanyaan, jawaban] = FAQ_ITEMS[index];
-    const row = {
-      pertanyaan,
-      jawaban,
-      urutan: index + 1,
-      aktif: true,
-    };
-    const id = existing.get(pertanyaan);
-    const result = id
-      ? await sb.from("faq").update(row).eq("id", id)
-      : await sb.from("faq").insert(row);
-    if (result.error) {
-      throw new Error(`Gagal menyemai FAQ: ${result.error.message}`);
     }
   }
 }
@@ -405,7 +376,6 @@ async function main() {
   await seedHours(sb);
   await seedFacilities(sb);
   await seedGallery(sb);
-  await seedFaq(sb);
   await seedPromo(sb);
   await seedHeroSlides(sb);
   await seedLogs(sb);
@@ -419,7 +389,6 @@ async function main() {
     "jam_buka",
     "fasilitas",
     "galeri",
-    "faq",
     "promo_beranda",
     "hero_slide",
     "activity_logs",

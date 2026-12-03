@@ -144,6 +144,7 @@ function defaultCeritaRows(): CeritaSeed[] {
       urutan: 0,
       judul: d.s5,
       isi: d.s6,
+      media_url: d.s7,
       aktif: true,
     },
   ];
@@ -363,6 +364,7 @@ export async function loadSiteSettings(
     s4,
     s5: penutup?.judul ?? d.s5,
     s6: penutup?.isi ?? d.s6,
+    s7: penutup?.media_url ?? d.s7,
     l1: info?.alamat ?? d.l1,
     l2: info?.patokan ?? d.l2,
     l3: coords,
@@ -541,6 +543,7 @@ export async function persistSiteSettings(
       urutan: 0,
       judul: get("s5"),
       isi: get("s6"),
+      media_url: get("s7"),
       aktif: true,
     },
   ];

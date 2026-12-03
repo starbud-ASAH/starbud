@@ -19,15 +19,21 @@ function fallbackSlides(): HeroSlideRecord[] {
   }));
 }
 
-export function HeroSlidesEditor() {
+export function HeroSlidesEditor({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
   const slides = useHeroSlides();
   const [draft, setDraft] = useState<HeroSlideRecord[] | null>(null);
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const source = slides.length ? slides : fallbackSlides();
   const items = draft ?? source;
+  const selectedSlideIndex = Math.min(selectedIndex, Math.max(items.length - 1, 0));
 
   const patchSlide = (index: number, patch: Partial<HeroSlideRecord>) => {
     setDraft((prev) =>
@@ -67,6 +73,9 @@ export function HeroSlidesEditor() {
 
   const removeSlide = (index: number) => {
     setDraft((prev) => (prev ?? source).filter((_, i) => i !== index));
+    setSelectedIndex((current) =>
+      current === index ? Math.max(index - 1, 0) : current > index ? current - 1 : current,
+    );
   };
 
   const handleUpload = async (index: number, file: File) => {
@@ -97,25 +106,55 @@ export function HeroSlidesEditor() {
     setSaving(false);
     setStatusIsError(!ok);
     if (ok) setDraft(null);
-    setStatus(ok ? "✓ Slide hero tersimpan" : "✕ Gagal menyimpan slide");
+    setStatus(ok ? "✓ Foto cover tersimpan" : "✕ Gagal menyimpan foto cover");
   };
 
   return (
-    <div className="pn" style={{ marginTop: 16 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
+    <div className={`story-slide-editor${embedded ? " is-embedded" : ""}`}>
+      <div className="story-slide-heading">
         <div>
-          <h3 style={{ fontWeight: 500 }}>Deck Foto Hero Cerita</h3>
-          <p style={{ fontSize: 12, color: "#57534e" }}>
-            Foto bertumpuk yang berputar otomatis di bagian atas halaman Cerita.
-          </p>
+          <h4>Galeri Background Hero</h4>
+          <p>Pilih foto yang ingin diganti pada cover halaman cerita.</p>
+        </div>
+      </div>
+
+      <div className="story-slide-grid">
+        {items.slice(0, 4).map((slide, index) => (
+          <button
+            type="button"
+            className={`story-slide-thumb${selectedSlideIndex === index ? " is-selected" : ""}`}
+            key={slide.id}
+            aria-pressed={selectedSlideIndex === index}
+            aria-label={`Pilih foto cover ${index + 1}${slide.aktif ? ", aktif" : ", nonaktif"}`}
+            onClick={() => setSelectedIndex(index)}
+          >
+            <img src={slide.src} alt="" />
+            <span className="story-slide-thumb-index">{index + 1}</span>
+            {!slide.aktif ? (
+              <span className="story-slide-thumb-off">Nonaktif</span>
+            ) : null}
+          </button>
+        ))}
+      </div>
+
+      <div className="story-slide-footer">
+        <div className="story-slide-footer-copy">
+          <label className="story-slide-replace-button" htmlFor="hero-slide-replace">
+            Ganti Foto
+            <input
+              id="hero-slide-replace"
+              className="story-file-input"
+              type="file"
+              accept="image/*"
+              disabled={uploadingIndex !== null || items.length === 0}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (file) void handleUpload(selectedSlideIndex, file);
+              }}
+            />
+          </label>
+          <small>{items.filter((slide) => slide.aktif).length} foto digunakan</small>
         </div>
         <button
           type="button"
@@ -123,101 +162,83 @@ export function HeroSlidesEditor() {
           onClick={handleSave}
           disabled={saving || uploadingIndex !== null}
         >
-          {saving ? "Menyimpan..." : "Simpan Slide"}
+          {saving ? "Menyimpan..." : "Simpan Foto"}
         </button>
       </div>
 
-      {items.map((slide, index) => (
-        <div
-          key={slide.id}
-          className="cc"
-          style={{ marginTop: 12, padding: 12, display: "grid", gap: 8 }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <b>Slide {index + 1}</b>
-            <div style={{ display: "flex", gap: 6 }}>
+      <details className="story-slide-advanced">
+        <summary>Pengaturan detail foto</summary>
+        <button type="button" className="btn o" onClick={addSlide}>
+          + Tambah Foto
+        </button>
+        <div className="story-slide-advanced-list">
+          {items.map((slide, index) => (
+            <div className="story-slide-advanced-row" key={slide.id}>
+              <span>Foto {index + 1}</span>
               <button
                 type="button"
-                className="btn o"
-                onClick={() => moveSlide(index, -1)}
-                disabled={index === 0}
+                className="story-slide-select"
+                aria-pressed={selectedSlideIndex === index}
+                onClick={() => setSelectedIndex(index)}
               >
-                ↑
+                {selectedSlideIndex === index ? "Dipilih" : "Pilih"}
               </button>
-              <button
-                type="button"
-                className="btn o"
-                onClick={() => moveSlide(index, 1)}
-                disabled={index === items.length - 1}
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                className="btn o"
-                onClick={() => removeSlide(index)}
-              >
-                Hapus
-              </button>
+              <label htmlFor={`slide-alt-${slide.id}`}>Teks Alt</label>
+              <input
+                id={`slide-alt-${slide.id}`}
+                value={slide.alt}
+                onChange={(event) =>
+                  patchSlide(index, { alt: event.target.value })
+                }
+              />
+              <label className="story-slide-active">
+                <input
+                  type="checkbox"
+                  checked={slide.aktif}
+                  onChange={(event) =>
+                    patchSlide(index, { aktif: event.target.checked })
+                  }
+                />
+                Aktif
+              </label>
+              <div className="story-slide-controls">
+                <button
+                  type="button"
+                  className="story-icon-button"
+                  aria-label={`Pindahkan foto ${index + 1} ke atas`}
+                  onClick={() => moveSlide(index, -1)}
+                  disabled={index === 0}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className="story-icon-button"
+                  aria-label={`Pindahkan foto ${index + 1} ke bawah`}
+                  onClick={() => moveSlide(index, 1)}
+                  disabled={index === items.length - 1}
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  className="story-icon-button is-danger"
+                  aria-label={`Hapus foto ${index + 1}`}
+                  onClick={() => removeSlide(index)}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                  </svg>
+                </button>
+              </div>
             </div>
-          </div>
-
-          <img
-            src={slide.src}
-            alt={slide.alt || `Slide ${index + 1}`}
-            style={{
-              width: "100%",
-              maxHeight: 180,
-              objectFit: "cover",
-              borderRadius: 12,
-              border: "1px solid #d6d3d1",
-            }}
-          />
-          <input
-            type="file"
-            accept="image/*"
-            disabled={uploadingIndex !== null}
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = "";
-              if (file) void handleUpload(index, file);
-            }}
-          />
-
-          <label htmlFor={`slide-alt-${index}`}>Teks Alt</label>
-          <input
-            id={`slide-alt-${index}`}
-            value={slide.alt}
-            onChange={(e) => patchSlide(index, { alt: e.target.value })}
-          />
-
-          <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <input
-              type="checkbox"
-              style={{ width: "auto" }}
-              checked={slide.aktif}
-              onChange={(e) => patchSlide(index, { aktif: e.target.checked })}
-            />
-            Tampilkan slide ini
-          </label>
+          ))}
         </div>
-      ))}
-
-      <button type="button" className="btn o" onClick={addSlide}>
-        + Tambah Slide
-      </button>
-
+      </details>
       {status ? (
         <p
-          aria-live="polite"
-          style={{ color: statusIsError ? "#b42318" : "#1f9d6e", marginTop: 8 }}
+          role={statusIsError ? "alert" : "status"}
+          className={`story-editor-status${statusIsError ? " is-error" : ""}`}
         >
           {status}
         </p>

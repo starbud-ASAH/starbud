@@ -21,7 +21,11 @@ function fallbackSteps(): StoryStepRecord[] {
   }));
 }
 
-export function StoryStepsEditor() {
+export function StoryStepsEditor({
+  embedded = false,
+}: {
+  embedded?: boolean;
+}) {
   const steps = useStorySteps();
   const [draft, setDraft] = useState<StoryStepRecord[] | null>(null);
   const [status, setStatus] = useState("");
@@ -101,148 +105,162 @@ export function StoryStepsEditor() {
     setSaving(false);
     setStatusIsError(!ok);
     if (ok) setDraft(null);
-    setStatus(ok ? "✓ Langkah cerita tersimpan" : "✕ Gagal menyimpan cerita");
+    setStatus(ok ? "✓ Tahapan cerita tersimpan" : "✕ Gagal menyimpan cerita");
   };
 
   return (
-    <div className="pn" style={{ marginTop: 16 }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <div>
-          <h3 style={{ fontWeight: 500 }}>Langkah Proses Kopi</h3>
-          <p style={{ fontSize: 12, color: "#57534e" }}>
-            Lima tahap ditampilkan berurutan pada halaman Cerita Kopi.
-          </p>
-        </div>
+    <div className={`story-steps-editor${embedded ? " is-embedded" : ""}`}>
+      {!embedded ? (
+        <header className="story-step-heading">
+          <div>
+            <h3>Tahapan Proses Penyangraian</h3>
+            <p>Atur urutan, teks, dan foto pada setiap tahapan kopi.</p>
+          </div>
+        </header>
+      ) : null}
+
+      <div className="story-step-list">
+        {items.map((step, index) => (
+          <details className="story-step-row" key={step.id}>
+            <summary className="story-step-summary">
+              <img src={step.mediaUrl} alt="" />
+              <span className="story-step-summary-copy">
+                <b>{step.title || `Tahap ${index + 1}`}</b>
+                <small>{step.subtitle}</small>
+              </span>
+              <svg
+                className="story-step-edit-icon"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z" />
+              </svg>
+            </summary>
+            <div className="story-step-editor-fields">
+              <div className="story-step-toolbar">
+                <span>Tahap {String(index + 1).padStart(2, "0")}</span>
+                <div>
+                  <button
+                    type="button"
+                    className="story-icon-button"
+                    aria-label={`Pindahkan tahap ${index + 1} ke atas`}
+                    onClick={() => moveStep(index, -1)}
+                    disabled={index === 0}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="story-icon-button"
+                    aria-label={`Pindahkan tahap ${index + 1} ke bawah`}
+                    onClick={() => moveStep(index, 1)}
+                    disabled={index === items.length - 1}
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    className="story-icon-button is-danger"
+                    aria-label={`Hapus tahap ${index + 1}`}
+                    onClick={() => removeStep(index)}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <div className="story-step-input-grid">
+                <div>
+                  <label htmlFor={`story-title-${step.id}`}>Judul Tahap</label>
+                  <input
+                    id={`story-title-${step.id}`}
+                    value={step.title}
+                    onChange={(event) =>
+                      patchStep(index, { title: event.target.value })
+                    }
+                  />
+                </div>
+                <div>
+                  <label htmlFor={`story-subtitle-${step.id}`}>Subjudul</label>
+                  <input
+                    id={`story-subtitle-${step.id}`}
+                    value={step.subtitle}
+                    onChange={(event) =>
+                      patchStep(index, { subtitle: event.target.value })
+                    }
+                  />
+                </div>
+                <div className="story-step-field-wide">
+                  <label htmlFor={`story-desc-${step.id}`}>Deskripsi</label>
+                  <textarea
+                    id={`story-desc-${step.id}`}
+                    rows={2}
+                    value={step.description}
+                    onChange={(event) =>
+                      patchStep(index, { description: event.target.value })
+                    }
+                  />
+                </div>
+                <div className="story-step-field-wide">
+                  <label htmlFor={`story-footer-${step.id}`}>
+                    Catatan Kaki
+                  </label>
+                  <input
+                    id={`story-footer-${step.id}`}
+                    value={step.footer}
+                    onChange={(event) =>
+                      patchStep(index, { footer: event.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="story-step-image-field">
+                <img src={step.mediaUrl} alt={step.title} />
+                <div>
+                  <b>Foto Tahap</b>
+                  <small>JPG, PNG, atau WebP, maksimal 10 MB.</small>
+                  <label htmlFor={`story-image-${step.id}`}>
+                    Ganti Foto
+                    <input
+                      id={`story-image-${step.id}`}
+                      className="story-file-input"
+                      type="file"
+                      accept="image/*"
+                      disabled={uploadingIndex !== null}
+                      onChange={(event) => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = "";
+                        if (file) void handleUpload(index, file);
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+          </details>
+        ))}
+      </div>
+
+      <div className="story-step-footer">
+        <button type="button" className="btn o" onClick={addStep}>
+          + Tambah Tahap
+        </button>
         <button
           type="button"
           className="btn d"
           onClick={handleSave}
           disabled={saving || uploadingIndex !== null}
         >
-          {saving ? "Menyimpan..." : "Simpan Langkah"}
+          {saving ? "Menyimpan..." : "Simpan Tahapan"}
         </button>
       </div>
-
-      {items.map((step, index) => (
-        <div
-          key={step.id}
-          className="cc"
-          style={{ marginTop: 12, padding: 12, display: "grid", gap: 8 }}
-        >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <b>Tahap {index + 1}</b>
-            <div style={{ display: "flex", gap: 6 }}>
-              <button
-                type="button"
-                className="btn o"
-                onClick={() => moveStep(index, -1)}
-                disabled={index === 0}
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                className="btn o"
-                onClick={() => moveStep(index, 1)}
-                disabled={index === items.length - 1}
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                className="btn o"
-                onClick={() => removeStep(index)}
-              >
-                Hapus
-              </button>
-            </div>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-            <div>
-              <label htmlFor={`story-title-${index}`}>Judul</label>
-              <input
-                id={`story-title-${index}`}
-                value={step.title}
-                onChange={(e) => patchStep(index, { title: e.target.value })}
-              />
-            </div>
-            <div>
-              <label htmlFor={`story-subtitle-${index}`}>Subjudul</label>
-              <input
-                id={`story-subtitle-${index}`}
-                value={step.subtitle}
-                onChange={(e) => patchStep(index, { subtitle: e.target.value })}
-              />
-            </div>
-          </div>
-
-          <label htmlFor={`story-desc-${index}`}>Deskripsi</label>
-          <textarea
-            id={`story-desc-${index}`}
-            rows={2}
-            value={step.description}
-            onChange={(e) =>
-              patchStep(index, { description: e.target.value })
-            }
-          />
-
-          <label htmlFor={`story-footer-${index}`}>Catatan Kaki</label>
-          <input
-            id={`story-footer-${index}`}
-            value={step.footer}
-            onChange={(e) => patchStep(index, { footer: e.target.value })}
-          />
-
-          <label htmlFor={`story-image-${index}`}>Foto Tahap</label>
-          <img
-            src={step.mediaUrl}
-            alt={step.title}
-            style={{
-              width: 120,
-              height: 120,
-              borderRadius: 999,
-              objectFit: "cover",
-              border: "1px solid #d6d3d1",
-            }}
-          />
-          <input
-            id={`story-image-${index}`}
-            type="file"
-            accept="image/*"
-            disabled={uploadingIndex !== null}
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = "";
-              if (file) void handleUpload(index, file);
-            }}
-          />
-        </div>
-      ))}
-
-      <button type="button" className="btn o" onClick={addStep}>
-        + Tambah Langkah
-      </button>
-
       {status ? (
         <p
-          aria-live="polite"
-          style={{ color: statusIsError ? "#b42318" : "#1f9d6e", marginTop: 8 }}
+          role={statusIsError ? "alert" : "status"}
+          className={`story-editor-status${statusIsError ? " is-error" : ""}`}
         >
           {status}
         </p>

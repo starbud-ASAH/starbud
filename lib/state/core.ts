@@ -17,7 +17,6 @@ import {
   loadPromo,
   type HeroSlideRecord,
 } from "@/lib/repositories/content";
-import { loadFaq, type FaqItem } from "@/lib/repositories/faq";
 import { loadFavorites } from "@/lib/repositories/favorites";
 import { loadGallery, type GalleryRecord } from "@/lib/repositories/gallery";
 import { loadMenu } from "@/lib/repositories/menu";
@@ -36,7 +35,6 @@ export interface AppState {
   favorites: number[];
   settings: SiteSettings;
   gallery: GalleryRecord[];
-  faq: FaqItem[];
   ai: AiArchiveItem[];
   logs: string[];
   promo: PromoBeranda;
@@ -49,7 +47,6 @@ export const CACHE_KEYS = {
   favorites: "sb_f",
   settings: "sb_s",
   gallery: "sb_g",
-  faq: "sb_faq",
   ai: "sb_ai",
   logs: "sb_log",
   visitor: "sb_v",
@@ -64,7 +61,6 @@ export const DEFAULT_CATEGORIES: string[] = [...CATEGORIES];
 const EMPTY_FAVS: number[] = [];
 const EMPTY_SETTINGS: SiteSettings = {};
 const EMPTY_GALLERY: GalleryRecord[] = [];
-const EMPTY_FAQ: FaqItem[] = [];
 const EMPTY_AI: AiArchiveItem[] = [];
 const EMPTY_HERO_SLIDES: HeroSlideRecord[] = [];
 const EMPTY_STORY_STEPS: StoryStepRecord[] = [];
@@ -77,7 +73,6 @@ export const state: AppState = {
   favorites: EMPTY_FAVS,
   settings: EMPTY_SETTINGS,
   gallery: EMPTY_GALLERY,
-  faq: EMPTY_FAQ,
   ai: EMPTY_AI,
   logs: DEFAULT_LOGS,
   promo: DEFAULT_PROMO,
@@ -163,9 +158,6 @@ function hydrateFromCache() {
   const gallery = readCache<GalleryRecord[] | null>(CACHE_KEYS.gallery, null);
   if (Array.isArray(gallery)) state.gallery = gallery;
 
-  const faq = readCache<FaqItem[] | null>(CACHE_KEYS.faq, null);
-  if (Array.isArray(faq)) state.faq = faq;
-
   const ai = readCache<AiArchiveItem[] | null>(CACHE_KEYS.ai, null);
   if (Array.isArray(ai)) state.ai = ai;
 
@@ -240,11 +232,6 @@ async function bootstrap() {
     loadGallery(supabase).then((gallery) => {
       state.gallery = gallery;
       writeCache(CACHE_KEYS.gallery, gallery);
-      emit();
-    }),
-    loadFaq(supabase).then((faq) => {
-      state.faq = faq;
-      writeCache(CACHE_KEYS.faq, faq);
       emit();
     }),
     loadAiArchive(supabase).then((ai) => {

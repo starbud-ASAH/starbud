@@ -40,6 +40,7 @@ function MenuFormFields({
   const [imageStatus, setImageStatus] = useState("");
   const [imageStatusIsError, setImageStatusIsError] = useState(false);
   const [processingImage, setProcessingImage] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
   const handleImageSelect = async (file: File) => {
@@ -61,13 +62,31 @@ function MenuFormFields({
     }
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (processingImage) return;
+    if (processingImage || saving) return;
     setFormError("");
-    const numericPrice = Number(price) || 0;
+    const trimmedName = name.trim();
+    const numericPrice = Number(price);
+    if (!trimmedName) {
+      setFormError("Nama menu wajib diisi.");
+      return;
+    }
+    if (!Number.isSafeInteger(numericPrice) || numericPrice < 0) {
+      setFormError("Harga harus berupa bilangan bulat Rp 0 atau lebih.");
+      return;
+    }
+    const featuredCount = menu.filter(
+      (item) =>
+        Boolean(item.fav && item.on) && item.id !== existing?.id,
+    ).length;
+    if (fav && on && featuredCount >= 4) {
+      setFormError("Maksimal 4 menu dapat dijadikan menu andalan.");
+      return;
+    }
+
     const itemData: Omit<MenuItem, "id"> = {
-      n: name.trim(),
+      n: trimmedName,
       d: description.trim(),
       p: numericPrice,
       c: category,
@@ -82,8 +101,10 @@ function MenuFormFields({
       ? menu.map((m) => (m.id === existing.id ? { ...m, ...itemData } : m))
       : [...menu, { id: -Date.now(), ...itemData }];
 
-    if (!saveMenuItems(nextMenu)) {
-      setFormError("Gagal menyimpan menu. Periksa ruang penyimpanan browser.");
+    setSaving(true);
+    const saved = await saveMenuItems(nextMenu).finally(() => setSaving(false));
+    if (!saved) {
+      setFormError("Gagal menyimpan menu ke database. Periksa koneksi lalu coba lagi.");
       return;
     }
     prependActivityLog(
@@ -131,6 +152,7 @@ function MenuFormFields({
                 id="m-price"
                 type="number"
                 min={0}
+                step={1}
                 required
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
@@ -234,11 +256,22 @@ function MenuFormFields({
         </div>
       </div>
       <div style={{ marginTop: 20, display: "flex", gap: 8 }}>
-        <Link className="btn o" href="/admin/menu">
+        <Link
+          className="btn o"
+          href="/admin/menu"
+          aria-disabled={saving}
+          onClick={(event) => {
+            if (saving) event.preventDefault();
+          }}
+        >
           BATAL
         </Link>
-        <button type="submit" className="btn d" disabled={processingImage}>
-          SIMPAN PERUBAHAN
+        <button
+          type="submit"
+          className="btn d"
+          disabled={processingImage || saving}
+        >
+          {saving ? "MENYIMPAN…" : "SIMPAN PERUBAHAN"}
         </button>
       </div>
       {formError ? (
@@ -252,7 +285,23 @@ function MenuFormFields({
 
 export function MenuForm({ menuId }: { menuId?: number }) {
   const menu = useMenuItems();
-  const existing = menuId ? menu.find((x) => x.id === menuId) : undefined;
+  const existing =
+    menuId !== undefined
+      ? menu.find((item) => item.id === menuId)
+      : undefined;
+
+  if (menuId !== undefined && !existing) {
+    return (
+      <AdminPage title="Menu tidak ditemukan">
+        <p role="alert" style={{ color: "#b42318" }}>
+          Menu yang ingin diedit tidak tersedia.
+        </p>
+        <Link className="btn o" href="/admin/menu">
+          KEMBALI KE DAFTAR MENU
+        </Link>
+      </AdminPage>
+    );
+  }
 
   return (
     <AdminPage title={existing ? "Edit Menu Sajian" : "Tambah Menu Baru"}>

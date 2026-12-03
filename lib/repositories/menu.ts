@@ -137,6 +137,25 @@ function menuItemToRow(item: MenuItem, categoryIds: number[], urutan: number) {
   };
 }
 
+function sameMenuData(
+  first: MenuItem,
+  second: MenuItem,
+  categoryIds: number[],
+): boolean {
+  const firstRow = menuItemToRow(first, categoryIds, 0);
+  const secondRow = menuItemToRow(second, categoryIds, 0);
+  return (
+    firstRow.nama === secondRow.nama &&
+    firstRow.deskripsi === secondRow.deskripsi &&
+    firstRow.harga === secondRow.harga &&
+    firstRow.kategori_id === secondRow.kategori_id &&
+    firstRow.foto_url === secondRow.foto_url &&
+    firstRow.aktif === secondRow.aktif &&
+    firstRow.is_favorit === secondRow.is_favorit &&
+    firstRow.tags === secondRow.tags
+  );
+}
+
 export async function loadMenu(sb: SupabaseClient): Promise<MenuState> {
   const categoryRows = await ensureCategories(sb);
   const { categoryIndexById, categoryIds, categories } =
@@ -193,9 +212,12 @@ export async function persistMenu(
   sb: SupabaseClient,
   previous: MenuItem[],
   next: MenuItem[],
-): Promise<void> {
+): Promise<MenuItem[]> {
   const categories = await ensureCategories(sb);
-  const { categoryIds } = buildCategoryIndex(categories);
+  const { categoryIndexById, categoryIds } = buildCategoryIndex(categories);
+  if (!categoryIds.length) {
+    throw new Error("[supabase] kategori menu tidak tersedia.");
+  }
 
   const nextIds = new Set(
     next.filter((item) => item.id > 0).map((item) => item.id),
@@ -207,24 +229,56 @@ export async function persistMenu(
   if (removed.length) {
     const { error } = await sb.from("menu").delete().in("id", removed);
     if (error) {
-      console.error("[supabase] gagal menghapus menu:", error.message);
-      return;
+      throw new Error(`[supabase] gagal menghapus menu: ${error.message}`);
     }
   }
+
+  const previousById = new Map(previous.map((item) => [item.id, item]));
+  const savedItems = [...next];
 
   for (let index = 0; index < next.length; index += 1) {
     const item = next[index];
     const row = menuItemToRow(item, categoryIds, index + 1);
+    if (row.kategori_id === undefined) {
+      throw new Error("[supabase] kategori menu yang dipilih tidak valid.");
+    }
+
     if (item.id > 0) {
-      const { error } = await sb.from("menu").update(row).eq("id", item.id);
-      if (error) {
-        console.error("[supabase] gagal memperbarui menu:", error.message);
+      const oldItem = previousById.get(item.id);
+      if (oldItem && sameMenuData(oldItem, item, categoryIds)) {
+        continue;
       }
+
+      const { data, error } = await sb
+        .from("menu")
+        .update(row)
+        .eq("id", item.id)
+        .select(MENU_COLUMNS)
+        .single();
+      if (error) {
+        throw new Error(
+          `[supabase] gagal memperbarui menu: ${error.message}`,
+        );
+      }
+      savedItems[index] = rowToMenuItem(
+        data as MenuRow,
+        categoryIndexById,
+      );
     } else {
-      const { error } = await sb.from("menu").insert(row);
+      const { data, error } = await sb
+        .from("menu")
+        .insert(row)
+        .select(MENU_COLUMNS)
+        .single();
       if (error) {
-        console.error("[supabase] gagal menambah menu:", error.message);
+        throw new Error(`[supabase] gagal menambah menu: ${error.message}`);
       }
+      savedItems[index] = rowToMenuItem(
+        data as MenuRow,
+        categoryIndexById,
+      );
     }
   }
+
+  return savedItems;
 }

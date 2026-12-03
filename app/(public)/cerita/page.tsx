@@ -27,6 +27,7 @@ export default function CeritaPage() {
   const s3 = settings.s3 ?? DEFAULT_SITE_SETTINGS.s3;
   const s5 = settings.s5 ?? DEFAULT_SITE_SETTINGS.s5;
   const s6 = settings.s6 ?? DEFAULT_SITE_SETTINGS.s6;
+  const s7 = settings.s7 ?? DEFAULT_SITE_SETTINGS.s7;
 
   const [activeDeckIndex, setActiveDeckIndex] = useState(0);
 
@@ -293,8 +294,8 @@ export default function CeritaPage() {
         <div className="cer-cta-container">
           <div className="cer-cta-avatar">
             <img
-              src={IMAGES.g3}
-              alt="Suasana warga berkumpul di meja selasar Starbud"
+              src={s7}
+              alt="Foto penutup cerita Starbud"
             />
           </div>
           <div className="cer-cta-tag">
