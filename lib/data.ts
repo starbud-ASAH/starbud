@@ -360,11 +360,10 @@ export const FAQ_ITEMS: Array<[string, string]> = [
 ];
 
 export const DEFAULT_FACILITIES: Array<[string, string]> = [
-  ["WiFi Kencang", "Fiber 150 Mbps, low-latency untuk kerja & nugas."],
-  ["Colokan Tiap Sudut", "Stopkontak tersedia di tiap bilik meja & lesehan."],
-  ["Parkir Motor Luas", "Kapasitas 40+ motor, berpagar, penjaga malam."],
-  ["Musholla Bersih", "Tempat wudhu terpisah, sajadah harum."],
-  ["Zona Udara Segar", "Area semi-outdoor, pendopo bebas asap rokok."],
+  ["WiFi Cepat & Stabil", "Koneksi internet cepat dan stabil untuk bekerja maupun bersantai."],
+  ["Area Duduk Nyaman", "Pilihan bangku kayu ulin dan bale santai untuk ngopi lebih lama."],
+  ["Colokan Listrik di Setiap Area", "Stopkontak mudah dijangkau di setiap sudut meja pengunjung."],
+  ["Ruangan Ber-AC", "Area dalam ruangan sejuk dan nyaman sepanjang hari."],
 ];
 
 export const DEFAULT_LOGS = [
@@ -431,7 +430,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   l5: "16.30 — 01.30 WIB",
   l6: "16.00 — 02.00 WIB",
   l7: "+62 812-5890-1989",
-  l8: "WiFi Kencang|Colokan Tiap Sudut|Parkir Motor Luas|Musholla Bersih|Zona Udara Segar",
+  l8: "WiFi Cepat & Stabil|Area Duduk Nyaman|Colokan Listrik di Setiap Area|Ruangan Ber-AC",
   g1: "STARBUD",
   g2: "Citra Niaga · Samarinda",
   g3: "Buka Sekarang · Sampai 11 pm",

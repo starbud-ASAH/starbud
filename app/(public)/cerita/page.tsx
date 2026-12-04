@@ -62,74 +62,130 @@ export default function CeritaPage() {
     return () => window.clearInterval(timer);
   }, [heroDeck.length]);
 
-  // Refs for dynamic dotted connecting curve
+  // Refs for dynamic continuous dashed connecting curve
   const containerRef = useRef<HTMLDivElement>(null);
   const circleRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const [svgPath, setSvgPath] = useState<string>("");
+  const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const [svgData, setSvgData] = useState<{
+    d: string;
+    width: number;
+    height: number;
+  }>({ d: "", width: 0, height: 0 });
+  const [visibleRows, setVisibleRows] = useState<Record<number, boolean>>({});
 
   const updateConnectingLine = useCallback(() => {
-    if (!containerRef.current) return;
-    const cRect = containerRef.current.getBoundingClientRect();
-    const pts: { x: number; y: number; r: number }[] = [];
+    const container = containerRef.current;
+    if (!container) return;
 
-    circleRefs.current.forEach((el) => {
-      if (el) {
-        const r = el.getBoundingClientRect();
-        pts.push({
-          x: r.left + r.width / 2 - cRect.left,
-          y: r.top + r.height / 2 - cRect.top,
-          r: r.width / 2,
-        });
-      }
-    });
+    const cRect = container.getBoundingClientRect();
+    const width = Math.round(cRect.width);
+    const height = Math.round(cRect.height);
+    if (width <= 0 || height <= 0) return;
 
-    if (pts.length < 5) return;
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i < steps.length; i++) {
+      const el = circleRefs.current[i];
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      pts.push({
+        x: r.left + r.width / 2 - cRect.left,
+        y: r.top + r.height / 2 - cRect.top,
+      });
+    }
 
-    // Segment 1: from circle 0 (bottom-right) curving down-right to circle 1 (top-left)
-    const p0 = pts[0];
-    const p1 = pts[1];
-    const p2 = pts[2];
-    const p3 = pts[3];
-    const p4 = pts[4];
+    if (pts.length < 2) return;
 
-    // Build the cubic bezier curve matching reference screenshot
-    let d = `M ${p0.x + p0.r * 0.4} ${p0.y + p0.r * 0.9}`;
+    // Build ONE continuous smooth Catmull-Rom -> Cubic Bezier path through all circle centers
+    const first = pts[0];
+    const second = pts[1];
+    const last = pts[pts.length - 1];
+    const prevLast = pts[pts.length - 2];
 
-    // Curve 0 -> 1
-    const midY01 = (p0.y + p1.y) / 2;
-    d += ` C ${p0.x + 120} ${midY01 + 30}, ${p1.x - 140} ${midY01 - 30}, ${p1.x - p1.r * 0.5} ${p1.y - p1.r * 0.8}`;
+    // Virtual endpoints preserve natural entrance/exit slope matching the zig-zag flow
+    const pStart = {
+      x: first.x - Math.abs(second.x - first.x) * 0.28,
+      y: first.y - 170,
+    };
+    const pEnd = {
+      x: last.x - Math.abs(last.x - prevLast.x) * 0.28,
+      y: last.y + 170,
+    };
+    const spline = [pStart, ...pts, pEnd];
+    const tension = 0.22;
 
-    // Curve 1 -> 2
-    d += ` M ${p1.x - p1.r * 0.4} ${p1.y + p1.r * 0.9}`;
-    const midY12 = (p1.y + p2.y) / 2;
-    d += ` C ${p1.x - 140} ${midY12 + 30}, ${p2.x + 120} ${midY12 - 30}, ${p2.x + p2.r * 0.5} ${p2.y - p2.r * 0.8}`;
+    let d = `M ${first.x.toFixed(1)} ${first.y.toFixed(1)}`;
+    for (let i = 1; i < spline.length - 2; i++) {
+      const pPrev = spline[i - 1];
+      const pCurr = spline[i];
+      const pNext = spline[i + 1];
+      const pAfter = spline[i + 2];
 
-    // Curve 2 -> 3
-    d += ` M ${p2.x + p2.r * 0.4} ${p2.y + p2.r * 0.9}`;
-    const midY23 = (p2.y + p3.y) / 2;
-    d += ` C ${p2.x + 120} ${midY23 + 30}, ${p3.x - 140} ${midY23 - 30}, ${p3.x - p3.r * 0.5} ${p3.y - p3.r * 0.8}`;
+      const cp1x = pCurr.x + (pNext.x - pPrev.x) * tension;
+      const cp1y = pCurr.y + (pNext.y - pPrev.y) * tension;
+      const cp2x = pNext.x - (pAfter.x - pCurr.x) * tension;
+      const cp2y = pNext.y - (pAfter.y - pCurr.y) * tension;
 
-    // Curve 3 -> 4
-    d += ` M ${p3.x - p3.r * 0.4} ${p3.y + p3.r * 0.9}`;
-    const midY34 = (p3.y + p4.y) / 2;
-    d += ` C ${p3.x - 140} ${midY34 + 30}, ${p4.x + 120} ${midY34 - 30}, ${p4.x + p4.r * 0.5} ${p4.y - p4.r * 0.8}`;
+      d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${pNext.x.toFixed(1)} ${pNext.y.toFixed(1)}`;
+    }
 
-    // Trailing curve from circle 4
-    d += ` M ${p4.x + p4.r * 0.4} ${p4.y + p4.r * 0.8}`;
-    d += ` C ${p4.x + 80} ${p4.y + p4.r + 35}, ${p4.x + 160} ${p4.y + p4.r + 55}, ${p4.x + 240} ${p4.y + p4.r + 65}`;
-
-    setSvgPath(d);
-  }, []);
+    setSvgData({ d, width, height });
+  }, [steps.length]);
 
   useEffect(() => {
-    updateConnectingLine();
+    const rafId = window.requestAnimationFrame(updateConnectingLine);
+    const timer = window.setTimeout(updateConnectingLine, 300);
     window.addEventListener("resize", updateConnectingLine);
-    const timer = setTimeout(updateConnectingLine, 300);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+      observer = new ResizeObserver(() => {
+        updateConnectingLine();
+      });
+      observer.observe(containerRef.current);
+    }
+
     return () => {
+      window.cancelAnimationFrame(rafId);
+      window.clearTimeout(timer);
       window.removeEventListener("resize", updateConnectingLine);
-      clearTimeout(timer);
+      observer?.disconnect();
     };
-  }, [updateConnectingLine]);
+  }, [updateConnectingLine, steps]);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") {
+      const fallbackTimer = window.setTimeout(() => {
+        const allVisible: Record<number, boolean> = {};
+        steps.forEach((_, idx) => {
+          allVisible[idx] = true;
+        });
+        setVisibleRows(allVisible);
+      }, 0);
+      return () => window.clearTimeout(fallbackTimer);
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idxAttr = entry.target.getAttribute("data-step-idx");
+            if (idxAttr !== null) {
+              const idx = Number(idxAttr);
+              setVisibleRows((prev) => (prev[idx] ? prev : { ...prev, [idx]: true }));
+              observer.unobserve(entry.target);
+            }
+          }
+        });
+      },
+      { threshold: 0.14, rootMargin: "0px 0px -30px 0px" },
+    );
+
+    rowRefs.current.forEach((el) => {
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [steps]);
 
   // Step indent styles to match the staggered organic flow in Screenshot 2
   const getStepClass = (index: number) => {
@@ -220,15 +276,26 @@ export default function CeritaPage() {
         </div>
 
         <div className="cer-timeline-wrap" ref={containerRef}>
-          {/* Dashed curved connector lines */}
-          <svg className="cer-connector-svg" aria-hidden="true">
-            {svgPath ? (
+          {/* Continuous single-path dashed curved connector */}
+          <svg
+            className="cer-connector-svg"
+            viewBox={
+              svgData.width > 0 && svgData.height > 0
+                ? `0 0 ${svgData.width} ${svgData.height}`
+                : undefined
+            }
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {svgData.d ? (
               <path
-                d={svgPath}
+                className="cer-connector-path"
+                d={svgData.d}
                 fill="none"
-                stroke="#b8ab9a"
-                strokeWidth="1.5"
-                strokeDasharray="5 5"
+                stroke="#a89886"
+                strokeWidth="1.6"
+                strokeDasharray="6 6"
+                strokeLinecap="round"
               />
             ) : null}
           </svg>
@@ -236,28 +303,35 @@ export default function CeritaPage() {
           {/* 5 Tahapan Kopi */}
           {steps.map((step, i) => {
             const stepNum = `0${i + 1}`;
-            const isCardFirst = i % 2 === 1;
 
             return (
-              <div key={step.id} className={getStepClass(i)}>
+              <div
+                key={step.id}
+                data-step-idx={i}
+                ref={(el) => {
+                  rowRefs.current[i] = el;
+                }}
+                className={`${getStepClass(i)} ${visibleRows[i] ? "is-visible" : ""}`}
+              >
                 <div
                   className="cer-circle-col"
                   ref={(el) => {
                     circleRefs.current[i] = el;
                   }}
-                  style={{ order: isCardFirst ? 2 : 1 }}
                 >
-                  <div className="cer-badge">{stepNum}</div>
-                  <div className="cer-circle-frame">
-                    <img
-                      src={step.mediaUrl}
-                      alt={step.title}
-                      className="cer-circle-img"
-                    />
+                  <div className="cer-circle-anim">
+                    <div className="cer-badge">{stepNum}</div>
+                    <div className="cer-circle-frame">
+                      <img
+                        src={step.mediaUrl}
+                        alt={step.title}
+                        className="cer-circle-img"
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="cer-card" style={{ order: isCardFirst ? 1 : 2 }}>
+                <div className="cer-card">
                   <div className="cer-card-tag">
                     TAHAP {stepNum} — {step.subtitle}
                   </div>

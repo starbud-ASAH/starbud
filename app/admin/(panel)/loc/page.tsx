@@ -28,7 +28,7 @@ const LOC_FIELDS: SettingsField[] = [
     key: "l8",
     label: "Fasilitas (pisahkan |)",
     defaultValue:
-      "WiFi Kencang|Colokan Tiap Sudut|Parkir Motor Luas|Musholla Bersih|Zona Udara Segar",
+      "WiFi Cepat & Stabil|Area Duduk Nyaman|Colokan Listrik di Setiap Area|Ruangan Ber-AC",
   },
 ];
 
