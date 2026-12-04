@@ -1,17 +1,32 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { usePublicShell } from "@/components/public/PublicShellContext";
-import { DEFAULT_SITE_SETTINGS, IMAGES, type ImageKey } from "@/lib/data";
-import { useMenuItems, useSiteSettings } from "@/lib/storage";
-import { waHref } from "@/lib/utils";
+import {
+  DEFAULT_SITE_SETTINGS,
+  GALLERY_ITEMS,
+  getMenuImageSrc,
+  IMAGES,
+} from "@/lib/data";
+import {
+  useGalleryItems,
+  useMenuItems,
+  usePromo,
+  useSiteSettings,
+  type GalleryRecord,
+} from "@/lib/storage";
 
-const FEATURED_CUTOUTS: Partial<Record<ImageKey, string>> = {
-  h: IMAGES.fav1,
-  g: IMAGES.fav2,
-  c: IMAGES.fav3,
-  d: IMAGES.fav4,
-};
+const FALLBACK_GALLERY: GalleryRecord[] = GALLERY_ITEMS.map((item) => ({
+  id: item.index,
+  src: IMAGES[item.key],
+  title: item.title,
+  time: item.time,
+  aspect: item.aspect,
+  rotate: item.rotate,
+  urutan: item.index,
+  aktif: true,
+}));
 
 const FEATURED_ORDER: Record<string, number> = {
   h: 0,
@@ -34,21 +49,22 @@ function formatMenuMeta(tagString: string): string {
   return parts.join(" · ");
 }
 
-function formatOpsHeadline(hours: string): string {
-  const parts = hours.split(/—|-|–/);
-  if (parts.length >= 2) {
-    const closing = parts[parts.length - 1].trim();
-    if (closing) {
-      return `Saat Ini Warkop Buka Sampai Pukul ${closing}`;
-    }
-  }
-  return `Saat Ini Warkop Buka ${hours}`;
-}
-
 export default function HomePage() {
   const menu = useMenuItems();
   const settings = useSiteSettings();
-  const { openBot } = usePublicShell();
+  const promo = usePromo();
+  const galleryItems = useGalleryItems();
+  const { openLightbox } = usePublicShell();
+  const [promoOpen, setPromoOpen] = useState(false);
+
+  useEffect(() => {
+    if (!promoOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPromoOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [promoOpen]);
 
   const h4 = settings.h4 ?? DEFAULT_SITE_SETTINGS.h4;
   const h6 = settings.h6 ?? DEFAULT_SITE_SETTINGS.h6;
@@ -59,11 +75,6 @@ export default function HomePage() {
       ? settings.h9
       : IMAGES.heroSplash;
 
-  const address = settings.l1 ?? DEFAULT_SITE_SETTINGS.l1;
-  const coords = settings.l3 ?? DEFAULT_SITE_SETTINGS.l3;
-  const phone = settings.l7 ?? DEFAULT_SITE_SETTINGS.l7;
-  const mapsUrl = settings.g7 ?? DEFAULT_SITE_SETTINGS.g7;
-
   const activeItems = menu.filter((m) => m.on);
   const featured = activeItems
     .filter((m) => m.fav)
@@ -73,25 +84,87 @@ export default function HomePage() {
         (FEATURED_ORDER[a.i] ?? 99) - (FEATURED_ORDER[b.i] ?? 99),
     );
 
-  const mapQuery = encodeURIComponent(coords.trim() || address.trim());
+  const gallery = galleryItems.length ? galleryItems : FALLBACK_GALLERY;
+  const visibleGallery = gallery.filter((item) => item.aktif);
+  const pickGallery = (preferredIdx: number, fallbackPos: number) =>
+    visibleGallery.find((g) => g.urutan === preferredIdx) ??
+    visibleGallery[fallbackPos] ??
+    gallery[fallbackPos] ??
+    FALLBACK_GALLERY[fallbackPos];
+
+  const galLead = pickGallery(3, 0);
+  const galTop = pickGallery(6, 1);
+  const galBottom = pickGallery(9, 2);
 
   return (
     <>
       {/* ─── 1. HERO SECTION ─── */}
       <section className="home-hero">
-        <div className="home-hero-media">
-          <img
-            src={h9}
-            alt="Secangkir kopi Starbud dengan percikan kopi dan biji kopi melayang"
-            className="home-hero-img"
-          />
+        <div className="w home-hero-inner">
+          <h1 className="home-hero-title">{h1}</h1>
+
+          <div
+            style={{
+              position: "relative",
+              zIndex: 2,
+              maxWidth: 620,
+              margin: "12px auto 0",
+              textAlign: "center",
+            }}
+          >
+            {h2 ? (
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 15,
+                  fontWeight: 600,
+                  lineHeight: 1.5,
+                  color: "#e7e2dc",
+                  whiteSpace: "pre-line",
+                }}
+              >
+                {h2}
+              </p>
+            ) : null}
+            {h3 ? (
+              <p
+                style={{
+                  margin: "8px 0 0",
+                  fontSize: 11.5,
+                  lineHeight: 1.7,
+                  color: "#a8a29e",
+                }}
+              >
+                {h3}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="home-hero-media">
+            <img
+              src={h9}
+              alt="Secangkir kopi Starbud dengan percikan kopi dan biji kopi melayang"
+              className="home-hero-img"
+            />
+          </div>
+
+          <div className="home-hero-meta">
+            <div className="home-hero-meta-item">
+              <span className="home-hero-meta-label">Jam Operasional</span>
+              <strong className="home-hero-meta-val">{h4}</strong>
+            </div>
+            <div className="home-hero-meta-item right">
+              <span className="home-hero-meta-label upper">LOKASI WARKOP</span>
+              <strong className="home-hero-meta-val">{h5}</strong>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* ─── CREAM EDITORIAL SECTIONS ─── */}
       <section className="home-cream-band">
         <div className="w">
-          {/* ─── 2. BAGIAN CERITA KOPI ─── */}
+          {/* ─── 2. CERITA STARBUD ─── */}
           <div className="home-story-grid">
             <div className="home-story-copy">
               <div className="home-eyebrow-line">
@@ -99,18 +172,18 @@ export default function HomePage() {
               </div>
               <h2 className="home-story-title">{h6}</h2>
               <p className="home-story-desc">{h7}</p>
-              <Link href="/cerita" className="home-story-link">
+              <Link href="/cerita" className="home-story-pill">
                 {h8}
               </Link>
             </div>
             <div className="home-story-media">
               <img
                 src={IMAGES.wajan}
-                alt="Proses sangrai kopi menggunakan kayu bakar"
+                alt="Proses sangrai kopi di wajan kayu bakar Starbud"
                 className="home-story-img"
               />
               <div className="home-story-cap">
-                Proses sangrai kopi menggunakan kayu bakar
+                Proses sangrai kopi di wajan kayu bakar Starbud
               </div>
             </div>
           </div>
@@ -127,17 +200,11 @@ export default function HomePage() {
 
             <div className="home-menu-grid">
               {featured.map((m) => {
-                const isTallGlass = m.i === "c";
                 const metaLabel = formatMenuMeta(m.t);
                 return (
                   <article key={m.id} className="home-mc">
-                    <div
-                      className={`home-mc-img-wrap ${isTallGlass ? "tall" : ""}`}
-                    >
-                      <img
-                        src={FEATURED_CUTOUTS[m.i] ?? IMAGES[m.i] ?? IMAGES.a}
-                        alt={m.n}
-                      />
+                    <div className="home-mc-thumb">
+                      <img src={getMenuImageSrc(m)} alt={m.n} />
                     </div>
                     <h3 className="home-mc-name">{m.n}</h3>
                     <p className="home-mc-desc">{m.d}</p>
@@ -145,8 +212,7 @@ export default function HomePage() {
                       <div className="home-mc-meta">{metaLabel}</div>
                     ) : null}
                     <div className="home-mc-price">
-                      <span>Rp</span>
-                      <b>{m.p.toLocaleString("id-ID")}</b>
+                      Rp{m.p.toLocaleString("id-ID")}
                     </div>
                   </article>
                 );
@@ -154,150 +220,163 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* ─── 4. BAGIAN REKOMENDASI AI ─── */}
-          <div className="home-ai-banner">
-            <div className="home-ai-copy">
-              <h3>Bingung Mau Pilih Kopi Apa Malam Ini?</h3>
-              <p>
-                Tanya AI Rekomendasi Starbud! Beri tahu suasana hati, tingkat
-                kantuk, atau preferensi manismu, asisten kami akan mencocokkan
-                seduhan kayu bakar yang paling pas.
-              </p>
-            </div>
-            <div className="home-ai-cta">
-              <button
-                type="button"
-                className="home-ai-btn"
-                onClick={() => openBot(true)}
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+          {promo.aktif ? (
+            <div
+              className="home-promo-banner"
+              style={{
+                backgroundImage: `url(${promo.bannerUrl || IMAGES.g2})`,
+              }}
+            >
+              <div className="home-promo-top">
+                <div className="home-promo-badge">
+                  <span className="home-promo-word">{promo.badge}</span>
+                  <span className="home-promo-pct">{promo.diskon}</span>
+                </div>
+                <button
+                  type="button"
+                  className="home-promo-btn"
+                  onClick={() => setPromoOpen(true)}
                 >
-                  <path d="M12 8V4H8" />
-                  <rect width="16" height="12" x="4" y="8" rx="2" />
-                  <path d="M2 14h2M20 14h2M15 13v2M9 13v2" />
-                </svg>
-                <span>BUKA CHATBOT AI</span>
-              </button>
-              <div className="home-ai-note">TERSEDIA 24 JAM NON-STOP</div>
-            </div>
-          </div>
-
-          {/* ─── 5. BAGIAN LOKASI DAN INFORMASI KEDAI ─── */}
-          <div className="home-ops-grid">
-            <div className="home-ops-card">
-              <div>
-                <div className="home-ops-status">
-                  <span className="home-ops-dot" />
-                  <span>SEDANG BEROPERASI</span>
-                </div>
-                <h3 className="home-ops-title">{formatOpsHeadline(h4)}</h3>
-                <p className="home-ops-desc">
-                  Api arang masih menyala, air teko tembaga siap menuang seduhan
-                  berikutnya. Silakan datang langsung tanpa reservasi.
-                </p>
-                <div className="home-ops-cap">
-                  <span>KAPASITAS TEMPAT DUDUK:</span>
-                  <b>TERSEDIA (BALE BAMBU &amp; KURSI KAYU)</b>
-                </div>
+                  Lihat info lebih lanjut
+                </button>
               </div>
-              <div className="home-ops-btns">
-                <a
-                  className="home-ops-btn primary"
-                  href={waHref(phone)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                  </svg>
-                  <span>WHATSAPP KEDAI</span>
-                </a>
-                <Link className="home-ops-btn secondary" href="/lokasi">
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-                    <circle cx="12" cy="10" r="3" />
-                  </svg>
-                  <span>PETA LOKASI</span>
+              <div className="home-promo-bottom">
+                <h3 className="home-promo-title">{promo.judul}</h3>
+                <p className="home-promo-sub">{promo.deskripsi}</p>
+              </div>
+            </div>
+          ) : null}
+
+          {/* ─── 5. GALERI STARBUD ─── */}
+          <div className="home-gallery-sec">
+            <div className="home-gallery-head">
+              <div className="home-gallery-head-left">
+                <span className="home-gallery-bar" aria-hidden="true" />
+                <h2 className="home-gallery-title">GALERI STARBUD</h2>
+                <p className="home-gallery-desc">
+                  Intip suasana kedai, pengunjung setia kopi, dan berbagai
+                  aktivitas di Starbud. Mulai dari sangrai tradisional hingga
+                  penyajian kopi berkualitas.
+                </p>
+              </div>
+              <div className="home-gallery-head-right">
+                <span className="home-gallery-bar right" aria-hidden="true" />
+                <Link href="/galeri" className="home-gallery-btn">
+                  Jelajahi Semua Galeri →
                 </Link>
               </div>
             </div>
 
-            <div
-              className="home-map-card"
-              style={{ backgroundImage: `url(${IMAGES.map})` }}
-            >
-              <iframe
-                className="home-map-frame"
-                title="Peta Lokasi Warkop Starbud"
-                src={`https://maps.google.com/maps?q=${mapQuery}&z=15&output=embed`}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
-              <div className="home-map-overlay">
-                <div className="home-map-info">
-                  <div className="home-map-label">Titik Koordinat Kedai</div>
-                  <div className="home-map-addr">{address}</div>
-                  <div className="home-map-park">
-                    PARKIR MOTOR LUAS &amp; AMAN · HALAMAN SAMPING
-                  </div>
+            <div className="home-gallery-bento">
+              <button
+                type="button"
+                className="home-gallery-card featured"
+                onClick={() => openLightbox(galLead.src)}
+                aria-label={`Perbesar foto ${galLead.title || "Meja Panjang & Sudut Kehangatan"}`}
+              >
+                <img
+                  src={galLead.src}
+                  alt={galLead.title || "Meja Panjang & Sudut Kehangatan"}
+                />
+                <div className="home-gallery-overlay">
+                  <span className="home-gallery-tag">SUASANA KEDAI</span>
+                  <strong className="home-gallery-cap-lg">
+                    {galLead.title || "Meja Panjang & Sudut Kehangatan"}
+                  </strong>
                 </div>
-                <a
-                  className="home-map-nav"
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
+              </button>
+
+              <div className="home-gallery-stack">
+                <button
+                  type="button"
+                  className="home-gallery-card"
+                  onClick={() => openLightbox(galTop.src)}
+                  aria-label={`Perbesar foto ${galTop.title}`}
                 >
-                  <span>BUKA NAVIGASI</span>
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                    <polyline points="15 3 21 3 21 9" />
-                    <line x1="10" x2="21" y1="14" y2="3" />
-                  </svg>
-                </a>
+                  <img src={galTop.src} alt={galTop.title} />
+                </button>
+
+                <button
+                  type="button"
+                  className="home-gallery-card"
+                  onClick={() => openLightbox(galBottom.src)}
+                  aria-label={`Perbesar foto ${galBottom.title}`}
+                >
+                  <img src={galBottom.src} alt={galBottom.title} />
+                  <div className="home-gallery-overlay compact">
+                    <span className="home-gallery-cap-sm">
+                      {galBottom.title || "Ruang Pertemuan & Obrolan Tanpa Sekat"}
+                    </span>
+                    <span className="home-gallery-time">
+                      {galBottom.time || "21.00 WITA"}
+                    </span>
+                  </div>
+                </button>
               </div>
             </div>
           </div>
         </div>
       </section>
+
+      {/* ─── MODAL INFO PROMO ─── */}
+      {promoOpen ? (
+        <div
+          className="home-promo-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="promo-modal-title"
+          onClick={() => setPromoOpen(false)}
+        >
+          <div
+            className="home-promo-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="home-promo-modal-head">
+              <span className="home-promo-modal-kicker">
+                {promo.badge} SPESIAL {promo.diskon}
+              </span>
+              <button
+                type="button"
+                className="home-promo-modal-close"
+                onClick={() => setPromoOpen(false)}
+                aria-label="Tutup detail promo"
+              >
+                ✕
+              </button>
+            </div>
+            <h3 id="promo-modal-title" className="home-promo-modal-title">
+              {promo.judul}
+            </h3>
+            <p className="home-promo-modal-desc">{promo.deskripsi}</p>
+            {promo.kode ? (
+              <div className="home-promo-modal-code">
+                <span>KODE PROMO DI KASIR</span>
+                <b>{promo.kode}</b>
+              </div>
+            ) : null}
+            <p className="home-promo-modal-note">
+              {promo.catatan ||
+                `Berlaku setiap hari selama jam operasional (${h4}). Tunjukkan tampilan ini saat memesan di kedai.`}
+            </p>
+            <div className="home-promo-modal-actions">
+              <Link
+                href="/menu"
+                className="home-promo-modal-cta"
+                onClick={() => setPromoOpen(false)}
+              >
+                Lihat Daftar Menu →
+              </Link>
+              <button
+                type="button"
+                className="home-promo-modal-dismiss"
+                onClick={() => setPromoOpen(false)}
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </>
   );
 }

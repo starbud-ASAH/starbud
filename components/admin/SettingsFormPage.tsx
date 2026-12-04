@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
 import { AdminPage } from "./AdminShell";
+import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
 import { saveSiteSettings, useSiteSettings } from "@/lib/storage";
 
 export interface SettingsField {
@@ -9,72 +11,298 @@ export interface SettingsField {
   label: string;
   defaultValue: string;
   multiline?: boolean;
+  rows?: number;
+  type?: "image";
+}
+
+export interface SettingsSection {
+  title: string;
+  description: string;
+  badge?: string;
+  icon?: ReactNode;
+  variant?: "closing";
+  imageActionInHeader?: boolean;
+  fields: SettingsField[];
+  previewImage?: string;
+  previewImages?: string[];
+  previewAlt?: string;
+  rightContent?: ReactNode;
+  content?: ReactNode;
 }
 
 export function SettingsFormPage({
   title,
   subtitle,
   fields,
+  sections,
+  publicLink,
+  saveAtBottom = false,
+  children,
 }: {
   title: string;
   subtitle: string;
-  fields: SettingsField[];
+  fields?: SettingsField[];
+  sections?: SettingsSection[];
+  publicLink?: boolean;
+  saveAtBottom?: boolean;
+  children?: ReactNode;
 }) {
   const saved = useSiteSettings();
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [status, setStatus] = useState("");
+  const [statusIsError, setStatusIsError] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const allFields = sections
+    ? sections.flatMap((section) => section.fields)
+    : (fields ?? []);
 
   const getValue = (f: SettingsField) =>
     draft[f.key] ?? saved[f.key] ?? f.defaultValue;
 
   const handleSave = () => {
     const next = { ...saved };
-    for (const f of fields) {
+    for (const f of allFields) {
       next[f.key] = getValue(f);
     }
-    saveSiteSettings(next);
+    if (!saveSiteSettings(next)) {
+      setStatusIsError(true);
+      setStatus("✕ Gagal menyimpan. Periksa ruang penyimpanan browser.");
+      return;
+    }
     setDraft({});
+    setStatusIsError(false);
     setStatus("✓ Perubahan tersimpan");
     window.setTimeout(() => setStatus(""), 2200);
   };
+
+  const handleImageSelect = async (key: string, file: File) => {
+    setUploadingImage(true);
+    setStatus("");
+    setStatusIsError(false);
+    try {
+      const image = await imageFileToPublicUrl(
+        file,
+        key === "h9" ? "hero" : "settings",
+      );
+      setDraft((prev) => ({ ...prev, [key]: image }));
+      setStatus("✓ Gambar siap disimpan. Klik Simpan Perubahan untuk menerapkan.");
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan saat mengolah gambar.";
+      setStatusIsError(true);
+      setStatus(`✕ ${message}`);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const renderImagePicker = (field: SettingsField) => (
+    <input
+      id={`field-${field.key}`}
+      type="file"
+      accept="image/*"
+      disabled={uploadingImage}
+      onChange={(event) => {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = "";
+        if (file) void handleImageSelect(field.key, file);
+      }}
+    />
+  );
+
+  const renderImageField = (
+    field: SettingsField,
+    imagePickerInHeader = false,
+  ) => (
+    <div
+      className={`settings-form-image${imagePickerInHeader ? " is-header-action" : ""}`}
+    >
+      <img
+        src={getValue(field) || field.defaultValue}
+        alt={`Pratinjau ${field.label}`}
+      />
+      {imagePickerInHeader ? null : renderImagePicker(field)}
+      {imagePickerInHeader ? null : (
+        <small>
+          JPG, PNG, atau WebP. Maksimal 10 MB; gambar akan dikompresi lalu
+          diunggah ke Supabase Storage.
+        </small>
+      )}
+    </div>
+  );
+
+  const renderField = (field: SettingsField) => (
+    <div
+      className={`settings-form-field${field.multiline ? " is-wide" : ""}`}
+      key={field.key}
+    >
+      <label htmlFor={`field-${field.key}`}>{field.label}</label>
+      {field.type === "image" ? (
+        renderImageField(field)
+      ) : field.multiline ? (
+        <textarea
+          id={`field-${field.key}`}
+          rows={field.rows ?? 3}
+          value={getValue(field)}
+          onChange={(event) =>
+            setDraft((prev) => ({ ...prev, [field.key]: event.target.value }))
+          }
+        />
+      ) : (
+        <input
+          id={`field-${field.key}`}
+          value={getValue(field)}
+          onChange={(event) =>
+            setDraft((prev) => ({ ...prev, [field.key]: event.target.value }))
+          }
+        />
+      )}
+    </div>
+  );
 
   return (
     <AdminPage
       title={title}
       action={
-        <button type="button" className="btn d" onClick={handleSave}>
-          ✓ Simpan Perubahan
-        </button>
+        <div className="settings-page-actions">
+          {publicLink ? (
+            <Link className="btn o" href="/">
+              ↗ Lihat Site Publik
+            </Link>
+          ) : null}
+          {!saveAtBottom ? (
+            <button
+              type="button"
+              className="btn d"
+              onClick={handleSave}
+              disabled={uploadingImage}
+            >
+              ✓ Simpan Perubahan
+            </button>
+          ) : null}
+        </div>
       }
     >
-      <p style={{ color: "#57534e" }}>{subtitle}</p>
-      <div className="pn" style={{ marginTop: 16 }}>
-        {fields.map((f) => (
-          <div key={f.key}>
-            <label htmlFor={`field-${f.key}`}>{f.label}</label>
-            {f.multiline ? (
-              <textarea
-                id={`field-${f.key}`}
-                rows={3}
-                value={getValue(f)}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, [f.key]: e.target.value }))
-                }
-              />
-            ) : (
-              <input
-                id={`field-${f.key}`}
-                value={getValue(f)}
-                onChange={(e) =>
-                  setDraft((prev) => ({ ...prev, [f.key]: e.target.value }))
-                }
-              />
-            )}
-          </div>
-        ))}
-      </div>
+      <p className="settings-form-subtitle">{subtitle}</p>
+      {sections ? (
+        <div className="home-editor-sections">
+          {sections.map((section) => {
+            const imageField = section.fields.find(
+              (field) => field.type === "image",
+            );
+            const textFields = section.fields.filter(
+              (field) => field.type !== "image",
+            );
+            const hasLayout =
+              section.fields.length > 0 ||
+              Boolean(section.previewImage) ||
+              Boolean(section.previewImages?.length) ||
+              Boolean(section.rightContent);
+
+            return (
+              <section
+                className={`home-editor-card${section.variant ? ` is-${section.variant}` : ""}`}
+                key={section.title}
+              >
+                <header className="home-editor-heading">
+                  <div>
+                    <h3>
+                      {section.icon ? (
+                        <span className="home-editor-heading-icon">
+                          {section.icon}
+                        </span>
+                      ) : null}
+                      {section.title}
+                    </h3>
+                    {section.description ? <p>{section.description}</p> : null}
+                  </div>
+                  {section.imageActionInHeader && imageField ? (
+                    <label
+                      className="home-editor-image-action"
+                      htmlFor={`field-${imageField.key}`}
+                    >
+                      <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <rect x="3" y="4" width="14" height="12" rx="2" />
+                        <circle cx="7.5" cy="8" r="1.2" />
+                        <path d="m5 14 3.4-3.5 2.4 2.2 1.8-1.6L15 13" />
+                      </svg>
+                      Ganti Foto
+                      {renderImagePicker(imageField)}
+                    </label>
+                  ) : section.badge ? (
+                    <span className="home-editor-badge">{section.badge}</span>
+                  ) : null}
+                </header>
+                {hasLayout ? (
+                  <div
+                    className={`home-editor-layout${section.rightContent ? " has-right-content" : ""}`}
+                  >
+                    <div className="home-editor-preview">
+                      {imageField ? (
+                        section.imageActionInHeader
+                          ? renderImageField(imageField, true)
+                          : renderField(imageField)
+                      ) : section.previewImages?.length ? (
+                        <div className="home-editor-preview-collage">
+                          {section.previewImages.map((src, index) => (
+                            <img
+                              key={`${src}-${index}`}
+                              src={src}
+                              alt=""
+                            />
+                          ))}
+                        </div>
+                      ) : section.previewImage ? (
+                        <img
+                          src={section.previewImage}
+                          alt={section.previewAlt ?? ""}
+                        />
+                      ) : null}
+                    </div>
+                    <div className="home-editor-fields">
+                      {textFields.map(renderField)}
+                    </div>
+                    {section.rightContent ? (
+                      <div className="home-editor-right-content">
+                        {section.rightContent}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
+                {section.content}
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="pn settings-form-panel">
+          {allFields.map(renderField)}
+        </div>
+      )}
+      {children}
+      {saveAtBottom ? (
+        <div className="settings-page-footer-actions">
+          <button
+            type="button"
+            className="btn d"
+            onClick={handleSave}
+            disabled={uploadingImage}
+          >
+            ✓ Simpan Perubahan
+          </button>
+        </div>
+      ) : null}
       {status ? (
-        <p id="ts" style={{ color: "#1f9d6e", marginTop: 10 }}>
+        <p
+          id="ts"
+          aria-live="polite"
+          style={{
+            color: statusIsError ? "#b42318" : "#1f9d6e",
+            marginTop: 10,
+          }}
+        >
           {status}
         </p>
       ) : null}

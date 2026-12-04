@@ -3,71 +3,65 @@
 import type { CSSProperties } from "react";
 import { usePublicShell } from "@/components/public/PublicShellContext";
 import { GALLERY_ITEMS, IMAGES } from "@/lib/data";
-import { useGallerySettings } from "@/lib/storage";
+import { useGalleryItems, type GalleryRecord } from "@/lib/storage";
+
+const FALLBACK_GALLERY: GalleryRecord[] = GALLERY_ITEMS.map((item) => ({
+  id: item.index,
+  src: IMAGES[item.key],
+  title: item.title,
+  time: item.time,
+  aspect: item.aspect,
+  rotate: item.rotate,
+  urutan: item.index,
+  aktif: true,
+}));
 
 export default function GaleriPage() {
-  const gallerySettings = useGallerySettings();
+  const galleryItems = useGalleryItems();
   const { openLightbox } = usePublicShell();
 
-  const visibleItems = GALLERY_ITEMS.filter(
-    (item) => gallerySettings[`o${item.index}`] !== 0,
-  );
+  const items = galleryItems.length ? galleryItems : FALLBACK_GALLERY;
+  const visibleItems = items.filter((item) => item.aktif);
 
   return (
     <>
-      <div
-        className="hero"
-        style={{
-          minHeight: 300,
-          background: "radial-gradient(#3a2f26,#0d0b0a)",
-        }}
-      >
-        <div className="w">
-          <span
-            className="pill"
-            style={{ display: "inline-flex", background: "#fff", color: "#000" }}
-          >
-            DOKUMENTASI VISUAL · CITRA NIAGA, SAMARINDA
-          </span>
-          <h1 style={{ fontSize: 48, marginTop: 20 }}>
-            Sudut, Selasar, dan
-            <br />
-            Suasana yang Bernyawa.
-          </h1>
-        </div>
-      </div>
+      <header className="gallery-hero">
+        <h1>DOKUMENTASI STARBUD</h1>
+        <svg
+          className="gallery-hero-wave"
+          viewBox="0 0 1440 120"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path d="M0 8C170 62 350 72 535 40C710 10 840 12 1010 35C1185 60 1300 42 1440 0V120H0V8Z" />
+        </svg>
+      </header>
 
-      <div className="sec">
-        <div className="hf">
+      <section className="gallery-content" aria-label="Dokumentasi suasana Starbud">
+        <div className="gallery-grid">
           {visibleItems.map((g) => {
-            const customTitle = gallerySettings[`t${g.index}`];
-            const title =
-              typeof customTitle === "string" && customTitle.trim()
-                ? customTitle
-                : g.title;
+            const title = g.title || "Dokumentasi Starbud";
             const style = {
               "--r": g.rotate,
               "--a": g.aspect,
             } as CSSProperties;
 
             return (
-              <div
-                key={g.key}
+              <button
+                key={g.id}
+                type="button"
+                className="gallery-frame"
                 style={style}
-                onClick={() => openLightbox(IMAGES[g.key])}
+                aria-label={`Buka foto: ${title}`}
+                title={title}
+                onClick={() => openLightbox(g.src)}
               >
-                <img src={IMAGES[g.key]} alt={title} />
-                <b>
-                  NO. {String(g.index).padStart(2, "0")} — {title}
-                </b>
-                <span className="sm" style={{ fontSize: 8, color: "#78716c" }}>
-                  {g.time}
-                </span>
-              </div>
+                <img src={g.src} alt={title} />
+              </button>
             );
           })}
         </div>
-      </div>
+      </section>
     </>
   );
 }

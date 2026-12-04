@@ -47,9 +47,14 @@ export interface MenuItem {
   p: number;
   c: number;
   i: ImageKey;
+  image?: string;
   t: string;
   on: number;
   fav: boolean | number;
+}
+
+export function getMenuImageSrc(item: Pick<MenuItem, "i" | "image">): string {
+  return item.image || IMAGES[item.i] || IMAGES.a;
 }
 
 export const CATEGORIES = [
@@ -246,6 +251,57 @@ export const STORY_STEPS: StoryStep[] = [
   },
 ];
 
+export interface PromoBeranda {
+  aktif: boolean;
+  badge: string;
+  diskon: string;
+  judul: string;
+  deskripsi: string;
+  kode: string;
+  catatan: string;
+  bannerUrl: string;
+}
+
+export const DEFAULT_PROMO: PromoBeranda = {
+  aktif: true,
+  badge: "PROMO",
+  diskon: "5%",
+  judul: "Ngopi Asyik, Harga Menarik.",
+  deskripsi:
+    "Nikmati potongan spesial hari ini untuk setiap seduhan kopi kayu bakar dan kudapan hangat di kedai.",
+  kode: "STARBUD5",
+  catatan: "",
+  bannerUrl: IMAGES.g2,
+};
+
+export interface HeroSlide {
+  src: string;
+  alt: string;
+}
+
+export const HERO_SLIDES: HeroSlide[] = [
+  {
+    src: IMAGES.g10,
+    alt: "Seduhan kopi dengan teko tembaga di atas bara kayu bakar Starbud",
+  },
+  {
+    src: IMAGES.wajan,
+    alt: "Proses sangrai biji kopi tradisional di atas wajan kayu bakar",
+  },
+  {
+    src: IMAGES.g2,
+    alt: "Peracikan dan penuangan seduhan kopi Starbud secara langsung",
+  },
+  {
+    src: IMAGES.cer,
+    alt: "Peracik menyangrai kopi dengan alat tradisional di atas kayu bakar",
+  },
+  {
+    src: IMAGES.p3,
+    alt: "Bubuk kopi segar dan biji kopi yang siap diseduh",
+  },
+];
+
 export interface GalleryItem {
   key: ImageKey;
   index: number;
@@ -304,11 +360,15 @@ export const FAQ_ITEMS: Array<[string, string]> = [
 ];
 
 export const DEFAULT_FACILITIES: Array<[string, string]> = [
-  ["WiFi Kencang", "Fiber 150 Mbps, low-latency untuk kerja & nugas."],
-  ["Colokan Tiap Sudut", "Stopkontak tersedia di tiap bilik meja & lesehan."],
-  ["Parkir Motor Luas", "Kapasitas 40+ motor, berpagar, penjaga malam."],
-  ["Musholla Bersih", "Tempat wudhu terpisah, sajadah harum."],
-  ["Zona Udara Segar", "Area semi-outdoor, pendopo bebas asap rokok."],
+  ["WiFi Cepat & Stabil", "Koneksi internet cepat dan stabil untuk bekerja maupun bersantai."],
+  ["Area Duduk Nyaman", "Pilihan bangku kayu ulin dan bale santai untuk ngopi lebih lama."],
+  ["Colokan Listrik di Setiap Area", "Stopkontak mudah dijangkau di setiap sudut meja pengunjung."],
+  ["Ruangan Ber-AC", "Area dalam ruangan sejuk dan nyaman sepanjang hari."],
+];
+
+export const DEFAULT_LOGS = [
+  "Pembaruan harga menu sajian — Es Kopi Susu Gula Aren disesuaikan menjadi Rp 11.000.",
+  "Penambahan 1 foto dokumentasi baru.",
 ];
 
 export interface SalesRow {
@@ -347,14 +407,14 @@ export const AI_HOOKS = [
 export type SiteSettings = Record<string, string>;
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
-  h1: "WARKOP STARBUD",
+  h1: "WARUNG KOPI STARBUD",
   h2: "Tempat Singgah,\nCerita Secangkir Kopi.",
   h3: "Warung kopi tradisional dengan aroma asap kayu pilihan dan biji kopi lokal yang disangrai dengan tangan. Tempat singgah hangat untuk satu cangkir atau sepanjang malam.",
-  h4: "16.00 — 01.00 WIB",
-  h5: "Citra Niaga, Samarinda",
+  h4: "16.00 — 01.00 WITA",
+  h5: "Citra Niaga Blok B-14, Pelabuhan, Kec. Samarinda Kota, Kota Samarinda",
   h6: "CERITA STARBUD",
   h7: "Di Starbud, kami memanggang biji kopi menggunakan kayu bakar. Cara ini sudah menjadi bagian dari tradisi, dan dipercaya mampu menghadirkan aroma khas serta rasa yang lebih dalam pada setiap cangkir.",
-  h8: "Mengenal proses sangrai",
+  h8: "Kisah Starbud",
   h9: "/images/hero-splash.jpg",
   s1: "Mengenal Kopi Starbud Lebih Dekat",
   s2: "Proses sederhana dan cara tradisional menjadi bagian dari setiap sajian kopi Starbud.",
@@ -362,6 +422,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   s4: "Biji Kopi Pilihan|Sangrai Kayu Bakar|Penggilingan Bubuk Segar|Peracikan & Penyeduhan Langsung|Siap Disajikan di Meja Ulin",
   s5: "Satu Proses, Satu Cangkir Cerita.",
   s6: "Begitulah perjalanan kopi Starbud, dari proses sangrai kayu bakar hingga menjadi sajian yang menemani waktu berkumpul.",
+  s7: IMAGES.f,
   l1: "Jl. Rimba Kopi No. 12, Kawasan Budaya, Sleman, DI Yogyakarta",
   l2: "100m timur Gapura Gerbang Rimba, samping sanggar ukir bambu.",
   l3: "-6.2088, 106.8456",
@@ -369,7 +430,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   l5: "16.30 — 01.30 WIB",
   l6: "16.00 — 02.00 WIB",
   l7: "+62 812-5890-1989",
-  l8: "WiFi Kencang|Colokan Tiap Sudut|Parkir Motor Luas|Musholla Bersih|Zona Udara Segar",
+  l8: "WiFi Cepat & Stabil|Area Duduk Nyaman|Colokan Listrik di Setiap Area|Ruangan Ber-AC",
   g1: "STARBUD",
   g2: "Citra Niaga · Samarinda",
   g3: "Buka Sekarang · Sampai 11 pm",
