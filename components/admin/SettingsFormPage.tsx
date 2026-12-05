@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AdminPage } from "./AdminShell";
+import { AdminFilePicker, AdminNotice } from "./ui";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
 import { saveSiteSettings, useSiteSettings } from "@/lib/storage";
 
@@ -66,12 +67,12 @@ export function SettingsFormPage({
     }
     if (!saveSiteSettings(next)) {
       setStatusIsError(true);
-      setStatus("✕ Gagal menyimpan. Periksa ruang penyimpanan browser.");
+      setStatus("Gagal menyimpan perubahan. Coba lagi.");
       return;
     }
     setDraft({});
     setStatusIsError(false);
-    setStatus("✓ Perubahan tersimpan");
+    setStatus("Perubahan tersimpan.");
     window.setTimeout(() => setStatus(""), 2200);
   };
 
@@ -85,22 +86,32 @@ export function SettingsFormPage({
         key === "h9" ? "hero" : "settings",
       );
       setDraft((prev) => ({ ...prev, [key]: image }));
-      setStatus("✓ Gambar siap disimpan. Klik Simpan Perubahan untuk menerapkan.");
+      setStatus("Gambar siap. Simpan perubahan untuk menerapkannya.");
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
           : "Terjadi kesalahan saat mengolah gambar.";
-      setStatusIsError(true);
-      setStatus(`✕ ${message}`);
+        setStatusIsError(true);
+        setStatus(`Gagal mengunggah gambar: ${message}`);
     } finally {
       setUploadingImage(false);
     }
   };
 
   const renderImagePicker = (field: SettingsField) => (
+    <AdminFilePicker
+      id={`field-${field.key}`}
+      label="Ganti gambar"
+      disabled={uploadingImage}
+      onChange={(file) => void handleImageSelect(field.key, file)}
+    />
+  );
+
+  const renderImageInput = (field: SettingsField) => (
     <input
       id={`field-${field.key}`}
+      className="story-file-input"
       type="file"
       accept="image/*"
       disabled={uploadingImage}
@@ -124,12 +135,6 @@ export function SettingsFormPage({
         alt={`Pratinjau ${field.label}`}
       />
       {imagePickerInHeader ? null : renderImagePicker(field)}
-      {imagePickerInHeader ? null : (
-        <small>
-          JPG, PNG, atau WebP. Maksimal 10 MB; gambar akan dikompresi lalu
-          diunggah ke Supabase Storage.
-        </small>
-      )}
     </div>
   );
 
@@ -165,11 +170,12 @@ export function SettingsFormPage({
   return (
     <AdminPage
       title={title}
+      description={subtitle}
       action={
         <div className="settings-page-actions">
           {publicLink ? (
             <Link className="btn o" href="/">
-              ↗ Lihat Site Publik
+              Lihat website
             </Link>
           ) : null}
           {!saveAtBottom ? (
@@ -179,13 +185,12 @@ export function SettingsFormPage({
               onClick={handleSave}
               disabled={uploadingImage}
             >
-              ✓ Simpan Perubahan
+              Simpan perubahan
             </button>
           ) : null}
         </div>
       }
     >
-      <p className="settings-form-subtitle">{subtitle}</p>
       {sections ? (
         <div className="home-editor-sections">
           {sections.map((section) => {
@@ -228,8 +233,8 @@ export function SettingsFormPage({
                         <circle cx="7.5" cy="8" r="1.2" />
                         <path d="m5 14 3.4-3.5 2.4 2.2 1.8-1.6L15 13" />
                       </svg>
-                      Ganti Foto
-                      {renderImagePicker(imageField)}
+                      Ganti foto
+                      {renderImageInput(imageField)}
                     </label>
                   ) : section.badge ? (
                     <span className="home-editor-badge">{section.badge}</span>
@@ -290,21 +295,14 @@ export function SettingsFormPage({
             onClick={handleSave}
             disabled={uploadingImage}
           >
-            ✓ Simpan Perubahan
+            Simpan perubahan
           </button>
         </div>
       ) : null}
       {status ? (
-        <p
-          id="ts"
-          aria-live="polite"
-          style={{
-            color: statusIsError ? "#b42318" : "#1f9d6e",
-            marginTop: 10,
-          }}
-        >
+        <AdminNotice tone={statusIsError ? "error" : "success"}>
           {status}
-        </p>
+        </AdminNotice>
       ) : null}
     </AdminPage>
   );

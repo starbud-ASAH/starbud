@@ -8,6 +8,7 @@ import {
   useStorySteps,
 } from "@/lib/storage";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
+import { AdminFilePicker, AdminNotice } from "./ui";
 
 function fallbackSteps(): StoryStepRecord[] {
   return STORY_STEPS.map((step, index) => ({
@@ -84,11 +85,13 @@ export function StoryStepsEditor({
     try {
       const url = await imageFileToPublicUrl(file, "cerita");
       patchStep(index, { mediaUrl: url });
-      setStatus("Foto tahap siap disimpan.");
+      setStatus("Gambar siap. Simpan tahapan untuk menerapkannya.");
     } catch (error) {
       setStatusIsError(true);
       setStatus(
-        error instanceof Error ? error.message : "Gagal mengunggah gambar.",
+        error instanceof Error
+          ? `Gagal mengunggah gambar: ${error.message}`
+          : "Gagal mengunggah gambar.",
       );
     } finally {
       setUploadingIndex(null);
@@ -105,7 +108,7 @@ export function StoryStepsEditor({
     setSaving(false);
     setStatusIsError(!ok);
     if (ok) setDraft(null);
-    setStatus(ok ? "✓ Tahapan cerita tersimpan" : "✕ Gagal menyimpan cerita");
+    setStatus(ok ? "Tahapan tersimpan." : "Gagal menyimpan tahapan. Coba lagi.");
   };
 
   return (
@@ -113,8 +116,8 @@ export function StoryStepsEditor({
       {!embedded ? (
         <header className="story-step-heading">
           <div>
-            <h3>Tahapan Proses Penyangraian</h3>
-            <p>Atur urutan, teks, dan foto pada setiap tahapan kopi.</p>
+            <h3>Tahapan proses kopi</h3>
+            <p>Urutan, teks, dan foto tiap tahap.</p>
           </div>
         </header>
       ) : null}
@@ -217,28 +220,18 @@ export function StoryStepsEditor({
                 </div>
               </div>
 
-              <div className="story-step-image-field">
-                <img src={step.mediaUrl} alt={step.title} />
-                <div>
-                  <b>Foto Tahap</b>
-                  <small>JPG, PNG, atau WebP, maksimal 10 MB.</small>
-                  <label htmlFor={`story-image-${step.id}`}>
-                    Ganti Foto
-                    <input
+                <div className="story-step-image-field">
+                  <img src={step.mediaUrl} alt={step.title} />
+                  <div>
+                    <b>Foto tahap</b>
+                    <AdminFilePicker
                       id={`story-image-${step.id}`}
-                      className="story-file-input"
-                      type="file"
-                      accept="image/*"
+                      label="Ganti foto"
                       disabled={uploadingIndex !== null}
-                      onChange={(event) => {
-                        const file = event.currentTarget.files?.[0];
-                        event.currentTarget.value = "";
-                        if (file) void handleUpload(index, file);
-                      }}
+                      onChange={(file) => void handleUpload(index, file)}
                     />
-                  </label>
+                  </div>
                 </div>
-              </div>
             </div>
           </details>
         ))}
@@ -246,7 +239,7 @@ export function StoryStepsEditor({
 
       <div className="story-step-footer">
         <button type="button" className="btn o" onClick={addStep}>
-          + Tambah Tahap
+          Tambah tahap
         </button>
         <button
           type="button"
@@ -254,16 +247,13 @@ export function StoryStepsEditor({
           onClick={handleSave}
           disabled={saving || uploadingIndex !== null}
         >
-          {saving ? "Menyimpan..." : "Simpan Tahapan"}
+          {saving ? "Menyimpan" : "Simpan tahapan"}
         </button>
       </div>
       {status ? (
-        <p
-          role={statusIsError ? "alert" : "status"}
-          className={`story-editor-status${statusIsError ? " is-error" : ""}`}
-        >
+        <AdminNotice tone={statusIsError ? "error" : "success"}>
           {status}
-        </p>
+        </AdminNotice>
       ) : null}
     </div>
   );

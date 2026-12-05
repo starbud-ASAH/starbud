@@ -32,8 +32,6 @@
   .sb {
     position: static;
     height: auto;
-    flex-direction: row;
-    flex-wrap: wrap;
   }
 
   .stp {

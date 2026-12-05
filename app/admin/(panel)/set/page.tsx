@@ -3,32 +3,32 @@
 import { SettingsFormPage, type SettingsField } from "@/components/admin/SettingsFormPage";
 
 const SET_FIELDS: SettingsField[] = [
-  { key: "g1", label: "Nama Brand / Kedai (Navbar)", defaultValue: "STARBUD" },
+  { key: "g1", label: "Nama brand", defaultValue: "STARBUD" },
   {
     key: "g2",
-    label: "Tag Lokasi Hero & Footer",
+    label: "Tag lokasi",
     defaultValue: "Citra Niaga · Samarinda",
   },
   {
     key: "g4",
-    label: "Headline / Kutipan Footer",
+    label: "Kutipan footer",
     defaultValue: "Selalu hangat saat senja berlabuh di tepian Mahakam.",
   },
   {
     key: "g5",
-    label: "Deskripsi Footer",
+    label: "Deskripsi footer",
     defaultValue:
       "Merawat tradisi tongkrongan warkop bersahaja lewat sangrai kayu arang.",
     multiline: true,
   },
   {
     key: "g6",
-    label: "Akun / URL Instagram (Tombol Header & Footer)",
+    label: "Instagram",
     defaultValue: "@warkopstarbud",
   },
   {
     key: "g7",
-    label: "Tautan Google Maps (Navigasi)",
+    label: "Tautan Google Maps",
     defaultValue: "https://maps.google.com/?q=Citra+Niaga+Samarinda+Warkop+Starbud",
   },
 ];
@@ -36,8 +36,8 @@ const SET_FIELDS: SettingsField[] = [
 export default function AdminSetPage() {
   return (
     <SettingsFormPage
-      title="Pengaturan Header, Footer & Identitas Web"
-      subtitle="Kelola elemen global website publik Warkop Starbud."
+      title="Pengaturan Website"
+      subtitle="Identitas, tautan, dan teks global."
       fields={SET_FIELDS}
     />
   );

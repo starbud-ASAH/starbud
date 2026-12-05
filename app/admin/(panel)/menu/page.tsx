@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
+import { AdminNotice } from "@/components/admin/ui";
 import { getMenuImageSrc } from "@/lib/data";
 import {
   saveMenuItems,
@@ -76,14 +77,14 @@ export default function AdminMenuPage() {
 
   return (
     <AdminPage
-      className="menu-admin-page"
-      title="Kelola Menu & Harga"
+      title="Kelola Menu"
+      description="Daftar sajian, harga, status, dan menu andalan."
       action={
         <Link className="btn d menu-add-button" href="/admin/menu/new">
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M10 4v12M4 10h12" />
           </svg>
-          Tambah Menu Baru
+          Tambah menu
         </Link>
       }
     >
@@ -198,11 +199,7 @@ export default function AdminMenuPage() {
         </div>
       </section>
 
-      {actionError ? (
-        <p className="menu-action-error" role="alert">
-          {actionError}
-        </p>
-      ) : null}
+      {actionError ? <AdminNotice tone="error">{actionError}</AdminNotice> : null}
 
       <div className="menu-table-wrap">
         <div className="menu-table-scroll">
@@ -293,7 +290,7 @@ export default function AdminMenuPage() {
           </table>
         </div>
         <footer className="menu-table-footer">
-          <span>ⓘ Gunakan menu aktif untuk mengatur ketersediaan sajian.</span>
+          <span>Status aktif mengatur ketersediaan sajian.</span>
           <div className="menu-pagination">
             <span>
               Menampilkan {visibleItems.length} dari {filtered.length} menu

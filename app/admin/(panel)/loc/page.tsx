@@ -5,13 +5,13 @@ import { SettingsFormPage, type SettingsField } from "@/components/admin/Setting
 const LOC_FIELDS: SettingsField[] = [
   {
     key: "l1",
-    label: "Alamat Lengkap",
+    label: "Alamat lengkap",
     defaultValue: "Jl. Rimba Kopi No. 12, Kawasan Budaya, Sleman, DI Yogyakarta",
     multiline: true,
   },
   {
     key: "l2",
-    label: "Patokan & Panduan Arah",
+    label: "Patokan dan arah",
     defaultValue:
       "100m timur Gapura Gerbang Rimba, samping sanggar ukir bambu.",
   },
@@ -21,7 +21,7 @@ const LOC_FIELDS: SettingsField[] = [
   { key: "l6", label: "Sabtu & Minggu", defaultValue: "16.00 — 02.00 WIB" },
   {
     key: "l7",
-    label: "WhatsApp Kasir & Owner",
+    label: "WhatsApp",
     defaultValue: "+62 812-5890-1989",
   },
   {
@@ -35,8 +35,8 @@ const LOC_FIELDS: SettingsField[] = [
 export default function AdminLocPage() {
   return (
     <SettingsFormPage
-      title="Kelola Lokasi & Informasi Kedai"
-      subtitle="Sinkronisasi alamat, peta, jam operasional mingguan, dan fasilitas kenyamanan."
+      title="Lokasi & Informasi Kedai"
+      subtitle="Alamat, jam buka, dan fasilitas kedai."
       fields={LOC_FIELDS}
     />
   );

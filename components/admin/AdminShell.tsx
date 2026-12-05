@@ -11,48 +11,48 @@ const ADMIN_NAV = [
     href: "/admin/dash",
     key: "dash",
     label: "Overview",
-    icon: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+    icon: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   },
   {
     href: "/admin/home",
     key: "home",
-    label: "Kelola Beranda",
-    icon: "m3 9 9-6 9 6M5 8v12h14V8m-9 12v-7h4v7",
+    label: "Beranda",
+    icon: "m3 10 9-7 9 7M5 9v12h14V9m-9 12v-7h4v7",
   },
   {
     href: "/admin/menu",
     key: "menu",
-    label: "Kelola Menu",
-    icon: "M4 3v6a3 3 0 0 0 6 0V3m-3 0v18m7-11v11m0-21v6a4 4 0 0 0 4 4V3",
+    label: "Menu",
+    icon: "M5 4v5a3 3 0 0 0 6 0V4m-3 0v16m6-11v11m0-16v5a4 4 0 0 0 4 4V4",
   },
   {
     href: "/admin/story",
     key: "story",
-    label: "Kelola Cerita",
-    icon: "M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21zM4 4.5V21m4-14h8m-8 4h8",
+    label: "Cerita",
+    icon: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
   },
   {
     href: "/admin/gal",
     key: "gal",
-    label: "Kelola Galeri",
-    icon: "M3 4h18v16H3zM7 8h.01M21 15l-5-5L5 20",
+    label: "Galeri",
+    icon: "M3 5h18v14H3zM7 9h.01M21 16l-5-5L5 19",
   },
   {
     href: "/admin/loc",
     key: "loc",
-    label: "Kelola Lokasi & Info",
-    icon: "M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0ZM12 10h.01",
+    label: "Lokasi & Info",
+    icon: "M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0ZM12 10h.01",
   },
   {
     href: "/admin/ai",
     key: "ai",
-    label: "Ide Konten AI",
+    label: "Ide Konten",
     icon: "m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm6 11 .9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9L18 14Z",
   },
   {
     href: "/admin/stat",
     key: "stat",
-    label: "Analisis Produk",
+    label: "Analisis",
     icon: "M3 3v18h18M7 14l4-4 3 3 6-7",
   },
   {
@@ -74,30 +74,18 @@ export function AdminSidebar() {
 
   return (
     <aside className="sb">
-      <b
-        className="sm"
-        style={{
-          padding: "8px 14px 16px",
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-        }}
-      >
-        <BrandLogo size={28} alt="Starbud Admin" />
-        <span>Starbud Admin</span>
-      </b>
-      <small>NAVIGASI UTAMA</small>
+      <Link href="/admin/dash" className="sb-brand">
+        <BrandLogo size={28} alt="Starbud" />
+        <span>Starbud</span>
+      </Link>
+      <small>Pengelolaan</small>
       {ADMIN_NAV.map((item) => {
         const active =
           item.key === "menu"
             ? pathname.startsWith("/admin/menu")
             : pathname === item.href;
         return (
-          <Link
-            key={item.key}
-            className={active ? "on" : ""}
-            href={item.href}
-          >
+          <Link key={item.key} className={active ? "on" : ""} href={item.href}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d={item.icon} />
             </svg>
@@ -105,26 +93,12 @@ export function AdminSidebar() {
           </Link>
         );
       })}
-      <div
-        style={{
-          marginTop: "auto",
-          borderTop: "1px solid #918b86",
-          paddingTop: 12,
-          display: "flex",
-          flexDirection: "column",
-          gap: 4,
-        }}
-      >
+      <div>
         <Link className="sb-public-link" href="/">
-          ↗ Lihat Web Publik
+          Lihat website
         </Link>
-        <button
-          type="button"
-          className="sb-out"
-          style={{ color: "#292524" }}
-          onClick={handleLogout}
-        >
-          ⎋ Keluar
+        <button type="button" className="sb-out" onClick={handleLogout}>
+          Keluar
         </button>
       </div>
     </aside>
@@ -133,31 +107,26 @@ export function AdminSidebar() {
 
 export function AdminPage({
   title,
+  description,
   action,
   className,
   children,
 }: {
   title: string;
+  description?: string;
   action?: ReactNode;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div className={`pg${className ? ` ${className}` : ""}`}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "start",
-          gap: 16,
-          flexWrap: "wrap",
-        }}
-      >
+      <header className="pg-head">
         <div>
           <h2>{title}</h2>
+          {description ? <p>{description}</p> : null}
         </div>
-        {action ? <div>{action}</div> : null}
-      </div>
+        {action ? <div className="pg-action">{action}</div> : null}
+      </header>
       {children}
     </div>
   );

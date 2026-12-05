@@ -17,9 +17,8 @@ import { rp } from "@/lib/utils";
 const HOME_SECTIONS: SettingsSection[] = [
   {
     title: "Gambar Utama",
-    description:
-      "Atur judul, informasi utama, dan gambar yang tampil di bagian pembuka beranda.",
-    badge: "Tampil di beranda",
+    description: "Judul, informasi utama, dan foto pembuka.",
+    badge: "Beranda",
     fields: [
       {
         key: "h1",
@@ -58,9 +57,8 @@ const HOME_SECTIONS: SettingsSection[] = [
   },
   {
     title: "Cerita Starbud",
-    description:
-      "Kelola teks filosofi dan tombol yang tampil pada bagian cerita di beranda.",
-    badge: "Tampil di beranda",
+    description: "Teks filosofi dan tombol cerita di beranda.",
+    badge: "Beranda",
     previewImage: IMAGES.wajan,
     previewAlt: "Proses sangrai kopi di wajan kayu bakar Starbud",
     fields: [
@@ -162,7 +160,7 @@ export default function AdminHomePage() {
   return (
     <SettingsFormPage
       title="Kelola Beranda"
-      subtitle="Atur konten utama yang tampil di halaman depan website."
+      subtitle="Konten utama halaman depan."
       sections={HOME_SECTIONS}
       publicLink
     >

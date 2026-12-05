@@ -8,6 +8,7 @@ import {
   useHeroSlides,
 } from "@/lib/storage";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
+import { AdminFilePicker, AdminNotice } from "./ui";
 
 function fallbackSlides(): HeroSlideRecord[] {
   return HERO_SLIDES.map((slide, index) => ({
@@ -85,11 +86,13 @@ export function HeroSlidesEditor({
     try {
       const url = await imageFileToPublicUrl(file, "slides");
       patchSlide(index, { src: url });
-      setStatus("Foto slide siap disimpan.");
+      setStatus("Gambar siap. Simpan foto untuk menerapkannya.");
     } catch (error) {
       setStatusIsError(true);
       setStatus(
-        error instanceof Error ? error.message : "Gagal mengunggah gambar.",
+        error instanceof Error
+          ? `Gagal mengunggah gambar: ${error.message}`
+          : "Gagal mengunggah gambar.",
       );
     } finally {
       setUploadingIndex(null);
@@ -106,15 +109,15 @@ export function HeroSlidesEditor({
     setSaving(false);
     setStatusIsError(!ok);
     if (ok) setDraft(null);
-    setStatus(ok ? "✓ Foto cover tersimpan" : "✕ Gagal menyimpan foto cover");
+    setStatus(ok ? "Foto cover tersimpan." : "Gagal menyimpan foto cover. Coba lagi.");
   };
 
   return (
     <div className={`story-slide-editor${embedded ? " is-embedded" : ""}`}>
       <div className="story-slide-heading">
         <div>
-          <h4>Galeri Background Hero</h4>
-          <p>Pilih foto yang ingin diganti pada cover halaman cerita.</p>
+          <h4>Foto cover cerita</h4>
+          <p>Foto latar yang tampil di halaman Cerita.</p>
         </div>
       </div>
 
@@ -139,22 +142,15 @@ export function HeroSlidesEditor({
 
       <div className="story-slide-footer">
         <div className="story-slide-footer-copy">
-          <label className="story-slide-replace-button" htmlFor="hero-slide-replace">
-            Ganti Foto
-            <input
-              id="hero-slide-replace"
-              className="story-file-input"
-              type="file"
-              accept="image/*"
-              disabled={uploadingIndex !== null || items.length === 0}
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = "";
-                if (file) void handleUpload(selectedSlideIndex, file);
-              }}
-            />
-          </label>
-          <small>{items.filter((slide) => slide.aktif).length} foto digunakan</small>
+          <AdminFilePicker
+            id="hero-slide-replace"
+            label="Ganti foto"
+            disabled={uploadingIndex !== null || items.length === 0}
+            onChange={(file) => void handleUpload(selectedSlideIndex, file)}
+          />
+          <small>
+            {items.filter((slide) => slide.aktif).length} foto digunakan
+          </small>
         </div>
         <button
           type="button"
@@ -162,14 +158,14 @@ export function HeroSlidesEditor({
           onClick={handleSave}
           disabled={saving || uploadingIndex !== null}
         >
-          {saving ? "Menyimpan..." : "Simpan Foto"}
+          {saving ? "Menyimpan" : "Simpan foto"}
         </button>
       </div>
 
       <details className="story-slide-advanced">
-        <summary>Pengaturan detail foto</summary>
+        <summary>Detail foto</summary>
         <button type="button" className="btn o" onClick={addSlide}>
-          + Tambah Foto
+          Tambah foto
         </button>
         <div className="story-slide-advanced-list">
           {items.map((slide, index) => (
@@ -236,12 +232,9 @@ export function HeroSlidesEditor({
         </div>
       </details>
       {status ? (
-        <p
-          role={statusIsError ? "alert" : "status"}
-          className={`story-editor-status${statusIsError ? " is-error" : ""}`}
-        >
+        <AdminNotice tone={statusIsError ? "error" : "success"}>
           {status}
-        </p>
+        </AdminNotice>
       ) : null}
     </div>
   );

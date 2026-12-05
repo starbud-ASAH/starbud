@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
+import { AdminChoiceGroup, AdminNotice } from "@/components/admin/ui";
 import { AI_AUDIENCES, AI_FORMATS, AI_HOOKS } from "@/lib/data";
 import {
   prependAiArchive,
@@ -17,143 +18,124 @@ export default function AdminAiPage() {
   const [audienceIdx, setAudienceIdx] = useState(0);
   const [formatIdx, setFormatIdx] = useState(1);
   const [generated, setGenerated] = useState<AiArchiveItem | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState("");
+  const [statusIsError, setStatusIsError] = useState(false);
 
   const handleGenerate = () => {
-    const t = topic.trim() || "Kopi kayu bakar malam ini";
+    const text = topic.trim() || "Kopi kayu bakar malam ini";
     const hook = AI_HOOKS[Math.floor(Math.random() * AI_HOOKS.length)];
     const audience = AI_AUDIENCES[audienceIdx].toLowerCase();
     const format = AI_FORMATS[formatIdx];
     setGenerated({
       h: hook,
-      c: `${t}. Temani ${audience} dengan seduhan kayu bakar asli. WiFi 150 Mbps, colokan di setiap sudut meja. Singgah malam ini, buka sampai 01.00 WITA!`,
+      c: `${text}. Temani ${audience} dengan seduhan kayu bakar asli. WiFi 150 Mbps, colokan di setiap sudut meja. Buka sampai 01.00 WITA.`,
       t: "#WarkopStarbud #KopiKayuBakar #KopiTubruk #SlowBrewNusantara",
       f: format,
     });
-    setCopied(false);
+    setStatus("");
   };
 
-  const handleCopy = () => {
-    if (!generated || !navigator.clipboard) return;
-    navigator.clipboard.writeText(
-      `${generated.h}\n${generated.c}\n${generated.t}`,
-    );
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    if (!generated) return;
+    try {
+      await navigator.clipboard.writeText(
+        `${generated.h}\n${generated.c}\n${generated.t}`,
+      );
+      setStatusIsError(false);
+      setStatus("Naskah tersalin.");
+    } catch {
+      setStatusIsError(true);
+      setStatus("Gagal menyalin. Pilih teks lalu salin manual.");
+    }
+  };
+
+  const handleArchive = () => {
+    if (!generated) return;
+    prependAiArchive(generated);
+    setStatusIsError(false);
+    setStatus("Ide tersimpan di arsip.");
   };
 
   return (
-    <AdminPage title="Generator Narasi & Konten AI">
+    <AdminPage
+      title="Ide Konten"
+      description="Buat naskah promosi singkat untuk kanal kedai."
+    >
       <div className="pn">
-        <label htmlFor="tp">Topik atau tujuan promosi</label>
+        <label htmlFor="ai-topic">Topik promosi</label>
         <textarea
-          id="tp"
-          rows={2}
+          id="ai-topic"
+          rows={3}
           value={topic}
-          onChange={(e) => setTopic(e.target.value)}
+          onChange={(event) => setTopic(event.target.value)}
         />
 
-        <label>Target audiens kedai</label>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {AI_AUDIENCES.map((a, i) => (
-            <span
-              key={a}
-              className="tab"
-              style={
-                audienceIdx === i
-                  ? { background: "#1f1b18", color: "#fff", fontWeight: 600 }
-                  : { background: "#ede8e2", color: "#1f1b18" }
-              }
-              onClick={() => setAudienceIdx(i)}
-            >
-              {a}
-            </span>
-          ))}
-        </div>
+        <AdminChoiceGroup
+          label="Audiens"
+          options={AI_AUDIENCES}
+          value={audienceIdx}
+          onChange={setAudienceIdx}
+        />
 
-        <label>Format &amp; nada pesan</label>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {AI_FORMATS.map((f, i) => (
-            <span
-              key={f}
-              className="tab"
-              style={
-                formatIdx === i
-                  ? { background: "#1f1b18", color: "#fff", fontWeight: 600 }
-                  : { background: "#ede8e2", color: "#1f1b18" }
-              }
-              onClick={() => setFormatIdx(i)}
-            >
-              {f}
-            </span>
-          ))}
-        </div>
+        <AdminChoiceGroup
+          label="Format pesan"
+          options={AI_FORMATS}
+          value={formatIdx}
+          onChange={setFormatIdx}
+        />
 
-        <button
-          type="button"
-          className="am"
-          style={{ color: "#fff", background: "#1f1b18" }}
-          onClick={handleGenerate}
-        >
-          BUAT IDE KONTEN ✨
-        </button>
+        <div className="menu-form-actions">
+          <button type="button" className="btn d" onClick={handleGenerate}>
+            Buat ide
+          </button>
+        </div>
       </div>
 
       {generated ? (
-        <div className="pn" style={{ marginTop: 16 }}>
-          <span className="sm" style={{ fontSize: 9 }}>
-            Judul hook · {generated.f}
-          </span>
-          <h3 style={{ fontSize: 24, fontWeight: 500, margin: "6px 0" }}>
-            “{generated.h}”
-          </h3>
-          <label>Caption siap pakai</label>
-          <p style={{ background: "#f0ece6", borderRadius: 10, padding: 12 }}>
-            {generated.c}
-          </p>
+        <section className="pn ad-stack">
+          <h3>Hasil</h3>
+          <span className="ad-file-label">{generated.f}</span>
+          <p className="ad-archive-item">{generated.h}</p>
+          <label>Caption</label>
+          <p className="ad-archive-item">{generated.c}</p>
           <label>Hashtag</label>
-          <p style={{ background: "#f0ece6", borderRadius: 10, padding: 12 }}>
-            {generated.t}
-          </p>
-          <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" className="btn d" onClick={handleCopy}>
-              {copied ? "TERSALIN" : "SALIN"}
+          <p className="ad-archive-item">{generated.t}</p>
+          <div className="menu-form-actions">
+            <button type="button" className="btn o" onClick={() => void handleCopy()}>
+              Salin
             </button>
             <button type="button" className="btn o" onClick={handleGenerate}>
-              GENERATE ULANG
+              Buat ulang
             </button>
-            <button
-              type="button"
-              className="btn o"
-              onClick={() => prependAiArchive(generated)}
-            >
-              SIMPAN KE ARSIP IDE
+            <button type="button" className="btn d" onClick={handleArchive}>
+              Simpan ke arsip
             </button>
           </div>
-        </div>
+        </section>
       ) : null}
 
-      <div className="pn" style={{ marginTop: 20 }}>
-        <span className="sm" style={{ fontSize: 9 }}>
-          Daftar ide konten tersimpan (arsip) · {archive.length} disimpan
-        </span>
-        {archive.map((item, idx) => (
-          <p
-            key={`${idx}-${item.h}`}
-            style={{
-              background: "#f6f4f1",
-              borderRadius: 8,
-              padding: 10,
-              marginTop: 8,
-              fontSize: 12,
-            }}
-          >
-            <b>{item.f}</b> — {item.h}
-            <br />
-            {item.c}
-          </p>
-        ))}
-      </div>
+      <section className="pn ad-stack">
+        <h3>Arsip ide</h3>
+        <p className="ad-helper">{archive.length} ide tersimpan.</p>
+        {archive.length ? (
+          archive.map((item, index) => (
+            <div className="ad-archive-item" key={`${index}-${item.h}`}>
+              <strong>{item.f}</strong>
+              {item.h}
+              <br />
+              {item.c}
+            </div>
+          ))
+        ) : (
+          <AdminNotice>Belum ada ide tersimpan.</AdminNotice>
+        )}
+      </section>
+
+      {status ? (
+        <AdminNotice tone={statusIsError ? "error" : "success"}>
+          {status}
+        </AdminNotice>
+      ) : null}
     </AdminPage>
   );
 }

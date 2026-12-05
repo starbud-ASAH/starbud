@@ -30,10 +30,9 @@ export default function AdminStoryPage() {
 
   const sections: SettingsSection[] = [
     {
-      title: "Pengaturan Hero Cerita Sejarah",
-      description:
-        "Kelola pengantar cerita dan foto cover yang tampil di halaman Cerita Kopi.",
-      badge: "HALAMAN CERITA KOPI",
+      title: "Hero cerita",
+      description: "Pengantar cerita dan foto cover.",
+      badge: "Halaman cerita",
       previewImages: coverImages,
       fields: [
         {
@@ -56,15 +55,14 @@ export default function AdminStoryPage() {
       rightContent: <HeroSlidesEditor embedded />,
     },
     {
-      title: "Tahapan Proses Penyangraian",
-      description:
-        "Atur urutan, teks, dan foto pada setiap tahapan perjalanan kopi.",
-      badge: "TAHAPAN CERITA",
+      title: "Tahapan proses kopi",
+      description: "Urutan, teks, dan foto tiap tahap.",
+      badge: "Tahapan",
       fields: [],
       content: <StoryStepsEditor embedded />,
     },
     {
-      title: "Penutup Cerita",
+      title: "Penutup cerita",
       description: "",
       variant: "closing",
       imageActionInHeader: true,
@@ -100,7 +98,7 @@ export default function AdminStoryPage() {
   return (
     <SettingsFormPage
       title="Kelola Cerita Kopi"
-      subtitle="Kelola narasi, foto, dan tahapan proses kopi yang tampil di halaman Cerita."
+      subtitle="Narasi dan foto halaman Cerita."
       sections={sections}
       publicLink
       saveAtBottom

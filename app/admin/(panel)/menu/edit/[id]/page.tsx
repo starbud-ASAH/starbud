@@ -17,7 +17,7 @@ export default function AdminEditMenuPage({
     <Suspense
       fallback={
         <div className="pg">
-          <p style={{ color: "#57534e", fontSize: 12 }}>Memuat data menu…</p>
+          <p className="ad-helper">Memuat data menu…</p>
         </div>
       }
     >

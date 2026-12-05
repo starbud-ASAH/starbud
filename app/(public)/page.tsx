@@ -66,7 +66,11 @@ export default function HomePage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [promoOpen]);
 
+  const h1 = settings.h1 ?? DEFAULT_SITE_SETTINGS.h1;
+  const h2 = settings.h2 ?? DEFAULT_SITE_SETTINGS.h2;
+  const h3 = settings.h3 ?? DEFAULT_SITE_SETTINGS.h3;
   const h4 = settings.h4 ?? DEFAULT_SITE_SETTINGS.h4;
+  const h5 = settings.h5 ?? DEFAULT_SITE_SETTINGS.h5;
   const h6 = settings.h6 ?? DEFAULT_SITE_SETTINGS.h6;
   const h7 = settings.h7 ?? DEFAULT_SITE_SETTINGS.h7;
   const h8 = settings.h8 ?? DEFAULT_SITE_SETTINGS.h8;

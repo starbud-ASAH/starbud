@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { AdminNotice } from "@/components/admin/ui";
 import { setAdminSession, useAdminSession } from "@/lib/storage";
 
 export default function AdminLoginPage() {
@@ -14,124 +15,67 @@ export default function AdminLoginPage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (isLoggedIn) {
-      router.replace("/admin/dash");
-    }
+    if (isLoggedIn) router.replace("/admin/dash");
   }, [isLoggedIn, router]);
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
     if (email === "admin@warkopstarbud.com" && password === "starbud123") {
       setAdminSession(true);
       router.push("/admin/dash");
     } else {
-      setError("Surel atau kata sandi salah.");
+      setError("Surel atau kata sandi salah. Periksa kredensil lalu coba lagi.");
     }
   };
 
   return (
-    <div className="lgn">
-      <div style={{ textAlign: "center" }}>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 10,
-          }}
-        >
-          <BrandLogo size={72} alt="Warkop Starbud" />
-          <b className="sm" style={{ fontSize: 12 }}>
-            WARKOP STARBUD
-          </b>
-        </div>
-        <h2
-          style={{
-            color: "var(--ink)",
-            fontSize: 30,
-            margin: "14px 0 6px",
-            fontWeight: 600,
-          }}
-        >
-          Ruang Kendali Selasar Malam
-        </h2>
-        <p
-          style={{
-            color: "#57534e",
-            fontSize: 12,
-            maxWidth: 320,
-            margin: "auto",
-          }}
-        >
-          Kelola operasional racikan kopi tubruk &amp; inventaris Citra Niaga
-        </p>
-        <p
-          className="pill"
-          style={{
-            display: "inline-flex",
-            background: "#fff",
-            margin: "14px 0",
-            color: "#1f1b18",
-          }}
-        >
-          <i className="dot" />
-          Kedai Beroperasi: Shift 2 (Sore - Fajar)
-        </p>
-        <form onSubmit={handleSubmit} style={{ textAlign: "left" }}>
-          <h3 style={{ textAlign: "center", color: "var(--ink)" }}>Masuk Admin</h3>
-          <label htmlFor="adm-email">Alamat Surel / ID Pengelola</label>
-          <input
-            id="adm-email"
-            name="e"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <label htmlFor="adm-pass">Kata Sandi</label>
-          <input
-            id="adm-pass"
-            name="p"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              fontSize: 11,
-              marginTop: 12,
-              color: "#57534e",
-            }}
-          >
-            <span>☑ Ingat sesi ini</span>
-            <span style={{ color: "#c0803c" }}>Lupa Kata Sandi?</span>
+    <main className="lgn">
+      <div>
+        <div className="lgn-panel">
+          <div className="lgn-brand">
+            <BrandLogo size={48} alt="Warkop Starbud" />
+            <span>Warkop Starbud</span>
           </div>
-          {error ? (
-            <p id="er" style={{ color: "#c0392b", fontSize: 11, marginTop: 8 }}>
-              {error}
-            </p>
-          ) : null}
-          <button type="submit" className="am">
-            Masuk ke Dasbor →
-          </button>
-          <p
-            style={{
-              fontSize: 11,
-              textAlign: "center",
-              marginTop: 14,
-              color: "#57534e",
-            }}
-          >
-            Butuh akses akun pengelola?{" "}
-            <Link href="/lokasi" style={{ color: "#c0803c" }}>
-              Hubungi Pemilik Kedai
-            </Link>
+          <h2>Ruang kendali</h2>
+          <p>Kelola konten yang tampil di website kedai.</p>
+          <div className="pill">
+            <i className="dot" aria-hidden="true" />
+            Kedai beroperasi
+          </div>
+
+          <form onSubmit={handleSubmit}>
+            <h3>Masuk admin</h3>
+            <label htmlFor="adm-email">Surel</label>
+            <input
+              id="adm-email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+            <label htmlFor="adm-pass">Kata sandi</label>
+            <input
+              id="adm-pass"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+            {error ? <AdminNotice tone="error">{error}</AdminNotice> : null}
+            <button type="submit" className="am">
+              Masuk
+            </button>
+          </form>
+          <p className="lgn-help">
+            Akun demo: admin@warkopstarbud.com / starbud123
           </p>
-        </form>
-        <p style={{ fontSize: 10, color: "#57534e", marginTop: 16 }}>
-          Demo: admin@warkopstarbud.com / starbud123
-        </p>
+          <p className="lgn-help">
+            Butuh akses? <Link href="/lokasi">Hubungi pemilik kedai</Link>
+          </p>
+        </div>
       </div>
-    </div>
+    </main>
   );
 }

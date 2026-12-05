@@ -2,34 +2,44 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
+import { AdminNotice } from "@/components/admin/ui";
 
 export default function AdminStatPage() {
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState("");
+  const [loading, setLoading] = useState(true);
 
   const muatTiket = useCallback(async () => {
-    setErrorMsg(null);
+    setErrorMsg("");
+    setLoading(true);
     try {
-      const res = await fetch("/api/dashboard-ticket", { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok || !data.url) {
-        setErrorMsg(data.error || "Gagal membuat tiket dashboard.");
-        return;
+      const response = await fetch("/api/dashboard-ticket", {
+        cache: "no-store",
+      });
+      const data = await response.json();
+      if (!response.ok || !data.url) {
+        throw new Error(data.error || "Tiket dashboard tidak tersedia.");
       }
       setIframeUrl(data.url);
-    } catch {
-      setErrorMsg("Tidak dapat menghubungi server tiket dashboard.");
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error
+          ? `Gagal memuat dashboard: ${error.message}`
+          : "Gagal memuat dashboard. Coba lagi.",
+      );
+    } finally {
+      setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    muatTiket();
+    queueMicrotask(() => void muatTiket());
   }, [muatTiket]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (event.data?.type === "starbud:dashboard-akses-ditolak") {
-        muatTiket();
+        void muatTiket();
       }
     };
     window.addEventListener("message", handleMessage);
@@ -37,47 +47,41 @@ export default function AdminStatPage() {
   }, [muatTiket]);
 
   return (
-    <AdminPage title="Analisis Produk & Dinamika Penjualan">
-      <div
-        style={{
-          position: "relative",
-          width: "100%",
-          height: "1050px",
-          minHeight: "950px",
-          marginTop: 12,
-          overflow: "hidden",
-          borderRadius: "12px",
-        }}
-      >
-        {errorMsg ? (
-          <p style={{ color: "#b91c1c" }}>{errorMsg}</p>
-        ) : iframeUrl ? (
-          <>
-            <iframe
-              src={iframeUrl}
-              title="Dashboard Analitik Starbud"
-              style={{
-                width: "100%",
-                height: "100%",
-                border: "none",
-              }}
-              allow="clipboard-read; clipboard-write"
-            />
-            <div
-              aria-hidden="true"
-              style={{
-                position: "absolute",
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: "36px",
-                backgroundColor: "#f7f3eb",
-                pointerEvents: "none",
-              }}
-            />
-          </>
+    <AdminPage
+      title="Analisis Produk"
+      description="Dashboard penjualan dan performa menu."
+      action={
+        <button type="button" className="btn o" onClick={() => void muatTiket()}>
+          Muat ulang
+        </button>
+      }
+    >
+      {errorMsg ? (
+        <AdminNotice tone="error">
+          {errorMsg} Periksa koneksi lalu coba lagi.
+        </AdminNotice>
+      ) : null}
+
+      <div className="ad-stat-frame">
+        {iframeUrl ? (
+          <iframe
+            src={iframeUrl}
+            title="Dashboard analitik Starbud"
+            allow="clipboard-read; clipboard-write"
+          />
         ) : (
-          <p>Menyiapkan tiket akses dashboard...</p>
+          <div className="ad-stat-panel">
+            <p>{loading ? "Menyiapkan dashboard…" : "Dashboard belum tersedia."}</p>
+            {!loading ? (
+              <button
+                type="button"
+                className="btn d"
+                onClick={() => void muatTiket()}
+              >
+                Coba lagi
+              </button>
+            ) : null}
+          </div>
         )}
       </div>
     </AdminPage>
