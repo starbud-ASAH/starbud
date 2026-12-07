@@ -22,6 +22,7 @@ export function AdminNotice({
 export function AdminFilePicker({
   id,
   label,
+  buttonText = "Pilih gambar",
   hint = "JPG, PNG, atau WebP · maksimal 10 MB",
   accept = "image/*",
   disabled = false,
@@ -29,6 +30,7 @@ export function AdminFilePicker({
 }: {
   id: string;
   label: string;
+  buttonText?: string;
   hint?: string;
   accept?: string;
   disabled?: boolean;
@@ -43,7 +45,7 @@ export function AdminFilePicker({
           <circle cx="7.5" cy="8" r="1.2" />
           <path d="m5 14 3.4-3.5 2.4 2.2 1.8-1.6L15 13" />
         </svg>
-        Pilih gambar
+        {buttonText}
         <input
           id={id}
           type="file"

@@ -19,6 +19,7 @@ export interface SettingsField {
 export interface SettingsSection {
   title: string;
   description: string;
+  className?: string;
   badge?: string;
   icon?: ReactNode;
   variant?: "closing";
@@ -83,7 +84,7 @@ export function SettingsFormPage({
     try {
       const image = await imageFileToPublicUrl(
         file,
-        key === "h9" ? "hero" : "settings",
+        key === "h9" ? "hero" : key === "h10" ? "cerita" : "settings",
       );
       setDraft((prev) => ({ ...prev, [key]: image }));
       setStatus("Gambar siap. Simpan perubahan untuk menerapkannya.");
@@ -102,7 +103,8 @@ export function SettingsFormPage({
   const renderImagePicker = (field: SettingsField) => (
     <AdminFilePicker
       id={`field-${field.key}`}
-      label="Ganti gambar"
+      label={field.key === "h10" ? "Foto cerita" : "Ganti gambar"}
+      buttonText={field.key === "h10" ? "Ganti Foto" : "Pilih gambar"}
       disabled={uploadingImage}
       onChange={(file) => void handleImageSelect(field.key, file)}
     />
@@ -135,6 +137,23 @@ export function SettingsFormPage({
         alt={`Pratinjau ${field.label}`}
       />
       {imagePickerInHeader ? null : renderImagePicker(field)}
+      {field.key === "h10" && draft[field.key] !== undefined ? (
+        <button
+          type="button"
+          className="btn o"
+          onClick={() => {
+            setDraft((prev) => {
+              const next = { ...prev };
+              delete next[field.key];
+              return next;
+            });
+            setStatus("");
+            setStatusIsError(false);
+          }}
+        >
+          Batalkan pilihan
+        </button>
+      ) : null}
     </div>
   );
 
@@ -208,7 +227,7 @@ export function SettingsFormPage({
 
             return (
               <section
-                className={`home-editor-card${section.variant ? ` is-${section.variant}` : ""}`}
+                className={`home-editor-card${section.className ? ` ${section.className}` : ""}${section.variant ? ` is-${section.variant}` : ""}`}
                 key={section.title}
               >
                 <header className="home-editor-heading">

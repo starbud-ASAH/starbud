@@ -16,43 +16,43 @@ const ADMIN_NAV = [
   {
     href: "/admin/home",
     key: "home",
-    label: "Beranda",
+    label: "Kelola Beranda",
     icon: "m3 10 9-7 9 7M5 9v12h14V9m-9 12v-7h4v7",
   },
   {
     href: "/admin/menu",
     key: "menu",
-    label: "Menu",
+    label: "Kelola Menu",
     icon: "M5 4v5a3 3 0 0 0 6 0V4m-3 0v16m6-11v11m0-16v5a4 4 0 0 0 4 4V4",
   },
   {
     href: "/admin/story",
     key: "story",
-    label: "Cerita",
+    label: "Kelola Cerita",
     icon: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
   },
   {
     href: "/admin/gal",
     key: "gal",
-    label: "Galeri",
+    label: "Kelola Galeri",
     icon: "M3 5h18v14H3zM7 9h.01M21 16l-5-5L5 19",
   },
   {
     href: "/admin/loc",
     key: "loc",
-    label: "Lokasi & Info",
+    label: "Kelola Lokasi & Info",
     icon: "M19 10c0 5-7 10-7 10S5 15 5 10a7 7 0 1 1 14 0ZM12 10h.01",
   },
   {
     href: "/admin/ai",
     key: "ai",
-    label: "Ide Konten",
+    label: "Ide Konten AI",
     icon: "m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm6 11 .9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9L18 14Z",
   },
   {
     href: "/admin/stat",
     key: "stat",
-    label: "Analisis",
+    label: "Analisis Website",
     icon: "M3 3v18h18M7 14l4-4 3 3 6-7",
   },
   {
@@ -63,7 +63,13 @@ const ADMIN_NAV = [
   },
 ] as const;
 
-export function AdminSidebar() {
+export function AdminSidebar({
+  isOpen,
+  onClose,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+}) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -73,19 +79,41 @@ export function AdminSidebar() {
   };
 
   return (
-    <aside className="sb">
+    <aside
+      id="admin-sidebar"
+      className={`sb${isOpen ? " is-open" : ""}`}
+      aria-label="Navigasi dashboard admin"
+    >
+      <button
+        type="button"
+        className="sb-close"
+        aria-label="Tutup menu navigasi"
+        onClick={onClose}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 6 12 12M18 6 6 18" />
+        </svg>
+      </button>
       <Link href="/admin/dash" className="sb-brand">
         <BrandLogo size={28} alt="Starbud" />
-        <span>Starbud</span>
+        <span className="sb-brand-copy">
+          <b>STARBUD ADMIN</b>
+          <small>WARKOP TRADISIONAL</small>
+        </span>
       </Link>
-      <small>Pengelolaan</small>
+      <small className="sb-section-label">Pengelolaan</small>
       {ADMIN_NAV.map((item) => {
         const active =
           item.key === "menu"
             ? pathname.startsWith("/admin/menu")
             : pathname === item.href;
         return (
-          <Link key={item.key} className={active ? "on" : ""} href={item.href}>
+          <Link
+            key={item.key}
+            className={active ? "on" : ""}
+            href={item.href}
+            onClick={onClose}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d={item.icon} />
             </svg>
@@ -95,7 +123,7 @@ export function AdminSidebar() {
       })}
       <div>
         <Link className="sb-public-link" href="/">
-          Lihat website
+          Lihat Website Publik
         </Link>
         <button type="button" className="sb-out" onClick={handleLogout}>
           Keluar

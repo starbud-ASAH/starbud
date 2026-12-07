@@ -8,7 +8,6 @@ import {
 } from "@/components/admin/SettingsFormPage";
 import {
   DEFAULT_SITE_SETTINGS,
-  IMAGES,
   getMenuImageSrc,
 } from "@/lib/data";
 import { useGalleryItems, useMenuItems } from "@/lib/storage";
@@ -18,6 +17,7 @@ const HOME_SECTIONS: SettingsSection[] = [
   {
     title: "Gambar Utama",
     description: "Judul, informasi utama, dan foto pembuka.",
+    className: "home-editor-hero",
     badge: "Beranda",
     fields: [
       {
@@ -29,12 +29,6 @@ const HOME_SECTIONS: SettingsSection[] = [
         key: "h2",
         label: "Subjudul",
         defaultValue: DEFAULT_SITE_SETTINGS.h2,
-        multiline: true,
-      },
-      {
-        key: "h3",
-        label: "Deskripsi",
-        defaultValue: DEFAULT_SITE_SETTINGS.h3,
         multiline: true,
       },
       {
@@ -58,10 +52,15 @@ const HOME_SECTIONS: SettingsSection[] = [
   {
     title: "Cerita Starbud",
     description: "Teks filosofi dan tombol cerita di beranda.",
+    className: "home-editor-story",
     badge: "Beranda",
-    previewImage: IMAGES.wajan,
-    previewAlt: "Proses sangrai kopi di wajan kayu bakar Starbud",
     fields: [
+      {
+        key: "h10",
+        label: "Foto Cerita Starbud",
+        defaultValue: DEFAULT_SITE_SETTINGS.h10,
+        type: "image",
+      },
       {
         key: "h6",
         label: "Judul Cerita",

@@ -5,6 +5,7 @@ import {
   CATEGORIES,
   DEFAULT_LOGS,
   DEFAULT_PROMO,
+  DEFAULT_SITE_SETTINGS,
   INITIAL_MENU,
   type MenuItem,
   type PromoBeranda,
@@ -26,20 +27,44 @@ import {
 } from "./repositories/gallery";
 import { loadMenu, persistMenu } from "./repositories/menu";
 import { loadActivityLogs, persistActivityLog } from "./repositories/activity";
-import { loadAiArchive, persistAiArchive, type AiArchiveRow } from "./repositories/ai";
+import {
+  deleteAiArchive as deleteAiArchiveFromSupabase,
+  loadAiArchive,
+  persistAiArchive,
+  type AiArchiveDraft,
+  type AiArchiveRow,
+} from "./repositories/ai";
 import { addFavorite, loadFavorites, removeFavorite } from "./repositories/favorites";
 import {
+  createLocationFacility as createLocationFacilityInSupabase,
+  deleteLocationFacility as deleteLocationFacilityInSupabase,
+  loadLocationAdminData as loadLocationAdminDataFromSupabase,
   loadSiteSettings,
   loadStorySteps,
+  persistLocationFacilityName,
+  persistLocationHours,
+  persistLocationInfo,
   persistSiteSettings,
   persistStorySteps,
+  type LocationFacilityRecord,
+  type LocationHoursRecord,
+  type LocationInfoPatch,
   type StoryStepRecord,
 } from "./repositories/settings";
 import { getSupabaseBrowserClient } from "./supabase/client";
 import { imageFileToPublicUrl } from "./supabaseStorage";
 
-export type AiArchiveItem = AiArchiveRow;
+export interface AiArchiveItem extends AiArchiveDraft {
+  id: string;
+  rowId?: number;
+}
+
 export type { HeroSlideRecord, PromoBeranda, StoryStepRecord };
+export type {
+  LocationFacilityRecord,
+  LocationHoursRecord,
+  LocationInfoPatch,
+};
 
 interface AppState {
   menu: MenuItem[];
@@ -170,8 +195,23 @@ function hydrateFromCache() {
   const gallery = readCache<GalleryRecord[] | null>(CACHE_KEYS.gallery, null);
   if (Array.isArray(gallery)) state.gallery = gallery;
 
-  const ai = readCache<AiArchiveItem[] | null>(CACHE_KEYS.ai, null);
-  if (Array.isArray(ai)) state.ai = ai;
+  const ai = readCache<Array<Partial<AiArchiveItem>> | null>(
+    CACHE_KEYS.ai,
+    null,
+  );
+  if (Array.isArray(ai)) {
+    state.ai = ai.map((item, index) => ({
+      id:
+        typeof item.id === "string"
+          ? item.id
+          : `legacy-${index}-${Date.now()}`,
+      rowId: typeof item.rowId === "number" ? item.rowId : undefined,
+      h: item.h ?? "",
+      c: item.c ?? "",
+      t: item.t ?? "",
+      f: item.f ?? "",
+    }));
+  }
 
   const promo = readCache<PromoBeranda | null>(CACHE_KEYS.promo, null);
   if (promo && typeof promo === "object") state.promo = promo;
@@ -236,8 +276,12 @@ async function bootstrap() {
       emit();
     }),
     loadAiArchive(supabase).then((ai) => {
-      state.ai = ai;
-      writeCache(CACHE_KEYS.ai, ai);
+      state.ai = ai.map(({ id, ...item }) => ({
+        ...item,
+        id: `db-${id}`,
+        rowId: id,
+      }));
+      writeCache(CACHE_KEYS.ai, state.ai);
       emit();
     }),
     loadActivityLogs(supabase).then((logs) => {
@@ -361,6 +405,226 @@ export function toggleFavoriteId(id: number): boolean {
 
 export function useSiteSettings(): SiteSettings {
   return useStore((snapshot) => snapshot.settings, EMPTY_SETTINGS);
+}
+
+function getLocalLocationHours(
+  settings: SiteSettings,
+): LocationHoursRecord[] {
+  const groupedHours = [
+    settings.l4 ?? DEFAULT_SITE_SETTINGS.l4,
+    settings.l4 ?? DEFAULT_SITE_SETTINGS.l4,
+    settings.l4 ?? DEFAULT_SITE_SETTINGS.l4,
+    settings.l4 ?? DEFAULT_SITE_SETTINGS.l4,
+    settings.l5 ?? DEFAULT_SITE_SETTINGS.l5,
+    settings.l6 ?? DEFAULT_SITE_SETTINGS.l6,
+    settings.l6 ?? DEFAULT_SITE_SETTINGS.l6,
+  ];
+
+  return groupedHours.map((range, hari) => {
+    const matches = Array.from(range.matchAll(/(\d{1,2})[.:](\d{2})/g));
+    const toTime = (
+      hour: string | undefined,
+      minute: string | undefined,
+      fallback: string,
+    ) =>
+      hour && minute
+        ? `${hour.padStart(2, "0")}:${minute}:00`
+        : fallback;
+
+    return {
+      hari,
+      buka: toTime(matches[0]?.[1], matches[0]?.[2], "06:00:00"),
+      tutup: toTime(matches[1]?.[1], matches[1]?.[2], "17:00:00"),
+      libur: false,
+    };
+  });
+}
+
+function getLocalLocationFacilities(
+  settings: SiteSettings,
+): LocationFacilityRecord[] {
+  const names = (
+    settings.l8 ??
+    DEFAULT_SITE_SETTINGS.l8
+  )
+    .split("|")
+    .map((name) => name.trim())
+    .filter(Boolean);
+
+  return names.map((nama, index) => ({
+    id: -(index + 1),
+    nama,
+    deskripsi: null,
+    urutan: index + 1,
+    aktif: true,
+  }));
+}
+
+export async function loadLocationAdminData(): Promise<{
+  hours: LocationHoursRecord[];
+  facilities: LocationFacilityRecord[];
+}> {
+  const supabase = getSupabaseBrowserClient();
+  if (supabase) return loadLocationAdminDataFromSupabase(supabase);
+
+  return {
+    hours: getLocalLocationHours(state.settings),
+    facilities: getLocalLocationFacilities(state.settings),
+  };
+}
+
+function updateSettingsCache(patch: SiteSettings) {
+  state.settings = { ...state.settings, ...patch };
+  writeCache(CACHE_KEYS.settings, state.settings);
+  emit();
+}
+
+export async function saveLocationInfo(
+  patch: LocationInfoPatch,
+): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  if (supabase) await persistLocationInfo(supabase, patch);
+
+  const settingsPatch: SiteSettings = {};
+  if (patch.nama !== undefined) settingsPatch.g1 = patch.nama.trim();
+  if (patch.alamat !== undefined) {
+    settingsPatch.l1 = patch.alamat.trim();
+    settingsPatch.h5 = patch.alamat.trim();
+  }
+  if (patch.patokan !== undefined) settingsPatch.l2 = patch.patokan.trim();
+  if (patch.koordinat !== undefined) {
+    settingsPatch.l3 = patch.koordinat.trim();
+  }
+  if (patch.mapsUrl !== undefined) settingsPatch.g7 = patch.mapsUrl.trim();
+  if (patch.whatsapp !== undefined) settingsPatch.l7 = patch.whatsapp.trim();
+  updateSettingsCache(settingsPatch);
+}
+
+function formatLocationHours(hour: LocationHoursRecord): string {
+  if (hour.libur) return "Tutup";
+  const open = hour.buka.slice(0, 5).replace(":", ".");
+  const close = hour.tutup.slice(0, 5).replace(":", ".");
+  return `${open} — ${close} WITA`;
+}
+
+function getLocalHoursGroup(
+  hours: LocationHoursRecord[],
+  days: number[],
+): string {
+  const group = days.map((day) => hours.find((hour) => hour.hari === day));
+  const first = group[0];
+  if (
+    !first ||
+    first.libur ||
+    group.some(
+      (hour) =>
+        !hour ||
+        hour.libur ||
+        hour.buka !== first.buka ||
+        hour.tutup !== first.tutup,
+    )
+  ) {
+    throw new Error(
+      "Penyimpanan lokal hanya mendukung jam yang sama per kelompok hari dan belum mendukung status tutup per hari.",
+    );
+  }
+  return formatLocationHours(first);
+}
+
+export async function saveLocationHours(
+  hours: LocationHoursRecord[],
+): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  let summary: string;
+
+  if (supabase) {
+    summary = await persistLocationHours(supabase, hours);
+  } else {
+    const l4 = getLocalHoursGroup(hours, [0, 1, 2, 3]);
+    const l5 = getLocalHoursGroup(hours, [4]);
+    const l6 = getLocalHoursGroup(hours, [5, 6]);
+    summary = l4 === l5 && l5 === l6 ? l4 : "Lihat jadwal harian";
+  }
+
+  const nextSettings: SiteSettings = {
+    h4: summary,
+    l4: formatLocationHours(hours.find((hour) => hour.hari === 0)!),
+    l5: formatLocationHours(hours.find((hour) => hour.hari === 4)!),
+    l6: formatLocationHours(hours.find((hour) => hour.hari === 5)!),
+  };
+  updateSettingsCache(nextSettings);
+}
+
+export async function saveLocationFacilityName(
+  id: number,
+  name: string,
+): Promise<void> {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("Nama fasilitas tidak boleh kosong.");
+
+  const supabase = getSupabaseBrowserClient();
+  if (supabase) {
+    await persistLocationFacilityName(supabase, id, trimmed);
+    return;
+  }
+
+  const names = getLocalLocationFacilities(state.settings).map(
+    (facility) => facility.nama,
+  );
+  const index = -id - 1;
+  if (index < 0 || index >= names.length) {
+    throw new Error("Fasilitas lokal tidak ditemukan.");
+  }
+  names[index] = trimmed;
+  syncLocationFacilityNames(names);
+}
+
+export async function addLocationFacility(
+  name: string,
+): Promise<LocationFacilityRecord> {
+  const trimmed = name.trim();
+  if (!trimmed) throw new Error("Nama fasilitas tidak boleh kosong.");
+
+  const supabase = getSupabaseBrowserClient();
+  if (supabase) return createLocationFacilityInSupabase(supabase, trimmed);
+
+  const facilities = getLocalLocationFacilities(state.settings);
+  if (facilities.some((facility) => facility.nama.toLowerCase() === trimmed.toLowerCase())) {
+    throw new Error("Fasilitas dengan nama tersebut sudah ada.");
+  }
+  syncLocationFacilityNames([
+    ...facilities.map((facility) => facility.nama),
+    trimmed,
+  ]);
+  return {
+    id: -(facilities.length + 1),
+    nama: trimmed,
+    deskripsi: null,
+    urutan: facilities.length + 1,
+    aktif: true,
+  };
+}
+
+export async function removeLocationFacility(id: number): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  if (supabase) {
+    await deleteLocationFacilityInSupabase(supabase, id);
+    return;
+  }
+
+  const names = getLocalLocationFacilities(state.settings).map(
+    (facility) => facility.nama,
+  );
+  const index = -id - 1;
+  if (index < 0 || index >= names.length) {
+    throw new Error("Fasilitas lokal tidak ditemukan.");
+  }
+  names.splice(index, 1);
+  syncLocationFacilityNames(names);
+}
+
+export function syncLocationFacilityNames(names: string[]) {
+  updateSettingsCache({ l8: names.join("|") });
 }
 
 export function saveSiteSettings(settings: SiteSettings): boolean {
@@ -558,14 +822,37 @@ export function useAiArchive(): AiArchiveItem[] {
   return useStore((snapshot) => snapshot.ai, EMPTY_AI);
 }
 
-export function prependAiArchive(item: AiArchiveItem) {
-  const next = [item, ...state.ai];
+function createLocalAiArchiveId(): string {
+  return `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export async function prependAiArchive(item: AiArchiveDraft): Promise<void> {
+  const supabase = getSupabaseBrowserClient();
+  const rowId = supabase ? await persistAiArchive(supabase, item) : undefined;
+  const archivedItem: AiArchiveItem = {
+    ...item,
+    id: rowId === undefined ? createLocalAiArchiveId() : `db-${rowId}`,
+    rowId,
+  };
+  const next = [archivedItem, ...state.ai];
   state.ai = next;
   writeCache(CACHE_KEYS.ai, next);
   emit();
+}
+
+export async function removeAiArchive(id: string): Promise<void> {
+  const item = state.ai.find((archiveItem) => archiveItem.id === id);
+  if (!item) return;
 
   const supabase = getSupabaseBrowserClient();
-  if (supabase) void persistAiArchive(supabase, item);
+  if (supabase && item.rowId !== undefined) {
+    await deleteAiArchiveFromSupabase(supabase, item.rowId);
+  }
+
+  const next = state.ai.filter((archiveItem) => archiveItem.id !== id);
+  state.ai = next;
+  writeCache(CACHE_KEYS.ai, next);
+  emit();
 }
 
 export function useActivityLogs(): string[] {
@@ -611,4 +898,4 @@ export function setAdminSession(active: boolean) {
   }
 }
 
-export type { AiArchiveRow, GalleryRecord };
+export type { AiArchiveDraft, AiArchiveRow, GalleryRecord };

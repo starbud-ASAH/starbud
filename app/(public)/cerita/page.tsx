@@ -22,14 +22,20 @@ export default function CeritaPage() {
   const settings = useSiteSettings();
   const savedSlides = useHeroSlides();
   const savedSteps = useStorySteps();
-  const s1 = settings.s1 ?? DEFAULT_SITE_SETTINGS.s1;
   const s2 = settings.s2 ?? DEFAULT_SITE_SETTINGS.s2;
   const s3 = settings.s3 ?? DEFAULT_SITE_SETTINGS.s3;
+  const storyParagraphs = s3
+    .split(/\n\s*\n/)
+    .filter((paragraph) => paragraph.trim());
   const s5 = settings.s5 ?? DEFAULT_SITE_SETTINGS.s5;
   const s6 = settings.s6 ?? DEFAULT_SITE_SETTINGS.s6;
   const s7 = settings.s7 ?? DEFAULT_SITE_SETTINGS.s7;
 
   const [activeDeckIndex, setActiveDeckIndex] = useState(0);
+  const [isStoryAutoScrollPlaying, setIsStoryAutoScrollPlaying] = useState(false);
+  const [isStoryPanelHovered, setIsStoryPanelHovered] = useState(false);
+  const storyScrollRef = useRef<HTMLDivElement>(null);
+  const storyCreditsEndRef = useRef<HTMLDivElement>(null);
 
   const activeSlides = savedSlides.filter((slide) => slide.aktif);
   const heroDeck = activeSlides.length
@@ -61,6 +67,47 @@ export default function CeritaPage() {
 
     return () => window.clearInterval(timer);
   }, [heroDeck.length]);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animationFrame = window.requestAnimationFrame(() => {
+      setIsStoryAutoScrollPlaying(true);
+    });
+    return () => window.cancelAnimationFrame(animationFrame);
+  }, []);
+
+  useEffect(() => {
+    const panel = storyScrollRef.current;
+    if (!isStoryAutoScrollPlaying || isStoryPanelHovered || !panel) return;
+
+    let animationFrame = 0;
+    let previousTime: number | undefined;
+    const maxScroll = panel.scrollHeight - panel.clientHeight;
+    if (maxScroll <= 1) {
+      animationFrame = window.requestAnimationFrame(() => {
+        setIsStoryAutoScrollPlaying(false);
+      });
+      return () => window.cancelAnimationFrame(animationFrame);
+    }
+
+    const scrollStory = (time: number) => {
+      const elapsed = previousTime === undefined ? 0 : Math.min(time - previousTime, 50);
+      previousTime = time;
+      const currentMaxScroll = panel.scrollHeight - panel.clientHeight;
+      const nextScrollTop = Math.min(
+        currentMaxScroll,
+        panel.scrollTop + elapsed * 0.03,
+      );
+      const storyEnd = panel.scrollHeight - (storyCreditsEndRef.current?.offsetHeight ?? 0);
+
+      panel.scrollTop = nextScrollTop >= storyEnd ? 0 : nextScrollTop;
+
+      animationFrame = window.requestAnimationFrame(scrollStory);
+    };
+
+    animationFrame = window.requestAnimationFrame(scrollStory);
+    return () => window.cancelAnimationFrame(animationFrame);
+  }, [isStoryAutoScrollPlaying, isStoryPanelHovered, s2, s3]);
 
   // Refs for dynamic continuous dashed connecting curve
   const containerRef = useRef<HTMLDivElement>(null);
@@ -216,23 +263,56 @@ export default function CeritaPage() {
           <div className="cer-hero-content">
             <h1 className="cer-hero-heading">SEJARAH KOPI</h1>
             <div className="cer-hero-story-card">
-              <h2 className="cer-hero-card-title">{s1}</h2>
-              <p className="cer-hero-card-desc">{s3}</p>
-              {s2 ? (
-                <p
-                  style={{
-                    margin: "12px 0 0",
-                    paddingLeft: 12,
-                    borderLeft: "2px solid #b8ab9a",
-                    fontSize: 11.5,
-                    lineHeight: 1.6,
-                    fontStyle: "italic",
-                    color: "#6b6259",
-                  }}
-                >
-                  {s2}
-                </p>
-              ) : null}
+              <div
+                ref={storyScrollRef}
+                className="cer-story-scroll"
+                role="region"
+                tabIndex={0}
+                onMouseEnter={() => setIsStoryPanelHovered(true)}
+                onMouseLeave={() => setIsStoryPanelHovered(false)}
+                onWheel={() => setIsStoryAutoScrollPlaying(false)}
+                onTouchStart={() => setIsStoryAutoScrollPlaying(false)}
+                onPointerDown={() => setIsStoryAutoScrollPlaying(false)}
+                onKeyDown={(event) => {
+                  if (
+                    ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(
+                      event.key,
+                    )
+                  ) {
+                    setIsStoryAutoScrollPlaying(false);
+                  }
+                }}
+              >
+                <div
+                  className="cer-story-credits-spacer cer-story-credits-start"
+                  aria-hidden="true"
+                />
+                {storyParagraphs.map((paragraph, index) => (
+                  <p className="cer-hero-card-desc" key={index}>
+                    {paragraph}
+                  </p>
+                ))}
+                {s2 ? (
+                  <p
+                    style={{
+                      margin: "12px 0 0",
+                      paddingLeft: 12,
+                      borderLeft: "2px solid #b8ab9a",
+                      fontSize: 11.5,
+                      lineHeight: 1.6,
+                      fontStyle: "italic",
+                      color: "#6b6259",
+                    }}
+                  >
+                    {s2}
+                  </p>
+                ) : null}
+                <div
+                  ref={storyCreditsEndRef}
+                  className="cer-story-credits-spacer cer-story-credits-end"
+                  aria-hidden="true"
+                />
+              </div>
             </div>
           </div>
 
@@ -244,7 +324,7 @@ export default function CeritaPage() {
               const item = heroDeck[imgIdx];
               return (
                 <button
-                  key={item.id}
+                  key={className}
                   type="button"
                   className={`cer-deck-card ${className}`}
                   onClick={() => setActiveDeckIndex(imgIdx)}
@@ -269,10 +349,6 @@ export default function CeritaPage() {
           <h2 className="cer-timeline-title">
             Proses Pengolahan Kopi
           </h2>
-          <p className="cer-timeline-subtitle">
-            Lima babak sederhana yang dilalui setiap butir biji kopi sebelum mengalir
-            lembut menghangatkan pertemuan warga di selasar kayu ulin.
-          </p>
         </div>
 
         <div className="cer-timeline-wrap" ref={containerRef}>
@@ -337,23 +413,6 @@ export default function CeritaPage() {
                   </div>
                   <h3 className="cer-card-title">{step.title}</h3>
                   <p className="cer-card-desc">{step.description}</p>
-                  <div className="cer-card-footer">
-                    <svg
-                      width="12"
-                      height="12"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-                      <circle cx="12" cy="10" r="3" />
-                    </svg>
-                    <span>{step.footer}</span>
-                  </div>
                 </div>
               </div>
             );

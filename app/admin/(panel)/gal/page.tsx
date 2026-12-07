@@ -13,18 +13,9 @@ import {
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
 
 function GalleryCard({ item }: { item: GalleryRecord }) {
-  const [title, setTitle] = useState(item.title);
   const [status, setStatus] = useState("");
   const [statusIsError, setStatusIsError] = useState(false);
   const [busy, setBusy] = useState(false);
-
-  const saveTitle = () => {
-    if (title === item.title) return;
-    updateGalleryItemById(item.id, { title });
-    setStatus("Judul tersimpan.");
-    setStatusIsError(false);
-    window.setTimeout(() => setStatus(""), 2000);
-  };
 
   const replacePhoto = async (file: File) => {
     setBusy(true);
@@ -53,13 +44,6 @@ function GalleryCard({ item }: { item: GalleryRecord }) {
         <span className="gal-card-meta">
           Foto {String(item.urutan).padStart(2, "0")}
         </span>
-        <label htmlFor={`gal-title-${item.id}`}>Judul foto</label>
-        <input
-          id={`gal-title-${item.id}`}
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          onBlur={saveTitle}
-        />
         <div className="gal-card-actions">
           <button
             type="button"

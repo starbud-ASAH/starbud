@@ -4,8 +4,6 @@ import { useState } from "react";
 import { usePublicShell } from "@/components/public/PublicShellContext";
 import { getMenuImageSrc } from "@/lib/data";
 import {
-  toggleFavoriteId,
-  useFavoriteIds,
   useMenuCategories,
   useMenuItems,
 } from "@/lib/storage";
@@ -15,7 +13,6 @@ export default function MenuPage() {
   const { openBot } = usePublicShell();
   const menu = useMenuItems();
   const categories = useMenuCategories();
-  const favIds = useFavoriteIds();
   const [selectedCategory, setSelectedCategory] = useState<number>(() => {
     if (typeof window === "undefined") return -1;
     const saved = window.sessionStorage.getItem("mc");
@@ -43,15 +40,12 @@ export default function MenuPage() {
           <div className="menu-section-heading">
             <h2>Paling sering dipesan</h2>
             <p>
-              Empat racikan terfavorit yang paling sering menemani obrolan santai
-              <br />
-              kawan-kawan dari petang hingga larut malam.
+              Empat pilihan menu favorit dengan racikan khas Starbud yang menjadi pilihan pelanggan
             </p>
           </div>
 
           <div className="menu-favorites-list">
             {topFavorites.map((item, index) => {
-              const isSaved = favIds.includes(item.id);
               return (
                 <article
                   key={item.id}
@@ -73,19 +67,6 @@ export default function MenuPage() {
                     <p>{item.d}</p>
                     <div className="menu-feature-footer">
                       <strong>{rp(item.p)}</strong>
-                      <button
-                        type="button"
-                        className="menu-save-button"
-                        onClick={() => toggleFavoriteId(item.id)}
-                        aria-pressed={isSaved}
-                        aria-label={
-                          isSaved
-                            ? `Hapus ${item.n} dari favorit`
-                            : `Simpan ${item.n} ke favorit`
-                        }
-                      >
-                        {isSaved ? "★ Tersimpan" : "☆ Simpan"}
-                      </button>
                     </div>
                   </div>
                 </article>
@@ -140,7 +121,6 @@ export default function MenuPage() {
                 </div>
                 <div className="menu-grid">
                   {items.map((item) => {
-                    const isSaved = favIds.includes(item.id);
                     return (
                       <article className="menu-item-card" key={item.id}>
                         <img
@@ -153,18 +133,6 @@ export default function MenuPage() {
                           <p>{item.d}</p>
                           <div className="menu-item-footer">
                             <strong>{rp(item.p)}</strong>
-                            <button
-                              type="button"
-                              onClick={() => toggleFavoriteId(item.id)}
-                              aria-label={
-                                isSaved
-                                  ? `Hapus ${item.n} dari favorit`
-                                  : `Simpan ${item.n} ke favorit`
-                              }
-                              aria-pressed={isSaved}
-                            >
-                              {isSaved ? "★" : "☆"}
-                            </button>
                           </div>
                         </div>
                       </article>
@@ -178,38 +146,40 @@ export default function MenuPage() {
       </section>
 
       <section className="menu-help-section">
-        <div className="w menu-help-inner">
-          <div className="menu-help-copy">
-            <p className="menu-eyebrow">Rekomendasi cerdas kami</p>
-            <h2>Bingung pilih menu?</h2>
-            <p>
-              Ceritakan suasana hati atau pilihan seleramu, kami bantu
-              menemukan racikan yang pas.
-            </p>
-          </div>
-          <button
-            type="button"
-            className="menu-help-link"
-            onClick={() => openBot(true)}
-          >
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
+        <div className="w">
+          <div className="menu-help-inner">
+            <div className="menu-help-copy">
+              <p className="menu-eyebrow">Rekomendasi cerdas kami</p>
+              <h2>Bingung pilih menu?</h2>
+              <p>
+                Ceritakan suasana hati atau pilihan seleramu, kami bantu
+                menemukan racikan yang pas.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="menu-help-link"
+              onClick={() => openBot(true)}
             >
-              <path d="M12 5V3" />
-              <circle cx="12" cy="2.5" r="1" />
-              <rect x="4" y="7" width="16" height="13" rx="4" />
-              <path d="M2 12h2m16 0h2M9 12h.01M15 12h.01M9 16h6" />
-            </svg>
-            Tanya Asisten Kopi AI
-          </button>
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 5V3" />
+                <circle cx="12" cy="2.5" r="1" />
+                <rect x="4" y="7" width="16" height="13" rx="4" />
+                <path d="M2 12h2m16 0h2M9 12h.01M15 12h.01M9 16h6" />
+              </svg>
+              Tanya Asisten Kopi AI
+            </button>
+          </div>
         </div>
       </section>
     </>

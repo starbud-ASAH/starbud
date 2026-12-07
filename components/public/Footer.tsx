@@ -20,10 +20,22 @@ export function Footer() {
     <footer className="ft">
       <div className="w">
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 12,
+              marginBottom: 10,
+            }}
+          >
             <BrandLogo size={42} alt={brand} />
             <div>
-              <b style={{ fontSize: 16, color: "#fff", display: "block" }}>{brand}</b>
+              <b
+                className="ft-brand-name"
+                style={{ fontSize: 16, display: "block" }}
+              >
+                {brand}
+              </b>
               <div className="sm" style={{ fontSize: 8, marginTop: 2 }}>
                 {tagline}
               </div>
@@ -33,7 +45,10 @@ export function Footer() {
         </div>
         <div>
           <h5>JAM OPERASIONAL</h5>
-          Setiap Hari <b style={{ float: "right", color: "#fff" }}>{hours}</b>
+          Setiap Hari{" "}
+          <b className="ft-hours" style={{ float: "right" }}>
+            {hours}
+          </b>
           <p style={{ marginTop: 14, fontStyle: "italic" }}>“{quote}”</p>
         </div>
         <div>
@@ -56,17 +71,7 @@ export function Footer() {
       </div>
       <div className="cp">
         <span>
-          <Link
-            href="/admin"
-            style={{
-              fontSize: 9,
-              opacity: 0.45,
-              border: "1px solid #3a342f",
-              borderRadius: 6,
-              padding: "2px 8px",
-              marginRight: 12,
-            }}
-          >
+          <Link href="/admin" className="ft-admin-link">
             Login Admin
           </Link>
           © 2024 Warkop Starbud Citra Niaga. Hak cipta dilindungi.

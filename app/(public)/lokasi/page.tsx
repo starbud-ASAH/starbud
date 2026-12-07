@@ -118,6 +118,30 @@ function getFacilityIcon(name: string) {
     );
   }
 
+  if (
+    key.includes("toilet") ||
+    key.includes("kamar mandi") ||
+    key === "wc"
+  ) {
+    return (
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M5 4h10v7H5z" />
+        <path d="M4 11h16l-1 3a7 7 0 0 1-7 5h-1a7 7 0 0 1-7-5l0-3Z" />
+        <path d="M12 19v2m-3 0h6" />
+      </svg>
+    );
+  }
+
   if (key.includes("parkir")) {
     return (
       <svg
@@ -174,7 +198,10 @@ export default function LokasiPage() {
   const facilityNames = facilitiesRaw
     .split("|")
     .map((item) => item.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .map((name) =>
+      name.toLowerCase() === "musholla bersih" ? "Toilet" : name,
+    );
 
   const taglineParts = tagline
     .split("·")

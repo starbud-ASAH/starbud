@@ -7,7 +7,6 @@ import { AdminPage } from "./AdminShell";
 import { AdminFilePicker, AdminNotice } from "./ui";
 import {
   getMenuImageSrc,
-  MENU_IMAGE_KEYS,
   type ImageKey,
   type MenuItem,
 } from "@/lib/data";
@@ -36,7 +35,7 @@ function MenuFormFields({
   const [tags, setTags] = useState(existing?.t ?? "");
   const [fav, setFav] = useState(Boolean(existing?.fav));
   const [on, setOn] = useState(existing ? Boolean(existing.on) : true);
-  const [imageKey, setImageKey] = useState<ImageKey>(existing?.i ?? "a");
+  const imageKey: ImageKey = existing?.i ?? "a";
   const [uploadedImage, setUploadedImage] = useState(existing?.image ?? "");
   const [imageStatus, setImageStatus] = useState("");
   const [imageStatusIsError, setImageStatusIsError] = useState(false);
@@ -207,23 +206,6 @@ function MenuFormFields({
               {imageStatus}
             </AdminNotice>
           ) : null}
-          <label htmlFor="m-builtin">Foto bawaan</label>
-          <select
-            id="m-builtin"
-            value={imageKey}
-            onChange={(e) => {
-              setImageKey(e.target.value as ImageKey);
-              setUploadedImage("");
-              setImageStatus("");
-              setImageStatusIsError(false);
-            }}
-          >
-            {MENU_IMAGE_KEYS.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
         </div>
       </div>
       <div className="menu-form-actions">

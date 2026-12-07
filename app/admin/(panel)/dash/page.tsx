@@ -11,6 +11,7 @@ import {
 } from "@/lib/storage";
 
 type ActivityIconName = "menu" | "gallery" | "story" | "location";
+type StatIconName = "catalog" | "gallery" | "story" | "hero";
 
 function getActivityIcon(entry: string): ActivityIconName {
   const message = entry.toLowerCase();
@@ -60,6 +61,46 @@ function ActivityLogIcon({ name }: { name: ActivityIconName }) {
   );
 }
 
+function DashboardStatIcon({ name }: { name: StatIconName }) {
+  const props = {
+    fill: "none",
+    stroke: "currentColor",
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    strokeWidth: 1.75,
+  };
+
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      {name === "catalog" && (
+        <>
+          <path d="M4 5.5h16v13H4z" />
+          <path d="M8 5.5v13M11.5 9h5M11.5 12h5M11.5 15h3" />
+        </>
+      )}
+      {name === "gallery" && (
+        <>
+          <rect x="4" y="5" width="16" height="14" rx="2" />
+          <circle cx="9" cy="10" r="1.5" />
+          <path d="m5 17 4-4 3 3 3-4 4 5" />
+        </>
+      )}
+      {name === "story" && (
+        <>
+          <path d="M6 4.5h12v15H6z" />
+          <path d="M9 9h6M9 12h6M9 15h4" />
+        </>
+      )}
+      {name === "hero" && (
+        <>
+          <rect x="4" y="5" width="16" height="14" rx="2" />
+          <path d="m7 15 3-3 2 2 2-3 3 4" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 export default function AdminDashPage() {
   const menu = useMenuItems();
   const gallery = useGalleryItems();
@@ -67,7 +108,13 @@ export default function AdminDashPage() {
   const steps = useStorySteps();
   const logs = useActivityLogs();
 
-  const stats = [
+  const stats: {
+    icon: StatIconName;
+    eyebrow: string;
+    label: string;
+    value: string;
+    href: string;
+  }[] = [
     {
       icon: "catalog",
       eyebrow: "Katalog",
@@ -76,22 +123,22 @@ export default function AdminDashPage() {
       href: "/admin/menu",
     },
     {
-      icon: "▧",
+      icon: "gallery",
       eyebrow: "Media",
       label: "Foto galeri",
       value: String(gallery.filter((item) => item.aktif).length),
       href: "/admin/gal",
     },
     {
-      icon: "◷",
+      icon: "story",
       eyebrow: "Cerita",
       label: "Tahapan cerita",
       value: String(steps.length),
       href: "/admin/story",
     },
     {
-      icon: "▤",
-      eyebrow: "Cerita",
+      icon: "hero",
+      eyebrow: "Beranda",
       label: "Slide hero",
       value: String(slides.filter((slide) => slide.aktif).length),
       href: "/admin/story",
@@ -100,41 +147,19 @@ export default function AdminDashPage() {
 
   return (
     <AdminPage
-      title="Overview"
+      title="Selamat Datang, Pak Budi"
       description="Ringkasan konten yang sedang tampil di website."
     >
       <div className="ov-dashboard">
-        <section className="ov-status" aria-label="Status website">
-          <div className="ov-status-summary">
-            <span className="ov-status-indicator" aria-hidden="true" />
-            <div>
-              <b>Website aktif</b>
-              <p>Semua perubahan konten tersinkron dengan database.</p>
-            </div>
-          </div>
-          <div className="ov-status-detail">
-            <span className="ov-eyebrow">Sumber data</span>
-            <b>Supabase</b>
-          </div>
-          <div className="ov-status-detail">
-            <span className="ov-eyebrow">Status konten</span>
-            <span className="ov-status-badge">Dikelola</span>
-          </div>
-        </section>
-
         <section className="ov-stats" aria-label="Ringkasan konten">
           {stats.map((stat) => (
             <Link className="ov-stat-card" href={stat.href} key={stat.label}>
               <span className="ov-stat-top">
-                <span className="ov-stat-icon" aria-hidden="true">
-                  {stat.icon === "catalog" ? (
-                    <svg viewBox="0 0 24 24" fill="none">
-                      <path d="M4 5.5h16v13H4z" />
-                      <path d="M8 5.5v13M11.5 9h5M11.5 12h5M11.5 15h3" />
-                    </svg>
-                  ) : (
-                    stat.icon
-                  )}
+                <span
+                  className={`ov-stat-icon is-${stat.icon}`}
+                  aria-hidden="true"
+                >
+                  <DashboardStatIcon name={stat.icon} />
                 </span>
                 <span className="ov-eyebrow">{stat.eyebrow}</span>
               </span>
@@ -159,7 +184,10 @@ export default function AdminDashPage() {
             <ul className="ov-activity-list">
               {logs.slice(0, 4).map((entry, index) => (
                 <li className="ov-activity-item" key={`${entry}-${index}`}>
-                  <span className="ov-activity-icon" aria-hidden="true">
+                  <span
+                    className={`ov-activity-icon is-${getActivityIcon(entry)}`}
+                    aria-hidden="true"
+                  >
                     <ActivityLogIcon name={getActivityIcon(entry)} />
                   </span>
                   <p>{entry}</p>
@@ -175,7 +203,7 @@ export default function AdminDashPage() {
         <section className="ov-more" aria-labelledby="ov-more-title">
           <div className="ov-section-heading">
             <div>
-              <h3 id="ov-more-title">Akses cepat</h3>
+              <h3 id="ov-more-title">Informasi Lainnya</h3>
               <p>Halaman yang sering dibutuhkan.</p>
             </div>
           </div>
@@ -185,7 +213,7 @@ export default function AdminDashPage() {
                 ↗
               </span>
               <span>
-                <b>Analisis produk</b>
+                <b>Lihat Detail Analisis</b>
                 <small>Lihat dashboard penjualan.</small>
               </span>
               <span className="ov-more-arrow" aria-hidden="true">

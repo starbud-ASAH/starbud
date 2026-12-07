@@ -78,6 +78,7 @@ export default function HomePage() {
     settings.h9 && settings.h9 !== "/images/hero-bg.jpg"
       ? settings.h9
       : IMAGES.heroSplash;
+  const h10 = settings.h10 ?? DEFAULT_SITE_SETTINGS.h10;
 
   const activeItems = menu.filter((m) => m.on);
   const featured = activeItems
@@ -118,12 +119,12 @@ export default function HomePage() {
           >
             {h2 ? (
               <p
+                className="home-hero-lead"
                 style={{
                   margin: 0,
                   fontSize: 15,
                   fontWeight: 600,
                   lineHeight: 1.5,
-                  color: "#e7e2dc",
                   whiteSpace: "pre-line",
                 }}
               >
@@ -132,11 +133,11 @@ export default function HomePage() {
             ) : null}
             {h3 ? (
               <p
+                className="home-hero-description"
                 style={{
                   margin: "8px 0 0",
                   fontSize: 11.5,
                   lineHeight: 1.7,
-                  color: "#a8a29e",
                 }}
               >
                 {h3}
@@ -182,7 +183,7 @@ export default function HomePage() {
             </div>
             <div className="home-story-media">
               <img
-                src={IMAGES.wajan}
+                src={h10}
                 alt="Proses sangrai kopi di wajan kayu bakar Starbud"
                 className="home-story-img"
               />
