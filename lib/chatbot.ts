@@ -4,6 +4,21 @@ import { rp } from "./utils";
 export const CHATBOT_GREETING =
   "Halo! Saya asisten Starbud. Tanya jam buka, lokasi, menu, atau minta rekomendasi seduhan.";
 
+export const CHATBOT_STARTERS = [
+  "Menu & harga apa saja?",
+  "Di mana lokasi Starbud?",
+  "Buka jam berapa?",
+  "Apakah ada Wi-Fi dan colokan?",
+  "Bisa bayar pakai QRIS?",
+  "Ada promo atau diskon?",
+] as const;
+
+export const CHATBOT_FALLBACK_SUGGESTIONS = [
+  "Menu & harga apa saja?",
+  "Di mana lokasi Starbud?",
+  "Fasilitas apa yang tersedia?",
+];
+
 export function getChatbotReply(query: string, menu: MenuItem[]): string {
   const q = query.toLowerCase();
   const pick = (name: string) => menu.find((m) => m.n.includes(name));

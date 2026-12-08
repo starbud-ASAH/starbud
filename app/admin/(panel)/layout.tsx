@@ -24,11 +24,59 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
   const router = useRouter();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
   const [checking, setChecking] = useState(true);
   const [authed, setAuthed] = useState(false);
   const currentPage = pathname.startsWith("/admin/menu")
     ? "Kelola Menu"
     : ADMIN_PAGE_LABELS[pathname] || "Overview";
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 1023px)");
+    const update = () => setIsMobile(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    let storedCollapsed = false;
+    try {
+      storedCollapsed =
+        window.localStorage.getItem("adm_sb_collapsed") === "1";
+    } catch {
+      /* penyimpanan tidak tersedia */
+    }
+    if (!storedCollapsed) return;
+    const frame = window.requestAnimationFrame(() => {
+      setSidebarCollapsed(true);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  const persistCollapsed = (next: boolean) => {
+    setSidebarCollapsed(next);
+    try {
+      window.localStorage.setItem("adm_sb_collapsed", next ? "1" : "0");
+    } catch {
+      /* penyimpanan tidak tersedia */
+    }
+  };
+
+  const closeSidebar = () => {
+    if (isMobile) setSidebarOpen(false);
+    else persistCollapsed(true);
+  };
+
+  const navigateSidebar = () => {
+    if (isMobile) setSidebarOpen(false);
+  };
+
+  const toggleSidebar = () => {
+    if (isMobile) setSidebarOpen(true);
+    else persistCollapsed(!sidebarCollapsed);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -89,10 +137,10 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
   }
 
   return (
-    <AdminConfirmProvider>
-      <AdminToastProvider>
-        <div className="ad">
-        {sidebarOpen ? (
+    <div className={`ad${sidebarCollapsed ? " is-collapsed" : ""}`}>
+      <AdminConfirmProvider>
+        <AdminToastProvider>
+          {sidebarOpen ? (
         <button
           type="button"
           className="sb-backdrop"
@@ -100,16 +148,28 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
           onClick={() => setSidebarOpen(false)}
         />
       ) : null}
-      <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <AdminSidebar
+        isOpen={sidebarOpen}
+        collapsed={sidebarCollapsed}
+        onClose={closeSidebar}
+        onNavigate={navigateSidebar}
+        onToggleCollapse={() => persistCollapsed(!sidebarCollapsed)}
+      />
       <div>
         <div className="tb">
           <button
             type="button"
             className="tb-menu-toggle"
-            aria-label="Buka menu navigasi"
+            aria-label={
+              isMobile
+                ? "Buka menu navigasi"
+                : sidebarCollapsed
+                  ? "Buka menu navigasi"
+                  : "Tutup menu navigasi"
+            }
             aria-controls="admin-sidebar"
-            aria-expanded={sidebarOpen}
-            onClick={() => setSidebarOpen(true)}
+            aria-expanded={isMobile ? sidebarOpen : !sidebarCollapsed}
+            onClick={toggleSidebar}
           >
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 6h16M4 12h16M4 18h16" />
@@ -121,10 +181,6 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
             <b>{currentPage}</b>
           </div>
           <div className="tb-account">
-            <span className="tb-online">
-              <i className="dot" aria-hidden="true" /> Online
-            </span>
-            <span className="tb-divider" aria-hidden="true" />
             <b>Admin</b>
             <span className="tb-avatar" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
@@ -136,8 +192,8 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
         </div>
           {children}
         </div>
-        </div>
-      </AdminToastProvider>
-    </AdminConfirmProvider>
+        </AdminToastProvider>
+      </AdminConfirmProvider>
+    </div>
   );
 }

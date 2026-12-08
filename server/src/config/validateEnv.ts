@@ -17,6 +17,9 @@ const envSchema = z.object({
   JWT_AUDIENCE: z.string().default("starbud-admin"),
   CORS_ORIGINS: z.string().default("http://localhost:3000"),
   DASHBOARD_TICKET_SECRET: z.string().min(32).optional(),
+  CHATBOT_SERVICE_URL: z.string().url().optional(),
+  CHATBOT_SERVICE_TOKEN: z.string().min(1).optional(),
+  CHATBOT_TIMEOUT_MS: z.coerce.number().int().min(500).max(30000).default(12000),
 }).superRefine((value, ctx) => {
   if (!value.SUPABASE_URL && !value.NEXT_PUBLIC_SUPABASE_URL) {
     ctx.addIssue({
@@ -45,6 +48,9 @@ const parsed = envSchema.safeParse({
   JWT_AUDIENCE: cleanEnv(process.env.JWT_AUDIENCE),
   CORS_ORIGINS: cleanEnv(process.env.CORS_ORIGINS),
   DASHBOARD_TICKET_SECRET: cleanEnv(process.env.DASHBOARD_TICKET_SECRET),
+  CHATBOT_SERVICE_URL: cleanEnv(process.env.CHATBOT_SERVICE_URL),
+  CHATBOT_SERVICE_TOKEN: cleanEnv(process.env.CHATBOT_SERVICE_TOKEN),
+  CHATBOT_TIMEOUT_MS: cleanEnv(process.env.CHATBOT_TIMEOUT_MS),
 });
 
 if (!parsed.success) {
@@ -69,6 +75,13 @@ export const appConfig = {
   corsOrigins: env.CORS_ORIGINS.split(",").map((o) => o.trim()).filter(Boolean),
   cookies: { name: "starbud_admin" },
   dashboardTicketSecret: env.DASHBOARD_TICKET_SECRET,
+  chatbot: {
+    serviceUrl:
+      env.CHATBOT_SERVICE_URL?.replace(/\/$/, "") ??
+      (env.NODE_ENV === "production" ? undefined : "http://127.0.0.1:8000"),
+    serviceToken: env.CHATBOT_SERVICE_TOKEN,
+    timeoutMs: env.CHATBOT_TIMEOUT_MS,
+  },
   media: {
     bucket: "starbud-media",
     maxFileSizeBytes: 10 * 1024 * 1024,

@@ -8,6 +8,7 @@ import {
   useStorySteps,
 } from "@/lib/storage";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
+import { useAdminConfirm } from "./confirm";
 import { useAdminToast } from "./toast";
 import { AdminFilePicker } from "./ui";
 
@@ -31,6 +32,7 @@ export function StoryStepsEditor({
   const steps = useStorySteps();
   const [draft, setDraft] = useState<StoryStepRecord[] | null>(null);
   const toast = useAdminToast();
+  const askConfirm = useAdminConfirm();
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const source = steps.length ? steps : fallbackSteps();
@@ -74,7 +76,13 @@ export function StoryStepsEditor({
     });
   };
 
-  const removeStep = (index: number) => {
+  const removeStep = async (index: number) => {
+    const confirmed = await askConfirm({
+      title: "Hapus tahap?",
+      message: `Tahap ${index + 1} akan dihapus dari urutan proses. Perubahan baru berlaku setelah kamu menekan “Simpan tahapan”.`,
+      confirmLabel: "Hapus tahap",
+    });
+    if (!confirmed) return;
     setDraft((prev) => (prev ?? source).filter((_, i) => i !== index));
   };
 
@@ -163,7 +171,7 @@ export function StoryStepsEditor({
                     type="button"
                     className="story-icon-button is-danger"
                     aria-label={`Hapus tahap ${index + 1}`}
-                    onClick={() => removeStep(index)}
+                    onClick={() => void removeStep(index)}
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />

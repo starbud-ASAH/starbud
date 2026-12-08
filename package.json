@@ -4,13 +4,17 @@
   "private": true,
   "scripts": {
     "dev": "concurrently -n api,web -c cyan,green \"npm run server:dev\" \"next dev\"",
+    "dev:all": "concurrently -n api,ai,web -c cyan,magenta,green \"npm run server:dev\" \"npm run ai:dev\" \"next dev\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "db:seed": "node --env-file=.env.local scripts/seed.ts",
     "server:dev": "tsx watch --env-file=.env.local server/src/index.ts",
     "server:start": "tsx --env-file=.env.local server/src/index.ts",
-    "server:check": "tsc -p tsconfig.server.json --noEmit"
+    "server:check": "tsc -p tsconfig.server.json --noEmit",
+    "ai:setup": "node scripts/ai-setup.mjs",
+    "ai:dev": "node scripts/ai-dev.mjs",
+    "ai:check": "node scripts/ai-check.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

@@ -8,6 +8,7 @@ import {
   useHeroSlides,
 } from "@/lib/storage";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
+import { useAdminConfirm } from "./confirm";
 import { useAdminToast } from "./toast";
 import { AdminFilePicker } from "./ui";
 
@@ -28,6 +29,7 @@ export function HeroSlidesEditor({
 }) {
   const slides = useHeroSlides();
   const toast = useAdminToast();
+  const askConfirm = useAdminConfirm();
   const [draft, setDraft] = useState<HeroSlideRecord[] | null>(null);
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
@@ -89,8 +91,13 @@ export function HeroSlidesEditor({
     setEditingIndex(items.length);
   };
 
-  const removeSlide = (index: number) => {
-    if (!window.confirm(`Hapus foto ${index + 1}?`)) return;
+  const removeSlide = async (index: number) => {
+    const confirmed = await askConfirm({
+      title: "Hapus foto cover?",
+      message: `Foto ${index + 1} akan dihapus dari urutan cover. Perubahan baru berlaku setelah kamu menekan “Simpan foto”.`,
+      confirmLabel: "Hapus foto",
+    });
+    if (!confirmed) return;
     setDraft((prev) => (prev ?? source).filter((_, i) => i !== index));
     setEditingIndex(null);
   };
@@ -224,7 +231,7 @@ export function HeroSlidesEditor({
                 <h4 id="story-slide-modal-title">
                   Atur foto {editingIndex + 1}
                 </h4>
-                <p>Ganti gambar, atur teks alt, atau urutkan foto.</p>
+                <p>Ganti gambar, tulis deskripsi, atau atur urutan foto.</p>
               </div>
               <button
                 type="button"
@@ -238,44 +245,49 @@ export function HeroSlidesEditor({
               </button>
             </header>
 
-            <div className="story-slide-modal-preview">
-              <img src={editingSlide.src} alt={editingSlide.alt} />
-            </div>
+            <div className="story-slide-modal-main">
+              <div className="story-slide-modal-preview">
+                <img src={editingSlide.src} alt={editingSlide.alt} />
+              </div>
 
-            <div className="story-slide-modal-body">
-              <AdminFilePicker
-                id={`slide-image-${editingSlide.id}`}
-                label="Foto cover"
-                buttonText="Ganti foto"
-                disabled={uploadingIndex !== null}
-                onChange={(file) =>
-                  void handleUpload(editingIndex, file)
-                }
-              />
-              <label
-                className="story-slide-modal-field"
-                htmlFor={`slide-alt-${editingSlide.id}`}
-              >
-                <span>Teks alt</span>
-                <input
-                  id={`slide-alt-${editingSlide.id}`}
-                  value={editingSlide.alt}
-                  placeholder="Deskripsi singkat foto"
-                  onChange={(event) =>
-                    patchSlide(editingIndex, { alt: event.target.value })
+              <div className="story-slide-modal-body">
+                <AdminFilePicker
+                  id={`slide-image-${editingSlide.id}`}
+                  label="Foto cover"
+                  buttonText="Ganti foto"
+                  disabled={uploadingIndex !== null}
+                  onChange={(file) =>
+                    void handleUpload(editingIndex, file)
                   }
                 />
-              </label>
-              <label className="story-slide-active">
-                <input
-                  type="checkbox"
-                  checked={editingSlide.aktif}
-                  onChange={(event) =>
-                    patchSlide(editingIndex, { aktif: event.target.checked })
-                  }
-                />
-                Tampilkan foto ini
-              </label>
+                <label
+                  className="story-slide-modal-field"
+                  htmlFor={`slide-alt-${editingSlide.id}`}
+                >
+                  <span>Deskripsi foto</span>
+                  <input
+                    id={`slide-alt-${editingSlide.id}`}
+                    value={editingSlide.alt}
+                    placeholder="Contoh: Suasana bar kopi kayu bakar"
+                    onChange={(event) =>
+                      patchSlide(editingIndex, { alt: event.target.value })
+                    }
+                  />
+                  <small className="story-slide-modal-hint">
+                    Ditampilkan sebagai keterangan gambar di halaman cerita.
+                  </small>
+                </label>
+                <label className="story-slide-active">
+                  <input
+                    type="checkbox"
+                    checked={editingSlide.aktif}
+                    onChange={(event) =>
+                      patchSlide(editingIndex, { aktif: event.target.checked })
+                    }
+                  />
+                  Tampilkan foto ini
+                </label>
+              </div>
             </div>
 
             <div className="story-slide-modal-tools">
@@ -296,7 +308,7 @@ export function HeroSlidesEditor({
               <button
                 type="button"
                 className="btn o story-slide-delete"
-                onClick={() => removeSlide(editingIndex)}
+                onClick={() => void removeSlide(editingIndex)}
               >
                 Hapus foto
               </button>

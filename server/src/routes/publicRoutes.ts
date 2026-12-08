@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { chatRateLimit } from "../middlewares/rateLimit";
 import { asyncHandler } from "../utils/asyncHandler";
 import {
   deleteFavorite,
@@ -12,12 +13,14 @@ import {
   getPromo,
   getSettings,
   getStorySteps,
+  postChat,
   postFavorite,
 } from "../controllers/publicController";
 
 export const publicRoutes = Router();
 
 publicRoutes.get("/bootstrap", asyncHandler(getBootstrap));
+publicRoutes.post("/chat", chatRateLimit(), asyncHandler(postChat));
 publicRoutes.get("/menu", asyncHandler(getMenu));
 publicRoutes.get("/settings", asyncHandler(getSettings));
 publicRoutes.get("/gallery", asyncHandler(getGallery));

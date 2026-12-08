@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
+import { useAdminConfirm } from "@/components/admin/confirm";
 import { useAdminToast } from "@/components/admin/toast";
 import { AdminFilePicker, AdminNotice } from "@/components/admin/ui";
 import {
@@ -15,6 +16,7 @@ import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
 
 function GalleryCard({ item }: { item: GalleryRecord }) {
   const toast = useAdminToast();
+  const askConfirm = useAdminConfirm();
   const [busy, setBusy] = useState(false);
 
   const replacePhoto = async (file: File) => {
@@ -55,7 +57,12 @@ function GalleryCard({ item }: { item: GalleryRecord }) {
 
   const deletePhoto = async () => {
     if (busy) return;
-    if (!window.confirm(`Hapus foto "${item.title || item.urutan}"?`)) return;
+    const confirmed = await askConfirm({
+      title: "Hapus foto galeri?",
+      message: `Foto “${item.title || `#${item.urutan}`}” akan dihapus permanen dari galeri.`,
+      confirmLabel: "Hapus foto",
+    });
+    if (!confirmed) return;
     setBusy(true);
     const deleted = await deleteGalleryItemById(item.id);
     setBusy(false);
@@ -163,7 +170,7 @@ export default function AdminGalPage() {
           ))}
         </div>
       ) : (
-        <AdminNotice>Belum ada foto. Klik "Tambah foto" untuk mengunggah.</AdminNotice>
+        <AdminNotice>Belum ada foto. Klik &ldquo;Tambah foto&rdquo; untuk mengunggah.</AdminNotice>
       )}
     </AdminPage>
   );

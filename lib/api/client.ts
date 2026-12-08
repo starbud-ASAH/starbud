@@ -103,6 +103,25 @@ export async function fetchFavorites(visitorId: string) { return request<{ favor
 export async function addFavoriteItem(visitorId: string, menuId: number) { return request<{ ok: true }>("/api/public/favorites", { method: "POST", body: JSON.stringify({ visitorId, menuId }) }); }
 export async function removeFavoriteItem(visitorId: string, menuId: number) { return request<void>(`/api/public/favorites/${encodeURIComponent(visitorId)}/${menuId}`, { method: "DELETE" }); }
 export async function fetchAiArchive() { return request<{ items: unknown[] }>("/api/public/ai"); }
+export interface ChatbotApiReply {
+  jawaban: string;
+  suggestions: string[];
+  source: "ai" | "local";
+  meta?: {
+    route?: string;
+    intent?: string;
+    kategori?: string | null;
+    score?: number;
+    generationMode?: string;
+    latencyMs?: number;
+  };
+}
+export async function askChatbot(question: string) {
+  return request<ChatbotApiReply>("/api/public/chat", {
+    method: "POST",
+    body: JSON.stringify({ pertanyaan: question }),
+  });
+}
 export async function fetchActivityLogs() { return request<{ items: string[] }>("/api/public/activity"); }
 export async function saveMenuData(items: unknown[]) { return request<{ items: unknown[]; categories: string[] }>("/api/admin/menu", { method: "PUT", body: JSON.stringify({ items }) }); }
 export async function saveSiteSettings(settings: Record<string, string>) { return request<{ settings: Record<string, string> }>("/api/admin/settings", { method: "PUT", body: JSON.stringify({ settings }) }); }

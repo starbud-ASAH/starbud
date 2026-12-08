@@ -19,6 +19,7 @@
   "include": [
     "server/src/**/*.ts",
     "lib/data.ts",
+    "lib/chatbot.ts",
     "lib/repositories/**/*.ts"
   ]
 }

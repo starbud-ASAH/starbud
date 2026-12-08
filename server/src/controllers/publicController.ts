@@ -1,4 +1,9 @@
 import type { Request, Response } from "express";
+import {
+  CHATBOT_FALLBACK_SUGGESTIONS,
+  getChatbotReply,
+} from "../../../lib/chatbot";
+import { INITIAL_MENU, type MenuItem } from "../../../lib/data";
 import { loadActivityLogs } from "../../../lib/repositories/activity";
 import { loadAiArchive } from "../../../lib/repositories/ai";
 import { loadHeroSlides, loadPromo } from "../../../lib/repositories/content";
@@ -7,12 +12,61 @@ import { addFavorite, loadFavorites, removeFavorite } from "../../../lib/reposit
 import { loadMenu } from "../../../lib/repositories/menu";
 import { loadSiteSettings, loadStorySteps } from "../../../lib/repositories/settings";
 import { supabaseAdmin } from "../lib/supabaseAdmin";
-import { assertRecord, optionalVisitorId, parseId } from "../utils/validators";
+import { requestChatbotReply } from "../services/chatbotService";
+import { assertRecord, assertString, optionalVisitorId, parseId } from "../utils/validators";
+import { HttpError } from "../utils/httpErrors";
 import { getBootstrapData } from "../services/contentService";
 
 export async function getBootstrap(request: Request, response: Response) {
   const visitorId = optionalVisitorId(request.query.visitorId);
   response.json(await getBootstrapData(visitorId));
+}
+
+export async function postChat(request: Request, response: Response) {
+  const body = assertRecord(request.body, "Body");
+  const question = assertString(body.pertanyaan, "Pertanyaan");
+  if (question.length > 300) {
+    throw new HttpError(
+      400,
+      "Pertanyaan maksimal 300 karakter.",
+      "VALIDATION_ERROR",
+    );
+  }
+
+  const aiReply = await requestChatbotReply(question);
+  if (aiReply) {
+    const { reply, suggestions } = aiReply;
+    response.json({
+      jawaban: reply.jawaban,
+      suggestions: suggestions.length
+        ? suggestions
+        : [...CHATBOT_FALLBACK_SUGGESTIONS],
+      source: "ai",
+      meta: {
+        route: reply.route,
+        intent: reply.intent,
+        kategori: reply.kategori,
+        score: reply.skor_kemiripan,
+        generationMode: reply.generation_mode,
+        latencyMs: reply.latency_ms,
+      },
+    });
+    return;
+  }
+
+  let menuItems: MenuItem[] = INITIAL_MENU;
+  try {
+    const data = await loadMenu(supabaseAdmin);
+    if (data.items.length) menuItems = data.items;
+  } catch {
+    /* fallback memakai menu bawaan */
+  }
+
+  response.json({
+    jawaban: getChatbotReply(question, menuItems),
+    suggestions: [...CHATBOT_FALLBACK_SUGGESTIONS],
+    source: "local",
+  });
 }
 
 export async function getMenu(_request: Request, response: Response) {

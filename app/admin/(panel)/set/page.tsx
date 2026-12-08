@@ -112,8 +112,13 @@ export default function AdminSetPage() {
       description="Kelola identitas dan konten teks website."
       className="settings-portal-page"
       action={
-        <Link className="btn o" href="/">
-          Lihat Website
+        <Link
+          className="btn o"
+          href="/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Tinjau Website
         </Link>
       }
     >

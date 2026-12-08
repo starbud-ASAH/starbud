@@ -190,8 +190,13 @@ export function SettingsFormPage({
       action={
         <div className="settings-page-actions">
           {publicLink ? (
-            <Link className="btn o" href="/">
-              Lihat website
+            <Link
+              className="btn o"
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Tinjau website
             </Link>
           ) : null}
           {!saveAtBottom ? (

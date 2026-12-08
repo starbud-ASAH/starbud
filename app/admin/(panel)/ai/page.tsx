@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
+import { useAdminConfirm } from "@/components/admin/confirm";
 import { useAdminToast } from "@/components/admin/toast";
 import { AdminChoiceGroup, AdminNotice } from "@/components/admin/ui";
 import { AI_AUDIENCES, AI_FORMATS, AI_HOOKS } from "@/lib/data";
@@ -15,6 +16,7 @@ import {
 export default function AdminAiPage() {
   const archive = useAiArchive();
   const toast = useAdminToast();
+  const askConfirm = useAdminConfirm();
   const [topic, setTopic] = useState(
     "Ajak mahasiswa nugas malam minggu sambil ngopi tubruk arang diskon pisang goreng",
   );
@@ -77,7 +79,12 @@ export default function AdminAiPage() {
   };
 
   const handleDeleteArchive = async (item: (typeof archive)[number]) => {
-    if (!window.confirm("Hapus ide ini dari arsip?")) return;
+    const confirmed = await askConfirm({
+      title: "Hapus ide dari arsip?",
+      message: `Ide “${item.h}” akan dihapus dari arsip konten.`,
+      confirmLabel: "Hapus ide",
+    });
+    if (!confirmed) return;
     setDeletingArchiveId(item.id);
     try {
       await removeAiArchive(item.id);

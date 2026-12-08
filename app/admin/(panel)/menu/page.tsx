@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
+import { useAdminConfirm } from "@/components/admin/confirm";
 import { useAdminToast } from "@/components/admin/toast";
 import { getMenuImageSrc } from "@/lib/data";
 import {
@@ -17,6 +18,7 @@ type MenuStatusFilter = "active" | "inactive" | "all";
 export default function AdminMenuPage() {
   const menu = useMenuItems();
   const toast = useAdminToast();
+  const askConfirm = useAdminConfirm();
   const categories = useMenuCategories();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState(-1);
@@ -65,7 +67,12 @@ export default function AdminMenuPage() {
 
   const handleDelete = async (item: (typeof menu)[number]) => {
     if (saving) return;
-    if (!window.confirm(`Hapus menu "${item.n}" secara permanen?`)) return;
+    const confirmed = await askConfirm({
+      title: "Hapus menu?",
+      message: `Menu “${item.n}” akan dihapus permanen dari katalog. Tindakan ini tidak dapat dibatalkan.`,
+      confirmLabel: "Hapus menu",
+    });
+    if (!confirmed) return;
     setSaving(true);
     const saved = await saveMenuItems(menu.filter((entry) => entry.id !== item.id));
     setSaving(false);
