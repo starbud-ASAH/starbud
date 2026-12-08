@@ -1349,6 +1349,66 @@ h2 {
   color: #d6d3d1;
 }
 
+.ft .w.ft-simple {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.ft-identity {
+  max-width: 720px;
+}
+
+.ft-identity-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ft-brand-name {
+  display: block;
+  font-size: 16px;
+}
+
+.ft-tagline {
+  display: block;
+  margin-top: 2px;
+  color: #a8a29e;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ft-desc {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.ft-quote {
+  margin: 0;
+  color: #d6d3d1;
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.6;
+}
+
+.ft-admin-link {
+  margin-right: 10px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ft-admin-link:hover {
+  color: #fff;
+}
+
+html[data-theme="light"] .ft .ft-tagline,
+html[data-theme="light"] .ft .ft-quote {
+  color: #6f6156;
+}
+
 .ft h5 {
   font-size: 10px;
   letter-spacing: 0.14em;

@@ -8,7 +8,8 @@ import {
   useStorySteps,
 } from "@/lib/storage";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
-import { AdminFilePicker, AdminNotice } from "./ui";
+import { useAdminToast } from "./toast";
+import { AdminFilePicker } from "./ui";
 
 function fallbackSteps(): StoryStepRecord[] {
   return STORY_STEPS.map((step, index) => ({
@@ -29,8 +30,7 @@ export function StoryStepsEditor({
 }) {
   const steps = useStorySteps();
   const [draft, setDraft] = useState<StoryStepRecord[] | null>(null);
-  const [status, setStatus] = useState("");
-  const [statusIsError, setStatusIsError] = useState(false);
+  const toast = useAdminToast();
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const source = steps.length ? steps : fallbackSteps();
@@ -80,15 +80,12 @@ export function StoryStepsEditor({
 
   const handleUpload = async (index: number, file: File) => {
     setUploadingIndex(index);
-    setStatus("");
-    setStatusIsError(false);
     try {
       const url = await imageFileToPublicUrl(file, "cerita");
       patchStep(index, { mediaUrl: url });
-      setStatus("Gambar siap. Simpan tahapan untuk menerapkannya.");
+      toast.info("Gambar siap. Simpan tahapan untuk menerapkannya.");
     } catch (error) {
-      setStatusIsError(true);
-      setStatus(
+      toast.error(
         error instanceof Error
           ? `Gagal mengunggah gambar: ${error.message}`
           : "Gagal mengunggah gambar.",
@@ -100,15 +97,16 @@ export function StoryStepsEditor({
 
   const handleSave = async () => {
     setSaving(true);
-    setStatus("");
-    setStatusIsError(false);
     const ok = await saveStorySteps(
       items.map((step, index) => ({ ...step, urutan: index + 1 })),
     );
     setSaving(false);
-    setStatusIsError(!ok);
-    if (ok) setDraft(null);
-    setStatus(ok ? "Tahapan tersimpan." : "Gagal menyimpan tahapan. Coba lagi.");
+    if (ok) {
+      setDraft(null);
+      toast.success("Tahapan berhasil disimpan.");
+      return;
+    }
+    toast.error("Tahapan gagal disimpan. Periksa koneksi lalu coba lagi.");
   };
 
   return (
@@ -222,15 +220,12 @@ export function StoryStepsEditor({
 
                 <div className="story-step-image-field">
                   <img src={step.mediaUrl} alt={step.title} />
-                  <div>
-                    <b>Foto tahap</b>
-                    <AdminFilePicker
-                      id={`story-image-${step.id}`}
-                      label="Ganti foto"
-                      disabled={uploadingIndex !== null}
-                      onChange={(file) => void handleUpload(index, file)}
-                    />
-                  </div>
+                  <AdminFilePicker
+                    id={`story-image-${step.id}`}
+                    label="Ganti foto"
+                    disabled={uploadingIndex !== null}
+                    onChange={(file) => void handleUpload(index, file)}
+                  />
                 </div>
             </div>
           </details>
@@ -250,11 +245,6 @@ export function StoryStepsEditor({
           {saving ? "Menyimpan" : "Simpan tahapan"}
         </button>
       </div>
-      {status ? (
-        <AdminNotice tone={statusIsError ? "error" : "success"}>
-          {status}
-        </AdminNotice>
-      ) : null}
     </div>
   );
 }

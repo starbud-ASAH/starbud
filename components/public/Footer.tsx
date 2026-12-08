@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
-import { DEFAULT_SITE_SETTINGS, NAV_LINKS } from "@/lib/data";
+import { DEFAULT_SITE_SETTINGS } from "@/lib/data";
 import { useSiteSettings } from "@/lib/storage";
 
 export function Footer() {
@@ -11,62 +11,20 @@ export function Footer() {
   const tagline = settings.g2 ?? DEFAULT_SITE_SETTINGS.g2;
   const quote = settings.g4 ?? DEFAULT_SITE_SETTINGS.g4;
   const description = settings.g5 ?? DEFAULT_SITE_SETTINGS.g5;
-  const instagram = settings.g6 ?? DEFAULT_SITE_SETTINGS.g6;
-  const phone = settings.l7 ?? DEFAULT_SITE_SETTINGS.l7;
-  const hours = settings.h4 ?? DEFAULT_SITE_SETTINGS.h4;
-  const address = settings.h5 ?? DEFAULT_SITE_SETTINGS.h5;
 
   return (
     <footer className="ft">
-      <div className="w">
-        <div>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              marginBottom: 10,
-            }}
-          >
-            <BrandLogo size={42} alt={brand} />
+      <div className="w ft-simple">
+        <div className="ft-identity">
+          <div className="ft-identity-head">
+            <BrandLogo size={40} alt={brand} />
             <div>
-              <b
-                className="ft-brand-name"
-                style={{ fontSize: 16, display: "block" }}
-              >
-                {brand}
-              </b>
-              <div className="sm" style={{ fontSize: 8, marginTop: 2 }}>
-                {tagline}
-              </div>
+              <b className="ft-brand-name">{brand}</b>
+              <span className="ft-tagline">{tagline}</span>
             </div>
           </div>
-          {description}
-        </div>
-        <div>
-          <h5>JAM OPERASIONAL</h5>
-          Setiap Hari{" "}
-          <b className="ft-hours" style={{ float: "right" }}>
-            {hours}
-          </b>
-          <p style={{ marginTop: 14, fontStyle: "italic" }}>“{quote}”</p>
-        </div>
-        <div>
-          <h5>KEDAI &amp; KONTAK</h5>
-          {address}
-          <br />
-          <br />
-          {phone}
-          <br />
-          {instagram}
-        </div>
-        <div>
-          <h5>NAVIGASI CEPAT</h5>
-          {NAV_LINKS.map((n) => (
-            <Link key={n.href} href={n.href}>
-              {n.label}
-            </Link>
-          ))}
+          <p className="ft-desc">{description}</p>
+          {quote ? <p className="ft-quote">“{quote}”</p> : null}
         </div>
       </div>
       <div className="cp">

@@ -110,14 +110,16 @@ export function AdminSidebar({
         return (
           <Link
             key={item.key}
-            className={active ? "on" : ""}
+            className={`sb-link${active ? " on" : ""}`}
             href={item.href}
             onClick={onClose}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={item.icon} />
-            </svg>
-            {item.label}
+            <span className="sb-link-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d={item.icon} />
+              </svg>
+            </span>
+            <span className="sb-link-text">{item.label}</span>
           </Link>
         );
       })}

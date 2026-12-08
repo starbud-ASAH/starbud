@@ -151,6 +151,25 @@ export default function AdminDashPage() {
       description="Ringkasan konten yang sedang tampil di website."
     >
       <div className="ov-dashboard">
+        <section className="ov-hero" aria-label="Aksi cepat">
+          <div className="ov-hero-copy">
+            <span className="ov-eyebrow">Ringkasan hari ini</span>
+            <h3>Semua konten dalam satu tempat</h3>
+            <p>Perbarui menu, cerita, dan galeri langsung dari sini.</p>
+          </div>
+          <div className="ov-hero-actions">
+            <Link className="btn d" href="/admin/menu/new">
+              Tambah menu
+            </Link>
+            <Link className="btn o" href="/admin/gal">
+              Unggah foto
+            </Link>
+            <Link className="btn o" href="/admin/story">
+              Kelola cerita
+            </Link>
+          </div>
+        </section>
+
         <section className="ov-stats" aria-label="Ringkasan konten">
           {stats.map((stat) => (
             <Link className="ov-stat-card" href={stat.href} key={stat.label}>
@@ -165,75 +184,75 @@ export default function AdminDashPage() {
               </span>
               <b className="ov-stat-value">{stat.value}</b>
               <span className="ov-stat-label">{stat.label}</span>
+              <span className="ov-stat-foot">
+                <span>Kelola</span>
+                <span aria-hidden="true">→</span>
+              </span>
             </Link>
           ))}
         </section>
 
-        <section className="ov-panel" aria-labelledby="ov-activity-title">
-          <div className="ov-section-heading">
-            <div>
-              <h3 id="ov-activity-title">Aktivitas terbaru</h3>
-              <p>Perubahan konten yang tercatat.</p>
+        <div className="ov-split">
+          <section className="ov-panel" aria-labelledby="ov-activity-title">
+            <div className="ov-section-heading">
+              <div>
+                <h3 id="ov-activity-title">Aktivitas terbaru</h3>
+                <p>Perubahan konten yang tercatat.</p>
+              </div>
+              <Link href="/admin/home" className="ov-section-link">
+                Kelola konten
+              </Link>
             </div>
-            <Link href="/admin/home" className="ov-section-link">
-              Kelola konten
-            </Link>
-          </div>
 
-          {logs.length ? (
-            <ul className="ov-activity-list">
-              {logs.slice(0, 4).map((entry, index) => (
-                <li className="ov-activity-item" key={`${entry}-${index}`}>
-                  <span
-                    className={`ov-activity-icon is-${getActivityIcon(entry)}`}
-                    aria-hidden="true"
-                  >
-                    <ActivityLogIcon name={getActivityIcon(entry)} />
-                  </span>
-                  <p>{entry}</p>
-                  <span className="ov-activity-tag">Konten</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="ov-empty-activity">Belum ada aktivitas tercatat.</p>
-          )}
-        </section>
+            {logs.length ? (
+              <ul className="ov-activity-list">
+                {logs.slice(0, 4).map((entry, index) => (
+                  <li className="ov-activity-item" key={`${entry}-${index}`}>
+                    <span
+                      className={`ov-activity-icon is-${getActivityIcon(entry)}`}
+                      aria-hidden="true"
+                    >
+                      <ActivityLogIcon name={getActivityIcon(entry)} />
+                    </span>
+                    <p>{entry}</p>
+                    <span className="ov-activity-tag">Konten</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="ov-empty-activity">Belum ada aktivitas tercatat.</p>
+            )}
+          </section>
 
-        <section className="ov-more" aria-labelledby="ov-more-title">
-          <div className="ov-section-heading">
-            <div>
-              <h3 id="ov-more-title">Informasi Lainnya</h3>
-              <p>Halaman yang sering dibutuhkan.</p>
+          <section className="ov-more" aria-labelledby="ov-more-title">
+            <div className="ov-section-heading">
+              <div>
+                <h3 id="ov-more-title">Informasi lainnya</h3>
+                <p>Halaman yang sering dibutuhkan.</p>
+              </div>
             </div>
-          </div>
-          <div className="ov-more-links">
-            <Link href="/admin/stat" className="ov-more-link">
-              <span className="ov-more-icon" aria-hidden="true">
-                ↗
-              </span>
-              <span>
-                <b>Lihat Detail Analisis</b>
-                <small>Lihat dashboard penjualan.</small>
-              </span>
-              <span className="ov-more-arrow" aria-hidden="true">
-                ›
-              </span>
-            </Link>
-            <Link href="/admin/set" className="ov-more-link">
-              <span className="ov-more-icon" aria-hidden="true">
-                ⚙
-              </span>
-              <span>
-                <b>Pengaturan website</b>
-                <small>Kelola identitas dan tautan.</small>
-              </span>
-              <span className="ov-more-arrow" aria-hidden="true">
-                ›
-              </span>
-            </Link>
-          </div>
-        </section>
+            <div className="ov-more-links">
+              <Link href="/admin/stat" className="ov-more-link">
+                <span>
+                  <b>Lihat detail analisis</b>
+                  <small>Lihat dashboard penjualan.</small>
+                </span>
+                <span className="ov-more-arrow" aria-hidden="true">
+                  →
+                </span>
+              </Link>
+              <Link href="/admin/set" className="ov-more-link">
+                <span>
+                  <b>Pengaturan website</b>
+                  <small>Kelola identitas dan tautan.</small>
+                </span>
+                <span className="ov-more-arrow" aria-hidden="true">
+                  →
+                </span>
+              </Link>
+            </div>
+          </section>
+        </div>
       </div>
     </AdminPage>
   );

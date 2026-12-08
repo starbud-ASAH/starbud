@@ -4,7 +4,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/admin/AdminShell";
-import { useAdminSession } from "@/lib/storage";
+import { AdminConfirmProvider } from "@/components/admin/confirm";
+import { AdminToastProvider } from "@/components/admin/toast";
+import { apiMe } from "@/lib/api/client";
+import { setAdminSession } from "@/lib/storage";
 
 const ADMIN_PAGE_LABELS: Record<string, string> = {
   "/admin/dash": "Overview",
@@ -20,30 +23,43 @@ const ADMIN_PAGE_LABELS: Record<string, string> = {
 export default function AdminPanelLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const isLoggedIn = useAdminSession();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [authed, setAuthed] = useState(false);
   const currentPage = pathname.startsWith("/admin/menu")
     ? "Kelola Menu"
     : ADMIN_PAGE_LABELS[pathname] || "Overview";
 
   useEffect(() => {
-    try {
-      if (!window.sessionStorage.getItem("adm")) {
-        router.replace("/admin");
+    let cancelled = false;
+    (async () => {
+      try {
+        await apiMe();
+        if (!cancelled) {
+          setAdminSession(true);
+          setAuthed(true);
+        }
+      } catch {
+        if (!cancelled) {
+          setAdminSession(false);
+          setAuthed(false);
+          router.replace("/admin");
+        }
+      } finally {
+        if (!cancelled) setChecking(false);
       }
-    } catch {
-      router.replace("/admin");
-    }
-  }, [isLoggedIn, router]);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   useEffect(() => {
     if (!sidebarOpen) return;
-
     const previousOverflow = document.body.style.overflow;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setSidebarOpen(false);
     };
-
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", handleKeyDown);
     return () => {
@@ -52,17 +68,31 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
     };
   }, [sidebarOpen]);
 
-  if (!isLoggedIn) {
+  if (checking) {
     return (
       <div className="lgn">
-        <div className="lgn-panel">Memeriksa sesi pengelola…</div>
+        <div className="lgn-panel" role="status" aria-live="polite">
+          Memeriksa sesi…
+        </div>
+      </div>
+    );
+  }
+
+  if (!authed) {
+    return (
+      <div className="lgn">
+        <div className="lgn-panel" role="status" aria-live="polite">
+          Mengalihkan…
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="ad">
-      {sidebarOpen ? (
+    <AdminConfirmProvider>
+      <AdminToastProvider>
+        <div className="ad">
+        {sidebarOpen ? (
         <button
           type="button"
           className="sb-backdrop"
@@ -70,10 +100,7 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
           onClick={() => setSidebarOpen(false)}
         />
       ) : null}
-      <AdminSidebar
-        isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-      />
+      <AdminSidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div>
         <div className="tb">
           <button
@@ -95,10 +122,10 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
           </div>
           <div className="tb-account">
             <span className="tb-online">
-              <i className="dot" aria-hidden="true" /> Aktif (Online)
+              <i className="dot" aria-hidden="true" /> Online
             </span>
             <span className="tb-divider" aria-hidden="true" />
-            <b>Pak Budi</b>
+            <b>Admin</b>
             <span className="tb-avatar" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <circle cx="12" cy="8" r="3.2" />
@@ -107,8 +134,10 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
             </span>
           </div>
         </div>
-        {children}
-      </div>
-    </div>
+          {children}
+        </div>
+        </div>
+      </AdminToastProvider>
+    </AdminConfirmProvider>
   );
 }
