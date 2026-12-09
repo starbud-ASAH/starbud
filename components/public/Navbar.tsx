@@ -33,22 +33,11 @@ function isActivePath(pathname: string, href: string): boolean {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-function getInstagramUrl(handle: string): string {
-  const trimmed = handle.trim();
-  if (!trimmed) return "https://instagram.com/warkopstarbud";
-  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-    return trimmed;
-  }
-  return `https://instagram.com/${trimmed.replace(/^@/, "")}`;
-}
-
 export function Navbar() {
   const pathname = usePathname();
   const settings = useSiteSettings();
   const brand = settings.g1 ?? DEFAULT_SITE_SETTINGS.g1;
   const statusBadge = settings.g3 ?? DEFAULT_SITE_SETTINGS.g3;
-  const instagram = settings.g6 ?? DEFAULT_SITE_SETTINGS.g6;
-  const instagramUrl = getInstagramUrl(instagram);
   const storedTheme = useSyncExternalStore<"dark" | "light">(
     subscribeTheme,
     getClientTheme,
@@ -149,30 +138,6 @@ export function Navbar() {
               </svg>
             </span>
           </button>
-          <a
-            href={instagramUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="nav-icon-btn"
-            aria-label={`Instagram ${instagram}`}
-            title={`Instagram ${instagram}`}
-          >
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.9"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
-              <path d="M16 11.37a4 4 0 1 1-3.37-3.37 4 4 0 0 1 3.37 3.37Z" />
-              <path d="M17.5 6.5h.01" />
-            </svg>
-          </a>
           <button
             type="button"
             className="nav-mobile-toggle"

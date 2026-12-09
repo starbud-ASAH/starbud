@@ -7,6 +7,12 @@ import {
   type SiteSettings,
 } from "@/lib/data";
 
+const LEGACY_STORY_TITLE = "Mengenal Kopi Starbud Lebih Dekat";
+const LEGACY_STORY_QUOTE =
+  "Proses sederhana dan cara tradisional menjadi bagian dari setiap sajian kopi Starbud.";
+const LEGACY_STORY_CONTENT =
+  "Starbud menghadirkan sajian kopi dengan cara tradisional yang tetap dipertahankan. Dari proses sangrai menggunakan kayu bakar hingga kopi diracik saat dipesan, setiap tahap menjadi bagian dari karakter kopi yang disajikan.";
+
 const INFO_ID = 1;
 const HERO_ID = 1;
 
@@ -74,6 +80,30 @@ export interface StoryStepRecord {
   urutan: number;
 }
 
+export interface LocationHoursRecord {
+  hari: number;
+  buka: string;
+  tutup: string;
+  libur: boolean;
+}
+
+export interface LocationFacilityRecord {
+  id: number;
+  nama: string;
+  deskripsi: string | null;
+  urutan: number;
+  aktif: boolean;
+}
+
+export interface LocationInfoPatch {
+  nama?: string;
+  alamat?: string;
+  patokan?: string;
+  koordinat?: string;
+  mapsUrl?: string;
+  whatsapp?: string;
+}
+
 interface CeritaSeed {
   jenis: "beranda" | "cerita_intro" | "langkah" | "cerita_penutup";
   urutan: number;
@@ -96,7 +126,7 @@ function splitList(value: string): string[] {
 
 function parseTimeRange(value: string): { buka: string; tutup: string } {
   const matches = Array.from(value.matchAll(/(\d{1,2})[.:](\d{2})/g));
-  if (matches.length < 2) return { buka: "16:00:00", tutup: "01:00:00" };
+  if (matches.length < 2) return { buka: "06:00:00", tutup: "17:00:00" };
 
   const toTime = (hour: string, minute: string) => {
     const h = Math.min(23, Math.max(0, Number(hour) || 0));
@@ -129,6 +159,7 @@ function defaultCeritaRows(): CeritaSeed[] {
       urutan: 0,
       judul: d.h6,
       isi: d.h7,
+      media_url: d.h10,
       aktif: true,
     },
     {
@@ -358,9 +389,10 @@ export async function loadSiteSettings(
     h7: beranda?.isi ?? d.h7,
     h8: hero?.teks_tombol ?? d.h8,
     h9: hero?.media_url ?? d.h9,
-    s1: intro?.judul ?? d.s1,
-    s2: intro?.kutipan ?? d.s2,
-    s3: intro?.isi ?? d.s3,
+    h10: beranda?.media_url ?? d.h10,
+    s1: intro?.judul === LEGACY_STORY_TITLE ? d.s1 : intro?.judul ?? d.s1,
+    s2: intro?.kutipan === LEGACY_STORY_QUOTE ? d.s2 : intro?.kutipan ?? d.s2,
+    s3: intro?.isi === LEGACY_STORY_CONTENT ? d.s3 : intro?.isi ?? d.s3,
     s4,
     s5: penutup?.judul ?? d.s5,
     s6: penutup?.isi ?? d.s6,
@@ -528,6 +560,7 @@ export async function persistSiteSettings(
       urutan: 0,
       judul: get("h6"),
       isi: get("h7"),
+      media_url: get("h10"),
       aktif: true,
     },
     {
@@ -627,5 +660,220 @@ export async function persistSiteSettings(
         );
       }
     }
+  }
+}
+
+export async function loadLocationAdminData(
+  sb: SupabaseClient,
+): Promise<{
+  hours: LocationHoursRecord[];
+  facilities: LocationFacilityRecord[];
+}> {
+  const [hoursRes, facilitiesRes] = await Promise.all([
+    sb
+      .from("jam_buka")
+      .select("hari,buka,tutup,libur")
+      .eq("info_id", INFO_ID)
+      .order("hari", { ascending: true }),
+    sb
+      .from("fasilitas")
+      .select("id,nama,deskripsi,urutan,aktif")
+      .eq("aktif", true)
+      .order("urutan", { ascending: true })
+      .order("id", { ascending: true }),
+  ]);
+
+  if (hoursRes.error) {
+    throw new Error(
+      `[supabase] gagal memuat jam operasional: ${hoursRes.error.message}`,
+    );
+  }
+  if (facilitiesRes.error) {
+    throw new Error(
+      `[supabase] gagal memuat fasilitas: ${facilitiesRes.error.message}`,
+    );
+  }
+
+  return {
+    hours: ((hoursRes.data ?? []) as JamBukaRow[]).map((row) => ({
+      hari: Number(row.hari),
+      buka: row.buka ?? "",
+      tutup: row.tutup ?? "",
+      libur: Boolean(row.libur),
+    })),
+    facilities: ((facilitiesRes.data ?? []) as FasilitasRow[]).map((row) => ({
+      id: Number(row.id),
+      nama: row.nama,
+      deskripsi: row.deskripsi,
+      urutan: Number(row.urutan),
+      aktif: row.aktif,
+    })),
+  };
+}
+
+export async function persistLocationInfo(
+  sb: SupabaseClient,
+  patch: LocationInfoPatch,
+): Promise<void> {
+  const update: Record<string, string | number | null> = {};
+  if (patch.nama !== undefined) update.nama = patch.nama.trim();
+  if (patch.alamat !== undefined) update.alamat = patch.alamat.trim();
+  if (patch.patokan !== undefined) update.patokan = patch.patokan.trim();
+  if (patch.mapsUrl !== undefined) update.maps_url = patch.mapsUrl.trim();
+  if (patch.whatsapp !== undefined) {
+    update.whatsapp = patch.whatsapp.replace(/\D/g, "");
+  }
+  if (patch.koordinat !== undefined) {
+    const matches = patch.koordinat.match(
+      /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/,
+    );
+    if (!matches) {
+      throw new Error("Koordinat harus berformat latitude, longitude.");
+    }
+    update.lat = Number(matches[1]);
+    update.lng = Number(matches[2]);
+  }
+
+  if (!Object.keys(update).length) return;
+
+  const { error } = await sb
+    .from("info_warkop")
+    .update(update)
+    .eq("id", INFO_ID);
+  if (error) {
+    throw new Error(`[supabase] gagal menyimpan lokasi: ${error.message}`);
+  }
+}
+
+function getHoursSummary(hours: LocationHoursRecord[]): string {
+  if (!hours.length || hours.every((hour) => hour.libur)) return "Tutup";
+  const firstOpen = hours.find((hour) => !hour.libur);
+  if (
+    firstOpen &&
+    hours.every(
+      (hour) =>
+        !hour.libur &&
+        hour.buka === firstOpen.buka &&
+        hour.tutup === firstOpen.tutup,
+    )
+  ) {
+    return formatRange(firstOpen.buka, firstOpen.tutup) ?? "Sesuai jadwal";
+  }
+  return "Lihat jadwal harian";
+}
+
+export async function persistLocationHours(
+  sb: SupabaseClient,
+  hours: LocationHoursRecord[],
+): Promise<string> {
+  const byDay = new Map(hours.map((hour) => [hour.hari, hour]));
+  if (
+    hours.length !== 7 ||
+    Array.from({ length: 7 }, (_, day) => day).some(
+      (day) => !byDay.has(day),
+    )
+  ) {
+    throw new Error("Jadwal harus memuat data Senin sampai Minggu.");
+  }
+
+  const rows = hours.map((hour) => {
+    const timePattern = /^\d{2}:\d{2}(?::\d{2})?$/;
+    if (!timePattern.test(hour.buka) || !timePattern.test(hour.tutup)) {
+      throw new Error("Isi jam buka dan jam tutup dengan format yang valid.");
+    }
+    return {
+      info_id: INFO_ID,
+      hari: hour.hari,
+      buka: hour.buka.length === 5 ? `${hour.buka}:00` : hour.buka,
+      tutup: hour.tutup.length === 5 ? `${hour.tutup}:00` : hour.tutup,
+      libur: hour.libur,
+    };
+  });
+
+  const { error } = await sb
+    .from("jam_buka")
+    .upsert(rows, { onConflict: "info_id,hari" });
+  if (error) {
+    throw new Error(
+      `[supabase] gagal menyimpan jam operasional: ${error.message}`,
+    );
+  }
+
+  const summary = getHoursSummary(hours);
+  const { error: infoError } = await sb
+    .from("info_warkop")
+    .update({ jam_ringkas: summary })
+    .eq("id", INFO_ID);
+  if (infoError) {
+    throw new Error(
+      `[supabase] jam tersimpan, tetapi ringkasan jam gagal diperbarui: ${infoError.message}`,
+    );
+  }
+
+  return summary;
+}
+
+export async function persistLocationFacilityName(
+  sb: SupabaseClient,
+  id: number,
+  name: string,
+): Promise<void> {
+  const { error } = await sb
+    .from("fasilitas")
+    .update({ nama: name.trim() })
+    .eq("id", id);
+  if (error) {
+    throw new Error(`[supabase] gagal memperbarui fasilitas: ${error.message}`);
+  }
+}
+
+export async function createLocationFacility(
+  sb: SupabaseClient,
+  name: string,
+): Promise<LocationFacilityRecord> {
+  const { data: last, error: orderError } = await sb
+    .from("fasilitas")
+    .select("urutan")
+    .order("urutan", { ascending: false })
+    .limit(1);
+  if (orderError) {
+    throw new Error(
+      `[supabase] gagal membaca urutan fasilitas: ${orderError.message}`,
+    );
+  }
+
+  const urutan =
+    Number((last?.[0] as { urutan?: number } | undefined)?.urutan) + 1 || 1;
+  const { data, error } = await sb
+    .from("fasilitas")
+    .insert({
+      nama: name.trim(),
+      deskripsi: null,
+      urutan,
+      aktif: true,
+    })
+    .select("id,nama,deskripsi,urutan,aktif")
+    .single();
+  if (error) {
+    throw new Error(`[supabase] gagal menambahkan fasilitas: ${error.message}`);
+  }
+
+  const row = data as FasilitasRow;
+  return {
+    id: Number(row.id),
+    nama: row.nama,
+    deskripsi: row.deskripsi,
+    urutan: Number(row.urutan),
+    aktif: row.aktif,
+  };
+}
+
+export async function deleteLocationFacility(
+  sb: SupabaseClient,
+  id: number,
+): Promise<void> {
+  const { error } = await sb.from("fasilitas").delete().eq("id", id);
+  if (error) {
+    throw new Error(`[supabase] gagal menghapus fasilitas: ${error.message}`);
   }
 }

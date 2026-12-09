@@ -6,46 +6,16 @@ import {
   type SettingsSection,
 } from "@/components/admin/SettingsFormPage";
 import { StoryStepsEditor } from "@/components/admin/StoryStepsEditor";
-import {
-  DEFAULT_SITE_SETTINGS,
-  HERO_SLIDES,
-} from "@/lib/data";
-import { useHeroSlides } from "@/lib/storage";
+import { DEFAULT_SITE_SETTINGS } from "@/lib/data";
 
 export default function AdminStoryPage() {
-  const slides = useHeroSlides();
-  const activeSlides = slides.filter((slide) => slide.aktif);
-  const coverImages = (
-    activeSlides.length
-      ? activeSlides
-      : HERO_SLIDES.map((slide, index) => ({
-          ...slide,
-          id: index + 1,
-          urutan: index + 1,
-          aktif: true,
-        }))
-  )
-    .slice(0, 3)
-    .map((slide) => slide.src);
-
   const sections: SettingsSection[] = [
     {
-      title: "Pengaturan Hero Cerita Sejarah",
-      description:
-        "Kelola pengantar cerita dan foto cover yang tampil di halaman Cerita Kopi.",
-      badge: "HALAMAN CERITA KOPI",
-      previewImages: coverImages,
+      title: "Hero cerita",
+      description: "Pengantar cerita dan foto cover.",
+      badge: "Halaman cerita",
+      className: "is-hero-story",
       fields: [
-        {
-          key: "s1",
-          label: "Judul Cerita Utama",
-          defaultValue: DEFAULT_SITE_SETTINGS.s1,
-        },
-        {
-          key: "s2",
-          label: "Kutipan Falsafah",
-          defaultValue: DEFAULT_SITE_SETTINGS.s2,
-        },
         {
           key: "s3",
           label: "Isi Cerita Singkat",
@@ -53,21 +23,19 @@ export default function AdminStoryPage() {
           multiline: true,
         },
       ],
-      rightContent: <HeroSlidesEditor embedded />,
+      content: <HeroSlidesEditor embedded />,
     },
     {
-      title: "Tahapan Proses Penyangraian",
-      description:
-        "Atur urutan, teks, dan foto pada setiap tahapan perjalanan kopi.",
-      badge: "TAHAPAN CERITA",
+      title: "Tahapan proses kopi",
+      description: "Urutan, teks, dan foto tiap tahap.",
+      badge: "Tahapan",
       fields: [],
       content: <StoryStepsEditor embedded />,
     },
     {
-      title: "Penutup Cerita",
+      title: "Penutup cerita",
       description: "",
       variant: "closing",
-      imageActionInHeader: true,
       icon: (
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="8.5" />
@@ -100,7 +68,7 @@ export default function AdminStoryPage() {
   return (
     <SettingsFormPage
       title="Kelola Cerita Kopi"
-      subtitle="Kelola narasi, foto, dan tahapan proses kopi yang tampil di halaman Cerita."
+      subtitle="Narasi dan foto halaman Cerita."
       sections={sections}
       publicLink
       saveAtBottom

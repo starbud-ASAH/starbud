@@ -1,159 +1,240 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
+import { useAdminConfirm } from "@/components/admin/confirm";
+import { useAdminToast } from "@/components/admin/toast";
+import { AdminChoiceGroup, AdminNotice } from "@/components/admin/ui";
 import { AI_AUDIENCES, AI_FORMATS, AI_HOOKS } from "@/lib/data";
 import {
+  removeAiArchive,
   prependAiArchive,
   useAiArchive,
-  type AiArchiveItem,
+  type AiArchiveDraft,
 } from "@/lib/storage";
 
 export default function AdminAiPage() {
   const archive = useAiArchive();
+  const toast = useAdminToast();
+  const askConfirm = useAdminConfirm();
   const [topic, setTopic] = useState(
     "Ajak mahasiswa nugas malam minggu sambil ngopi tubruk arang diskon pisang goreng",
   );
   const [audienceIdx, setAudienceIdx] = useState(0);
   const [formatIdx, setFormatIdx] = useState(1);
-  const [generated, setGenerated] = useState<AiArchiveItem | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [generated, setGenerated] = useState<AiArchiveDraft | null>(null);
+  const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
+  const [deletingArchiveId, setDeletingArchiveId] = useState<string | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!isArchiveOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsArchiveOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isArchiveOpen]);
 
   const handleGenerate = () => {
-    const t = topic.trim() || "Kopi kayu bakar malam ini";
+    const text = topic.trim() || "Kopi kayu bakar malam ini";
     const hook = AI_HOOKS[Math.floor(Math.random() * AI_HOOKS.length)];
     const audience = AI_AUDIENCES[audienceIdx].toLowerCase();
     const format = AI_FORMATS[formatIdx];
     setGenerated({
       h: hook,
-      c: `${t}. Temani ${audience} dengan seduhan kayu bakar asli. WiFi 150 Mbps, colokan di setiap sudut meja. Singgah malam ini, buka sampai 01.00 WITA!`,
+      c: `${text}. Temani ${audience} dengan seduhan kayu bakar asli. WiFi 150 Mbps, colokan di setiap sudut meja. Buka sampai 17.00 WITA.`,
       t: "#WarkopStarbud #KopiKayuBakar #KopiTubruk #SlowBrewNusantara",
       f: format,
     });
-    setCopied(false);
   };
 
-  const handleCopy = () => {
-    if (!generated || !navigator.clipboard) return;
-    navigator.clipboard.writeText(
-      `${generated.h}\n${generated.c}\n${generated.t}`,
-    );
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    if (!generated) return;
+    try {
+      await navigator.clipboard.writeText(
+        `${generated.h}\n${generated.c}\n${generated.t}`,
+      );
+      toast.success("Naskah berhasil disalin.");
+    } catch {
+      toast.error("Gagal menyalin. Pilih teks lalu salin manual.");
+    }
+  };
+
+  const handleArchive = async () => {
+    if (!generated) return;
+    setIsArchiving(true);
+    try {
+      await prependAiArchive(generated);
+      toast.success("Ide berhasil disimpan di arsip.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Gagal menyimpan ide ke arsip.",
+      );
+    } finally {
+      setIsArchiving(false);
+    }
+  };
+
+  const handleDeleteArchive = async (item: (typeof archive)[number]) => {
+    const confirmed = await askConfirm({
+      title: "Hapus ide dari arsip?",
+      message: `Ide “${item.h}” akan dihapus dari arsip konten.`,
+      confirmLabel: "Hapus ide",
+    });
+    if (!confirmed) return;
+    setDeletingArchiveId(item.id);
+    try {
+      await removeAiArchive(item.id);
+      toast.success("Ide berhasil dihapus dari arsip.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Gagal menghapus ide dari arsip.",
+      );
+    } finally {
+      setDeletingArchiveId(null);
+    }
   };
 
   return (
-    <AdminPage title="Generator Narasi & Konten AI">
-      <div className="pn">
-        <label htmlFor="tp">Topik atau tujuan promosi</label>
-        <textarea
-          id="tp"
-          rows={2}
-          value={topic}
-          onChange={(e) => setTopic(e.target.value)}
-        />
-
-        <label>Target audiens kedai</label>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {AI_AUDIENCES.map((a, i) => (
-            <span
-              key={a}
-              className="tab"
-              style={
-                audienceIdx === i
-                  ? { background: "#1f1b18", color: "#fff", fontWeight: 600 }
-                  : { background: "#ede8e2", color: "#1f1b18" }
-              }
-              onClick={() => setAudienceIdx(i)}
-            >
-              {a}
-            </span>
-          ))}
-        </div>
-
-        <label>Format &amp; nada pesan</label>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {AI_FORMATS.map((f, i) => (
-            <span
-              key={f}
-              className="tab"
-              style={
-                formatIdx === i
-                  ? { background: "#1f1b18", color: "#fff", fontWeight: 600 }
-                  : { background: "#ede8e2", color: "#1f1b18" }
-              }
-              onClick={() => setFormatIdx(i)}
-            >
-              {f}
-            </span>
-          ))}
-        </div>
-
+    <AdminPage
+      title="Ide Konten"
+      description="Buat naskah promosi singkat untuk kanal kedai."
+      action={
         <button
           type="button"
-          className="am"
-          style={{ color: "#fff", background: "#1f1b18" }}
-          onClick={handleGenerate}
+          className="ai-archive-trigger"
+          onClick={() => setIsArchiveOpen(true)}
+          aria-haspopup="dialog"
+          aria-expanded={isArchiveOpen}
         >
-          BUAT IDE KONTEN ✨
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 7.5h7l2 2H21v10H3z" />
+            <path d="M3 7.5V5h7l2 2.5" />
+          </svg>
+          Arsip
+          <span>{archive.length}</span>
         </button>
+      }
+    >
+      <div className="pn">
+        <label htmlFor="ai-topic">Topik promosi</label>
+        <textarea
+          id="ai-topic"
+          rows={3}
+          value={topic}
+          onChange={(event) => setTopic(event.target.value)}
+        />
+
+        <AdminChoiceGroup
+          label="Audiens"
+          options={AI_AUDIENCES}
+          value={audienceIdx}
+          onChange={setAudienceIdx}
+        />
+
+        <AdminChoiceGroup
+          label="Format pesan"
+          options={AI_FORMATS}
+          value={formatIdx}
+          onChange={setFormatIdx}
+        />
+
+        <div className="menu-form-actions">
+          <button type="button" className="btn d" onClick={handleGenerate}>
+            Buat ide
+          </button>
+        </div>
       </div>
 
       {generated ? (
-        <div className="pn" style={{ marginTop: 16 }}>
-          <span className="sm" style={{ fontSize: 9 }}>
-            Judul hook · {generated.f}
-          </span>
-          <h3 style={{ fontSize: 24, fontWeight: 500, margin: "6px 0" }}>
-            “{generated.h}”
-          </h3>
-          <label>Caption siap pakai</label>
-          <p style={{ background: "#f0ece6", borderRadius: 10, padding: 12 }}>
-            {generated.c}
-          </p>
+        <section className="pn ad-stack">
+          <h3>Hasil</h3>
+          <span className="ad-file-label">{generated.f}</span>
+          <p className="ad-archive-item">{generated.h}</p>
+          <label>Caption</label>
+          <p className="ad-archive-item">{generated.c}</p>
           <label>Hashtag</label>
-          <p style={{ background: "#f0ece6", borderRadius: 10, padding: 12 }}>
-            {generated.t}
-          </p>
-          <div style={{ marginTop: 14, display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" className="btn d" onClick={handleCopy}>
-              {copied ? "TERSALIN" : "SALIN"}
+          <p className="ad-archive-item">{generated.t}</p>
+          <div className="menu-form-actions">
+            <button type="button" className="btn o" onClick={() => void handleCopy()}>
+              Salin
             </button>
             <button type="button" className="btn o" onClick={handleGenerate}>
-              GENERATE ULANG
+              Buat ulang
             </button>
             <button
               type="button"
-              className="btn o"
-              onClick={() => prependAiArchive(generated)}
+              className="btn d"
+              onClick={() => void handleArchive()}
+              disabled={isArchiving}
             >
-              SIMPAN KE ARSIP IDE
+              {isArchiving ? "Menyimpan..." : "Simpan ke arsip"}
             </button>
           </div>
-        </div>
+        </section>
       ) : null}
 
-      <div className="pn" style={{ marginTop: 20 }}>
-        <span className="sm" style={{ fontSize: 9 }}>
-          Daftar ide konten tersimpan (arsip) · {archive.length} disimpan
-        </span>
-        {archive.map((item, idx) => (
-          <p
-            key={`${idx}-${item.h}`}
-            style={{
-              background: "#f6f4f1",
-              borderRadius: 8,
-              padding: 10,
-              marginTop: 8,
-              fontSize: 12,
-            }}
+      {isArchiveOpen ? (
+        <div
+          className="ai-archive-backdrop"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              setIsArchiveOpen(false);
+            }
+          }}
+        >
+          <section
+            className="ai-archive-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ai-archive-title"
           >
-            <b>{item.f}</b> — {item.h}
-            <br />
-            {item.c}
-          </p>
-        ))}
-      </div>
+            <header className="ai-archive-header">
+              <div>
+                <h3 id="ai-archive-title">Arsip ide</h3>
+                <p>{archive.length} ide tersimpan.</p>
+              </div>
+              <button
+                type="button"
+                className="ai-archive-close"
+                aria-label="Tutup arsip"
+                onClick={() => setIsArchiveOpen(false)}
+              >
+                ×
+              </button>
+            </header>
+            {archive.length ? (
+              <div className="ai-archive-list">
+                {archive.map((item) => (
+                  <article className="ai-archive-card" key={item.id}>
+                    <div className="ai-archive-card-head">
+                      <strong>{item.f}</strong>
+                      <button
+                        type="button"
+                        className="ai-archive-delete"
+                        disabled={deletingArchiveId === item.id}
+                        onClick={() => void handleDeleteArchive(item)}
+                      >
+                        {deletingArchiveId === item.id
+                          ? "Menghapus..."
+                          : "Hapus"}
+                      </button>
+                    </div>
+                    <p className="ai-archive-hook">{item.h}</p>
+                    <p>{item.c}</p>
+                    <p className="ai-archive-hashtags">{item.t}</p>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <AdminNotice>Belum ada ide tersimpan.</AdminNotice>
+            )}
+          </section>
+        </div>
+      ) : null}
     </AdminPage>
   );
 }

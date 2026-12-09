@@ -8,7 +8,6 @@ import {
 } from "@/components/admin/SettingsFormPage";
 import {
   DEFAULT_SITE_SETTINGS,
-  IMAGES,
   getMenuImageSrc,
 } from "@/lib/data";
 import { useGalleryItems, useMenuItems } from "@/lib/storage";
@@ -17,36 +16,15 @@ import { rp } from "@/lib/utils";
 const HOME_SECTIONS: SettingsSection[] = [
   {
     title: "Gambar Utama",
-    description:
-      "Atur judul, informasi utama, dan gambar yang tampil di bagian pembuka beranda.",
-    badge: "Tampil di beranda",
+    description: "Informasi utama dan foto pembuka.",
+    className: "home-editor-hero",
+    badge: "Beranda",
     fields: [
-      {
-        key: "h1",
-        label: "Judul Utama",
-        defaultValue: DEFAULT_SITE_SETTINGS.h1,
-      },
       {
         key: "h2",
         label: "Subjudul",
         defaultValue: DEFAULT_SITE_SETTINGS.h2,
         multiline: true,
-      },
-      {
-        key: "h3",
-        label: "Deskripsi",
-        defaultValue: DEFAULT_SITE_SETTINGS.h3,
-        multiline: true,
-      },
-      {
-        key: "h4",
-        label: "Jam Operasional",
-        defaultValue: DEFAULT_SITE_SETTINGS.h4,
-      },
-      {
-        key: "h5",
-        label: "Ringkasan Lokasi",
-        defaultValue: DEFAULT_SITE_SETTINGS.h5,
       },
       {
         key: "h9",
@@ -58,27 +36,21 @@ const HOME_SECTIONS: SettingsSection[] = [
   },
   {
     title: "Cerita Starbud",
-    description:
-      "Kelola teks filosofi dan tombol yang tampil pada bagian cerita di beranda.",
-    badge: "Tampil di beranda",
-    previewImage: IMAGES.wajan,
-    previewAlt: "Proses sangrai kopi di wajan kayu bakar Starbud",
+    description: "Teks filosofi di beranda.",
+    className: "home-editor-story",
+    badge: "Beranda",
     fields: [
       {
-        key: "h6",
-        label: "Judul Cerita",
-        defaultValue: DEFAULT_SITE_SETTINGS.h6,
+        key: "h10",
+        label: "Foto Cerita Starbud",
+        defaultValue: DEFAULT_SITE_SETTINGS.h10,
+        type: "image",
       },
       {
         key: "h7",
         label: "Isi Cerita",
         defaultValue: DEFAULT_SITE_SETTINGS.h7,
         multiline: true,
-      },
-      {
-        key: "h8",
-        label: "Teks Tombol Cerita",
-        defaultValue: DEFAULT_SITE_SETTINGS.h8,
       },
     ],
   },
@@ -162,9 +134,8 @@ export default function AdminHomePage() {
   return (
     <SettingsFormPage
       title="Kelola Beranda"
-      subtitle="Atur konten utama yang tampil di halaman depan website."
+      subtitle="Konten utama halaman depan."
       sections={HOME_SECTIONS}
-      publicLink
     >
       <FeaturedMenuPreview />
       <PromoEditor />

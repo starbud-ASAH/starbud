@@ -3,12 +3,13 @@
 import { useState } from "react";
 import { type PromoBeranda, savePromoBeranda, usePromo } from "@/lib/storage";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
+import { useAdminToast } from "./toast";
+import { AdminFilePicker } from "./ui";
 
 export function PromoEditor() {
   const promo = usePromo();
+  const toast = useAdminToast();
   const [draft, setDraft] = useState<PromoBeranda | null>(null);
-  const [status, setStatus] = useState("");
-  const [statusIsError, setStatusIsError] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const value = draft ?? promo;
@@ -18,16 +19,15 @@ export function PromoEditor() {
 
   const handleUpload = async (file: File) => {
     setUploading(true);
-    setStatus("");
-    setStatusIsError(false);
     try {
       const url = await imageFileToPublicUrl(file, "promo");
       patch({ bannerUrl: url });
-      setStatus("Gambar promo siap disimpan.");
+      toast.info("Gambar siap. Simpan promo untuk menerapkannya.");
     } catch (error) {
-      setStatusIsError(true);
-      setStatus(
-        error instanceof Error ? error.message : "Gagal mengunggah gambar.",
+      toast.error(
+        error instanceof Error
+          ? `Gagal mengunggah gambar: ${error.message}`
+          : "Gagal mengunggah gambar.",
       );
     } finally {
       setUploading(false);
@@ -36,21 +36,22 @@ export function PromoEditor() {
 
   const handleSave = async () => {
     setSaving(true);
-    setStatus("");
-    setStatusIsError(false);
     const ok = await savePromoBeranda(value);
     setSaving(false);
-    setStatusIsError(!ok);
-    if (ok) setDraft(null);
-    setStatus(ok ? "✓ Promo tersimpan" : "✕ Gagal menyimpan promo");
+    if (ok) {
+      setDraft(null);
+      toast.success("Promo berhasil disimpan.");
+      return;
+    }
+    toast.error("Promo gagal disimpan. Periksa koneksi lalu coba lagi.");
   };
 
   return (
     <section className="pn home-editor-card home-promo-card">
-      <div className="home-editor-heading">
+      <header className="home-editor-heading">
         <div>
-          <h3>Promo</h3>
-          <p>Kelola promo yang ditampilkan di halaman depan website.</p>
+          <h3>Promo beranda</h3>
+          <p>Banner promo yang tampil di halaman depan.</p>
         </div>
         <button
           type="button"
@@ -58,105 +59,86 @@ export function PromoEditor() {
           onClick={handleSave}
           disabled={saving || uploading}
         >
-          {saving ? "Menyimpan..." : "Simpan Promo"}
+          {saving ? "Menyimpan" : "Simpan promo"}
         </button>
-      </div>
+      </header>
 
-      <label style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <label htmlFor="promo-aktif">
         <input
+          id="promo-aktif"
           type="checkbox"
-          style={{ width: "auto" }}
           checked={value.aktif}
-          onChange={(e) => patch({ aktif: e.target.checked })}
+          onChange={(event) => patch({ aktif: event.target.checked })}
         />
         Tampilkan banner promo
       </label>
 
       <div className="home-promo-fields">
         <div>
-          <label htmlFor="promo-badge">Label Badge</label>
+          <label htmlFor="promo-badge">Label badge</label>
           <input
             id="promo-badge"
             value={value.badge}
-            onChange={(e) => patch({ badge: e.target.value })}
+            onChange={(event) => patch({ badge: event.target.value })}
           />
         </div>
         <div>
-          <label htmlFor="promo-diskon">Angka Diskon</label>
+          <label htmlFor="promo-diskon">Angka diskon</label>
           <input
             id="promo-diskon"
             value={value.diskon}
-            onChange={(e) => patch({ diskon: e.target.value })}
+            onChange={(event) => patch({ diskon: event.target.value })}
           />
         </div>
       </div>
 
-      <label htmlFor="promo-judul">Judul Promo</label>
+      <label htmlFor="promo-judul">Judul promo</label>
       <input
         id="promo-judul"
         value={value.judul}
-        onChange={(e) => patch({ judul: e.target.value })}
+        onChange={(event) => patch({ judul: event.target.value })}
       />
 
-      <label htmlFor="promo-deskripsi">Deskripsi Promo</label>
+      <label htmlFor="promo-deskripsi">Deskripsi promo</label>
       <textarea
         id="promo-deskripsi"
         rows={3}
         value={value.deskripsi}
-        onChange={(e) => patch({ deskripsi: e.target.value })}
+        onChange={(event) => patch({ deskripsi: event.target.value })}
       />
 
       <div className="home-promo-fields">
         <div>
-          <label htmlFor="promo-kode">Kode Promo</label>
+          <label htmlFor="promo-kode">Kode promo</label>
           <input
             id="promo-kode"
             value={value.kode}
-            onChange={(e) => patch({ kode: e.target.value })}
+            onChange={(event) => patch({ kode: event.target.value })}
           />
         </div>
         <div>
-          <label htmlFor="promo-catatan">Catatan Tambahan</label>
+          <label htmlFor="promo-catatan">Catatan</label>
           <input
             id="promo-catatan"
             value={value.catatan}
-            onChange={(e) => patch({ catatan: e.target.value })}
+            onChange={(event) => patch({ catatan: event.target.value })}
           />
         </div>
       </div>
 
-      <label htmlFor="promo-banner">Gambar Latar Banner</label>
+      <label>Gambar latar banner</label>
       <img
         src={value.bannerUrl}
         alt="Pratinjau banner promo"
-        style={{
-          width: "100%",
-          height: 220,
-          objectFit: "cover",
-          borderRadius: 12,
-          border: "1px solid #d6d3d1",
-        }}
+        className="ad-image-preview"
       />
-      <input
+      <AdminFilePicker
         id="promo-banner"
-        type="file"
-        accept="image/*"
+        label="Ganti banner"
         disabled={uploading}
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
-          event.currentTarget.value = "";
-          if (file) void handleUpload(file);
-        }}
+        onChange={(file) => void handleUpload(file)}
       />
 
-      {status ? (
-        <p
-          aria-live="polite"
-          style={{ color: statusIsError ? "#b42318" : "#1f9d6e", marginTop: 8 }}
-        >
-          {status}
-        </p>
-      ) : null}
     </section>
   );
 }

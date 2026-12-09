@@ -8,6 +8,9 @@ import {
   useStorySteps,
 } from "@/lib/storage";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
+import { useAdminConfirm } from "./confirm";
+import { useAdminToast } from "./toast";
+import { AdminFilePicker } from "./ui";
 
 function fallbackSteps(): StoryStepRecord[] {
   return STORY_STEPS.map((step, index) => ({
@@ -28,8 +31,8 @@ export function StoryStepsEditor({
 }) {
   const steps = useStorySteps();
   const [draft, setDraft] = useState<StoryStepRecord[] | null>(null);
-  const [status, setStatus] = useState("");
-  const [statusIsError, setStatusIsError] = useState(false);
+  const toast = useAdminToast();
+  const askConfirm = useAdminConfirm();
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const source = steps.length ? steps : fallbackSteps();
@@ -73,22 +76,28 @@ export function StoryStepsEditor({
     });
   };
 
-  const removeStep = (index: number) => {
+  const removeStep = async (index: number) => {
+    const confirmed = await askConfirm({
+      title: "Hapus tahap?",
+      message: `Tahap ${index + 1} akan dihapus dari urutan proses. Perubahan baru berlaku setelah kamu menekan “Simpan tahapan”.`,
+      confirmLabel: "Hapus tahap",
+    });
+    if (!confirmed) return;
     setDraft((prev) => (prev ?? source).filter((_, i) => i !== index));
+    toast.info("Tahap dihapus dari daftar. Simpan tahapan untuk menerapkan perubahan.");
   };
 
   const handleUpload = async (index: number, file: File) => {
     setUploadingIndex(index);
-    setStatus("");
-    setStatusIsError(false);
     try {
       const url = await imageFileToPublicUrl(file, "cerita");
       patchStep(index, { mediaUrl: url });
-      setStatus("Foto tahap siap disimpan.");
+      toast.info("Gambar siap. Simpan tahapan untuk menerapkannya.");
     } catch (error) {
-      setStatusIsError(true);
-      setStatus(
-        error instanceof Error ? error.message : "Gagal mengunggah gambar.",
+      toast.error(
+        error instanceof Error
+          ? `Gagal mengunggah gambar: ${error.message}`
+          : "Gagal mengunggah gambar.",
       );
     } finally {
       setUploadingIndex(null);
@@ -97,15 +106,16 @@ export function StoryStepsEditor({
 
   const handleSave = async () => {
     setSaving(true);
-    setStatus("");
-    setStatusIsError(false);
     const ok = await saveStorySteps(
       items.map((step, index) => ({ ...step, urutan: index + 1 })),
     );
     setSaving(false);
-    setStatusIsError(!ok);
-    if (ok) setDraft(null);
-    setStatus(ok ? "✓ Tahapan cerita tersimpan" : "✕ Gagal menyimpan cerita");
+    if (ok) {
+      setDraft(null);
+      toast.success("Tahapan berhasil disimpan.");
+      return;
+    }
+    toast.error("Tahapan gagal disimpan. Periksa koneksi lalu coba lagi.");
   };
 
   return (
@@ -113,8 +123,8 @@ export function StoryStepsEditor({
       {!embedded ? (
         <header className="story-step-heading">
           <div>
-            <h3>Tahapan Proses Penyangraian</h3>
-            <p>Atur urutan, teks, dan foto pada setiap tahapan kopi.</p>
+            <h3>Tahapan proses kopi</h3>
+            <p>Urutan, teks, dan foto tiap tahap.</p>
           </div>
         </header>
       ) : null}
@@ -162,7 +172,7 @@ export function StoryStepsEditor({
                     type="button"
                     className="story-icon-button is-danger"
                     aria-label={`Hapus tahap ${index + 1}`}
-                    onClick={() => removeStep(index)}
+                    onClick={() => void removeStep(index)}
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
@@ -217,28 +227,15 @@ export function StoryStepsEditor({
                 </div>
               </div>
 
-              <div className="story-step-image-field">
-                <img src={step.mediaUrl} alt={step.title} />
-                <div>
-                  <b>Foto Tahap</b>
-                  <small>JPG, PNG, atau WebP, maksimal 10 MB.</small>
-                  <label htmlFor={`story-image-${step.id}`}>
-                    Ganti Foto
-                    <input
-                      id={`story-image-${step.id}`}
-                      className="story-file-input"
-                      type="file"
-                      accept="image/*"
-                      disabled={uploadingIndex !== null}
-                      onChange={(event) => {
-                        const file = event.currentTarget.files?.[0];
-                        event.currentTarget.value = "";
-                        if (file) void handleUpload(index, file);
-                      }}
-                    />
-                  </label>
+                <div className="story-step-image-field">
+                  <img src={step.mediaUrl} alt={step.title} />
+                  <AdminFilePicker
+                    id={`story-image-${step.id}`}
+                    label="Ganti foto"
+                    disabled={uploadingIndex !== null}
+                    onChange={(file) => void handleUpload(index, file)}
+                  />
                 </div>
-              </div>
             </div>
           </details>
         ))}
@@ -246,7 +243,7 @@ export function StoryStepsEditor({
 
       <div className="story-step-footer">
         <button type="button" className="btn o" onClick={addStep}>
-          + Tambah Tahap
+          Tambah tahap
         </button>
         <button
           type="button"
@@ -254,17 +251,9 @@ export function StoryStepsEditor({
           onClick={handleSave}
           disabled={saving || uploadingIndex !== null}
         >
-          {saving ? "Menyimpan..." : "Simpan Tahapan"}
+          {saving ? "Menyimpan" : "Simpan tahapan"}
         </button>
       </div>
-      {status ? (
-        <p
-          role={statusIsError ? "alert" : "status"}
-          className={`story-editor-status${statusIsError ? " is-error" : ""}`}
-        >
-          {status}
-        </p>
-      ) : null}
     </div>
   );
 }

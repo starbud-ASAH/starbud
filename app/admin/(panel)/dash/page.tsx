@@ -5,11 +5,13 @@ import { AdminPage } from "@/components/admin/AdminShell";
 import {
   useActivityLogs,
   useGalleryItems,
+  useHeroSlides,
   useMenuItems,
   useStorySteps,
 } from "@/lib/storage";
 
 type ActivityIconName = "menu" | "gallery" | "story" | "location";
+type StatIconName = "catalog" | "gallery" | "story" | "hero";
 
 function getActivityIcon(entry: string): ActivityIconName {
   const message = entry.toLowerCase();
@@ -20,7 +22,7 @@ function getActivityIcon(entry: string): ActivityIconName {
 }
 
 function ActivityLogIcon({ name }: { name: ActivityIconName }) {
-  const iconProps = {
+  const props = {
     fill: "none",
     stroke: "currentColor",
     strokeLinecap: "round" as const,
@@ -29,7 +31,7 @@ function ActivityLogIcon({ name }: { name: ActivityIconName }) {
   };
 
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" {...iconProps}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
       {name === "menu" && (
         <>
           <path d="M5 4.5h14v15H5z" />
@@ -59,171 +61,198 @@ function ActivityLogIcon({ name }: { name: ActivityIconName }) {
   );
 }
 
+function DashboardStatIcon({ name }: { name: StatIconName }) {
+  const props = {
+    fill: "none",
+    stroke: "currentColor",
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    strokeWidth: 1.75,
+  };
+
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" {...props}>
+      {name === "catalog" && (
+        <>
+          <path d="M4 5.5h16v13H4z" />
+          <path d="M8 5.5v13M11.5 9h5M11.5 12h5M11.5 15h3" />
+        </>
+      )}
+      {name === "gallery" && (
+        <>
+          <rect x="4" y="5" width="16" height="14" rx="2" />
+          <circle cx="9" cy="10" r="1.5" />
+          <path d="m5 17 4-4 3 3 3-4 4 5" />
+        </>
+      )}
+      {name === "story" && (
+        <>
+          <path d="M6 4.5h12v15H6z" />
+          <path d="M9 9h6M9 12h6M9 15h4" />
+        </>
+      )}
+      {name === "hero" && (
+        <>
+          <rect x="4" y="5" width="16" height="14" rx="2" />
+          <path d="m7 15 3-3 2 2 2-3 3 4" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 export default function AdminDashPage() {
   const menu = useMenuItems();
   const gallery = useGalleryItems();
-  const storySteps = useStorySteps();
+  const slides = useHeroSlides();
+  const steps = useStorySteps();
   const logs = useActivityLogs();
 
-  const activeMenuCount = menu.filter((item) => item.on).length;
-  const activeGalleryCount = gallery.filter((item) => item.aktif).length;
-
-  const stats = [
+  const stats: {
+    icon: StatIconName;
+    eyebrow: string;
+    label: string;
+    value: string;
+    href: string;
+  }[] = [
     {
       icon: "catalog",
-      eyebrow: "KATALOG",
-      label: "Menu Aktif",
-      value: String(activeMenuCount),
-      description: "Menu yang ditampilkan di website.",
+      eyebrow: "Katalog",
+      label: "Menu aktif",
+      value: String(menu.filter((item) => item.on).length),
       href: "/admin/menu",
     },
     {
-      icon: "▧",
-      eyebrow: "MEDIA",
-      label: "Foto Galeri",
-      value: String(activeGalleryCount),
-      description: "Foto galeri yang dipublikasikan.",
+      icon: "gallery",
+      eyebrow: "Media",
+      label: "Foto galeri",
+      value: String(gallery.filter((item) => item.aktif).length),
       href: "/admin/gal",
     },
     {
-      icon: "◷",
-      eyebrow: "CERITA",
-      label: "Tahapan Cerita",
-      value: String(storySteps.length),
-      description: "Tahapan cerita yang tersedia di website.",
+      icon: "story",
+      eyebrow: "Cerita",
+      label: "Tahapan cerita",
+      value: String(steps.length),
       href: "/admin/story",
     },
     {
-      icon: "↗",
-      eyebrow: "AKSES",
-      label: "Akses Pengunjung",
-      value: "—",
-      description: "Data kunjungan belum tersedia.",
+      icon: "hero",
+      eyebrow: "Beranda",
+      label: "Slide hero",
+      value: String(slides.filter((slide) => slide.aktif).length),
+      href: "/admin/story",
     },
   ];
 
   return (
-    <AdminPage title="Selamat Datang, Pak Budi">
+    <AdminPage
+      title="Selamat Datang, Pak Budi"
+      description="Ringkasan konten yang sedang tampil di website."
+    >
       <div className="ov-dashboard">
-        <section className="ov-status" aria-label="Status website">
-          <div className="ov-status-summary">
-            <span className="ov-status-indicator" aria-hidden="true" />
-            <div>
-              <b>Website Warkop Starbud</b>
-              <p>
-                Ringkasan menu, galeri, dan cerita yang dikelola di website.
-              </p>
-            </div>
+        <section className="ov-hero" aria-label="Aksi cepat">
+          <div className="ov-hero-copy">
+            <span className="ov-eyebrow">Ringkasan hari ini</span>
+            <h3>Semua konten dalam satu tempat</h3>
+            <p>Perbarui menu, cerita, dan galeri langsung dari sini.</p>
           </div>
-          <div className="ov-status-detail">
-            <span className="ov-eyebrow">RINGKASAN</span>
-            <b>Konten publik</b>
-          </div>
-          <div className="ov-status-detail">
-            <span className="ov-eyebrow">STATUS INFORMASI</span>
-            <span className="ov-status-badge">● Dikelola</span>
+          <div className="ov-hero-actions">
+            <Link className="btn d" href="/admin/menu/new">
+              Tambah menu
+            </Link>
+            <Link className="btn o" href="/admin/gal">
+              Unggah foto
+            </Link>
+            <Link className="btn o" href="/admin/story">
+              Kelola cerita
+            </Link>
           </div>
         </section>
 
         <section className="ov-stats" aria-label="Ringkasan konten">
-          {stats.map((stat) => {
-            const content = (
-              <>
-                <span className="ov-stat-top">
-                  <span className="ov-stat-icon" aria-hidden="true">
-                    {stat.icon === "catalog" ? (
-                      <svg viewBox="0 0 24 24" fill="none">
-                        <path d="M4 5.5h16v13H4z" />
-                        <path d="M8 5.5v13M11.5 9h5M11.5 12h5M11.5 15h3" />
-                      </svg>
-                    ) : (
-                      stat.icon
-                    )}
-                  </span>
-                  <span className="ov-eyebrow">{stat.eyebrow}</span>
+          {stats.map((stat) => (
+            <Link className="ov-stat-card" href={stat.href} key={stat.label}>
+              <span className="ov-stat-top">
+                <span
+                  className={`ov-stat-icon is-${stat.icon}`}
+                  aria-hidden="true"
+                >
+                  <DashboardStatIcon name={stat.icon} />
                 </span>
-                <b className="ov-stat-value">{stat.value}</b>
-                <span className="ov-stat-label">{stat.label}</span>
-                <span className="ov-stat-description">{stat.description}</span>
-              </>
-            );
+                <span className="ov-eyebrow">{stat.eyebrow}</span>
+              </span>
+              <b className="ov-stat-value">{stat.value}</b>
+              <span className="ov-stat-label">{stat.label}</span>
+              <span className="ov-stat-foot">
+                <span>Kelola</span>
+                <span aria-hidden="true">→</span>
+              </span>
+            </Link>
+          ))}
+        </section>
 
-            return stat.href ? (
-              <Link className="ov-stat-card" href={stat.href} key={stat.label}>
-                {content}
-              </Link>
-            ) : (
-              <div className="ov-stat-card ov-stat-card-static" key={stat.label}>
-                {content}
+        <div className="ov-split">
+          <section className="ov-panel" aria-labelledby="ov-activity-title">
+            <div className="ov-section-heading">
+              <div>
+                <h3 id="ov-activity-title">Aktivitas terbaru</h3>
+                <p>Perubahan konten yang tercatat.</p>
               </div>
-            );
-          })}
-        </section>
-
-        <section className="ov-panel" aria-labelledby="ov-activity-title">
-          <div className="ov-section-heading">
-            <div>
-              <h3 id="ov-activity-title">Aktivitas Terbaru</h3>
-              <p className="ov-eyebrow">PEMBARUAN AKTIVITAS PUBLIKASI KONTEN</p>
+              <Link href="/admin/home" className="ov-section-link">
+                Kelola konten
+              </Link>
             </div>
-            <Link href="/admin/home" className="ov-section-link">
-              Kelola Konten <span aria-hidden="true">›</span>
-            </Link>
-          </div>
 
-          {logs.length ? (
-            <ul className="ov-activity-list">
-              {logs.slice(0, 4).map((entry, index) => (
-                <li className="ov-activity-item" key={`${entry}-${index}`}>
-                  <span className="ov-activity-icon" aria-hidden="true">
-                    <ActivityLogIcon name={getActivityIcon(entry)} />
-                  </span>
-                  <p>{entry}</p>
-                  <span className="ov-activity-tag">Konten</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="ov-empty-activity">
-              Belum ada aktivitas yang tercatat.
-            </p>
-          )}
-        </section>
+            {logs.length ? (
+              <ul className="ov-activity-list">
+                {logs.slice(0, 4).map((entry, index) => (
+                  <li className="ov-activity-item" key={`${entry}-${index}`}>
+                    <span
+                      className={`ov-activity-icon is-${getActivityIcon(entry)}`}
+                      aria-hidden="true"
+                    >
+                      <ActivityLogIcon name={getActivityIcon(entry)} />
+                    </span>
+                    <p>{entry}</p>
+                    <span className="ov-activity-tag">Konten</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="ov-empty-activity">Belum ada aktivitas tercatat.</p>
+            )}
+          </section>
 
-        <section className="ov-more" aria-labelledby="ov-more-title">
-          <div className="ov-section-heading">
-            <div>
-              <h3 id="ov-more-title">Informasi Lainnya</h3>
-              <p>Layanan analisis dan pengaturan website.</p>
+          <section className="ov-more" aria-labelledby="ov-more-title">
+            <div className="ov-section-heading">
+              <div>
+                <h3 id="ov-more-title">Informasi lainnya</h3>
+                <p>Halaman yang sering dibutuhkan.</p>
+              </div>
             </div>
-          </div>
-          <div className="ov-more-links">
-            <Link href="/admin/stat" className="ov-more-link">
-              <span className="ov-more-icon" aria-hidden="true">
-                ↗
-              </span>
-              <span>
-                <b>Analisis Produk</b>
-                <small>Lihat ringkasan penjualan dan performa menu.</small>
-              </span>
-              <span className="ov-more-arrow" aria-hidden="true">
-                ›
-              </span>
-            </Link>
-            <Link href="/admin/set" className="ov-more-link">
-              <span className="ov-more-icon" aria-hidden="true">
-                ⚙
-              </span>
-              <span>
-                <b>Pengaturan Website</b>
-                <small>Kelola informasi dan preferensi website.</small>
-              </span>
-              <span className="ov-more-arrow" aria-hidden="true">
-                ›
-              </span>
-            </Link>
-          </div>
-        </section>
+            <div className="ov-more-links">
+              <Link href="/admin/stat" className="ov-more-link">
+                <span>
+                  <b>Lihat detail analisis</b>
+                  <small>Lihat dashboard penjualan.</small>
+                </span>
+                <span className="ov-more-arrow" aria-hidden="true">
+                  →
+                </span>
+              </Link>
+              <Link href="/admin/set" className="ov-more-link">
+                <span>
+                  <b>Pengaturan website</b>
+                  <small>Kelola identitas dan tautan.</small>
+                </span>
+                <span className="ov-more-arrow" aria-hidden="true">
+                  →
+                </span>
+              </Link>
+            </div>
+          </section>
+        </div>
       </div>
     </AdminPage>
   );
