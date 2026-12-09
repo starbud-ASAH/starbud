@@ -17,11 +17,6 @@ export default function AdminStoryPage() {
       className: "is-hero-story",
       fields: [
         {
-          key: "s1",
-          label: "Judul Cerita Utama",
-          defaultValue: DEFAULT_SITE_SETTINGS.s1,
-        },
-        {
           key: "s3",
           label: "Isi Cerita Singkat",
           defaultValue: DEFAULT_SITE_SETTINGS.s3,

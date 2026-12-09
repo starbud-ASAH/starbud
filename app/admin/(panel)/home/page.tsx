@@ -16,30 +16,15 @@ import { rp } from "@/lib/utils";
 const HOME_SECTIONS: SettingsSection[] = [
   {
     title: "Gambar Utama",
-    description: "Judul, informasi utama, dan foto pembuka.",
+    description: "Informasi utama dan foto pembuka.",
     className: "home-editor-hero",
     badge: "Beranda",
     fields: [
-      {
-        key: "h1",
-        label: "Judul Utama",
-        defaultValue: DEFAULT_SITE_SETTINGS.h1,
-      },
       {
         key: "h2",
         label: "Subjudul",
         defaultValue: DEFAULT_SITE_SETTINGS.h2,
         multiline: true,
-      },
-      {
-        key: "h4",
-        label: "Jam Operasional",
-        defaultValue: DEFAULT_SITE_SETTINGS.h4,
-      },
-      {
-        key: "h5",
-        label: "Ringkasan Lokasi",
-        defaultValue: DEFAULT_SITE_SETTINGS.h5,
       },
       {
         key: "h9",
@@ -51,7 +36,7 @@ const HOME_SECTIONS: SettingsSection[] = [
   },
   {
     title: "Cerita Starbud",
-    description: "Teks filosofi dan tombol cerita di beranda.",
+    description: "Teks filosofi di beranda.",
     className: "home-editor-story",
     badge: "Beranda",
     fields: [
@@ -62,20 +47,10 @@ const HOME_SECTIONS: SettingsSection[] = [
         type: "image",
       },
       {
-        key: "h6",
-        label: "Judul Cerita",
-        defaultValue: DEFAULT_SITE_SETTINGS.h6,
-      },
-      {
         key: "h7",
         label: "Isi Cerita",
         defaultValue: DEFAULT_SITE_SETTINGS.h7,
         multiline: true,
-      },
-      {
-        key: "h8",
-        label: "Teks Tombol Cerita",
-        defaultValue: DEFAULT_SITE_SETTINGS.h8,
       },
     ],
   },
@@ -161,7 +136,6 @@ export default function AdminHomePage() {
       title="Kelola Beranda"
       subtitle="Konten utama halaman depan."
       sections={HOME_SECTIONS}
-      publicLink
     >
       <FeaturedMenuPreview />
       <PromoEditor />

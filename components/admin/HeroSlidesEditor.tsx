@@ -100,6 +100,7 @@ export function HeroSlidesEditor({
     if (!confirmed) return;
     setDraft((prev) => (prev ?? source).filter((_, i) => i !== index));
     setEditingIndex(null);
+    toast.info("Foto dihapus dari daftar. Simpan foto untuk menerapkan perubahan.");
   };
 
   const handleUpload = async (index: number, file: File) => {

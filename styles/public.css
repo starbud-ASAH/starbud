@@ -212,23 +212,6 @@ nav.sb-nav a.l.on {
   color: #fff;
 }
 
-.nav-icon-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #171412;
-  border: 1px solid #2a2522;
-  color: #d6d3d1;
-  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
-}
-
-.nav-icon-btn:hover {
-  background: #2a2522;
-  color: #fff;
-}
-
 /* Light theme (hitam-putih toggle) */
 html[data-theme="light"] {
   --sec-bg: #f6f4f1;
@@ -256,8 +239,7 @@ html[data-theme="light"] nav.sb-nav a.l.on {
   border-color: #1f1b18;
 }
 
-html[data-theme="light"] .theme-switch,
-html[data-theme="light"] .nav-icon-btn {
+html[data-theme="light"] .theme-switch {
   background: #ebe7e0;
   border-color: rgba(31, 27, 24, 0.14);
   color: #1f1b18;

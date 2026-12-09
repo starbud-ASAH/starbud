@@ -275,55 +275,56 @@
   .faq-question {
     grid-template-columns: 24px minmax(0, 1fr) 24px;
     gap: 8px;
-    padding: 13px 0;
-    font-size: 12px;
-  }
-
-  .faq-answer {
-    padding: 0 32px 16px;
-  }
-
-  .faq-contact {
-    align-items: center;
-    flex-direction: row;
-    gap: 12px;
-    margin-top: 30px;
-    padding: 16px;
-  }
-
-  .faq-contact-copy h2 {
+    padding: 14px 0;
     font-size: 14px;
   }
 
+  .faq-answer {
+    padding: 0 16px 16px;
+    font-size: 13px;
+  }
+
+  .faq-contact {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 30px;
+    padding: 18px;
+  }
+
+  .faq-contact-copy h2 {
+    font-size: 18px;
+  }
+
   .faq-contact-copy p {
-    font-size: 8px;
+    font-size: 13px;
+    line-height: 1.55;
   }
 
   .faq-contact-actions {
-    gap: 5px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .faq-contact-button {
-    min-height: 22px;
-    padding: 0 8px;
-    font-size: 6.5px;
+    min-width: 0;
+    min-height: 42px;
+    padding: 0 10px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
   }
 }
 
-@media (max-width: 480px) {
-  .faq-contact {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-
+@media (max-width: 380px) {
   .faq-contact-actions {
-    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .faq-contact-button {
     flex: 1;
-    min-height: 28px;
-    font-size: 8px;
+    min-height: 44px;
+    font-size: 12px;
   }
 }
 

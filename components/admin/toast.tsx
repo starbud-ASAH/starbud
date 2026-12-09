@@ -84,8 +84,34 @@ export function AdminToastProvider({ children }: { children: ReactNode }) {
             key={item.id}
             role={item.tone === "error" ? "alert" : "status"}
           >
-            <span className="ad-toast-dot" aria-hidden="true" />
-            <p className="ad-toast-message">{item.message}</p>
+            <span className="ad-toast-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                {item.tone === "success" ? (
+                  <path d="m5 12.5 4.5 4.5L19 7" />
+                ) : item.tone === "error" ? (
+                  <>
+                    <path d="M12 8v5" />
+                    <path d="M12 16.5v.5" />
+                    <path d="M10.3 3.9 2.6 17.2A2 2 0 0 0 4.3 20h15.4a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                  </>
+                ) : (
+                  <>
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 11v5m0-8h.01" />
+                  </>
+                )}
+              </svg>
+            </span>
+            <div className="ad-toast-copy">
+              <strong className="ad-toast-title">
+                {item.tone === "error"
+                  ? "Tidak berhasil"
+                  : item.tone === "success"
+                    ? "Berhasil"
+                    : "Informasi"}
+              </strong>
+              <p className="ad-toast-message">{item.message}</p>
+            </div>
             <button
               type="button"
               className="ad-toast-close"

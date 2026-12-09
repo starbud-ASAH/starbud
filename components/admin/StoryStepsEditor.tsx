@@ -84,6 +84,7 @@ export function StoryStepsEditor({
     });
     if (!confirmed) return;
     setDraft((prev) => (prev ?? source).filter((_, i) => i !== index));
+    toast.info("Tahap dihapus dari daftar. Simpan tahapan untuk menerapkan perubahan.");
   };
 
   const handleUpload = async (index: number, file: File) => {
