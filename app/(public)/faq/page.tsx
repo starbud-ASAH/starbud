@@ -1,15 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { usePublicShell } from "@/components/public/PublicShellContext";
 import { DEFAULT_SITE_SETTINGS, FAQ_ITEMS } from "@/lib/data";
 import { useSiteSettings } from "@/lib/storage";
 import { waHref } from "@/lib/utils";
 
 export default function FaqPage() {
-  usePublicScrollAnimations();
-
   const { openBot } = usePublicShell();
   const settings = useSiteSettings();
   const [openIndex, setOpenIndex] = useState<number | null>(0);

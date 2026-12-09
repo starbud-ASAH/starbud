@@ -27,7 +27,7 @@ function splitList(value: string): string[] {
 
 function parseTimeRange(value: string): { buka: string; tutup: string } {
   const matches = Array.from(value.matchAll(/(\d{1,2})[.:](\d{2})/g));
-  if (matches.length < 2) return { buka: "06:00:00", tutup: "17:00:00" };
+  if (matches.length < 2) return { buka: "16:00:00", tutup: "01:00:00" };
 
   const toTime = (hour: string, minute: string) => {
     const h = Math.min(23, Math.max(0, Number(hour) || 0));

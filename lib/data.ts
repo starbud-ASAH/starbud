@@ -331,7 +331,7 @@ export const FAQ_ITEMS: Array<[string, string]> = [
   ],
   [
     "Kapan jam operasional Starbud?",
-    "Setiap hari, Senin sampai Minggu, pukul 06.00 — 17.00 WITA. Pesanan terakhir 30 menit sebelum tutup.",
+    "Setiap hari 16.00 — 01.00 WITA (Jumat 16.30 — 01.30, akhir pekan hingga 02.00). Pesanan terakhir 30 menit sebelum tutup.",
   ],
   [
     "Apa saja menu yang tersedia?",
@@ -360,10 +360,11 @@ export const FAQ_ITEMS: Array<[string, string]> = [
 ];
 
 export const DEFAULT_FACILITIES: Array<[string, string]> = [
-  ["WiFi Cepat & Stabil", "Koneksi internet cepat dan stabil untuk bekerja maupun bersantai."],
-  ["Area Duduk Nyaman", "Pilihan bangku kayu ulin dan bale santai untuk ngopi lebih lama."],
-  ["Colokan Listrik di Setiap Area", "Stopkontak mudah dijangkau di setiap sudut meja pengunjung."],
-  ["Ruangan Ber-AC", "Area dalam ruangan sejuk dan nyaman sepanjang hari."],
+  ["WiFi Kencang", "Fiber 150 Mbps, low-latency untuk kerja & nugas."],
+  ["Colokan Tiap Sudut", "Stopkontak tersedia di tiap bilik meja & lesehan."],
+  ["Parkir Motor Luas", "Kapasitas 40+ motor, berpagar, penjaga malam."],
+  ["Musholla Bersih", "Tempat wudhu terpisah, sajadah harum."],
+  ["Zona Udara Segar", "Area semi-outdoor, pendopo bebas asap rokok."],
 ];
 
 export const DEFAULT_LOGS = [
@@ -410,16 +411,15 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   h1: "WARUNG KOPI STARBUD",
   h2: "Tempat Singgah,\nCerita Secangkir Kopi.",
   h3: "Warung kopi tradisional dengan aroma asap kayu pilihan dan biji kopi lokal yang disangrai dengan tangan. Tempat singgah hangat untuk satu cangkir atau sepanjang malam.",
-  h4: "06.00 — 17.00 WITA",
+  h4: "16.00 — 01.00 WITA",
   h5: "Citra Niaga Blok B-14, Pelabuhan, Kec. Samarinda Kota, Kota Samarinda",
   h6: "CERITA STARBUD",
   h7: "Di Starbud, kami memanggang biji kopi menggunakan kayu bakar. Cara ini sudah menjadi bagian dari tradisi, dan dipercaya mampu menghadirkan aroma khas serta rasa yang lebih dalam pada setiap cangkir.",
   h8: "Kisah Starbud",
   h9: "/images/hero-splash.jpg",
-  h10: IMAGES.wajan,
-  s1: "SEJARAH KOPI STARBUD (WEB)",
-  s2: "",
-  s3: "Warkop Starbud berawal dari kecintaan terhadap kopi tradisional yang diwariskan secara turun-temurun dalam keluarga. Sebagai generasi ketiga, kami tetap mempertahankan resep dan cara pengolahan kopi yang telah dipelajari dari orang tua, mulai dari proses menyangrai biji kopi mentah hingga menjadi secangkir kopi siap disajikan.\n\nStarbud resmi berdiri pada 2 Februari 2022, setelah masa pandemi COVID-19 mulai mereda. Usaha ini menjadi langkah untuk bangkit kembali setelah usaha sebelumnya mengalami kegagalan akibat pandemi. Dengan dukungan seorang sahabat yang membantu menyediakan tempat usaha dan pendanaan awal, perjalanan Starbud pun dimulai.\n\nBerbekal pengalaman dan pengetahuan yang diwariskan keluarga, kami kembali menekuni pengolahan kopi tradisional sebagai bagian dari usaha ini. Setiap proses dikerjakan dengan tetap menjaga cara pengolahan yang telah diwariskan dari generasi ke generasi.\n\nHingga saat ini, Warkop Starbud terus berjalan dan mempertahankan cita rasa kopi tradisional sebagai bagian dari perjalanan dan identitas kami. Kami berharap Starbud dapat terus berkembang dan menjadi tempat bagi setiap orang untuk menikmati kopi serta kebersamaan.",
+  s1: "Mengenal Kopi Starbud Lebih Dekat",
+  s2: "Proses sederhana dan cara tradisional menjadi bagian dari setiap sajian kopi Starbud.",
+  s3: "Starbud menghadirkan sajian kopi dengan cara tradisional yang tetap dipertahankan. Dari proses sangrai menggunakan kayu bakar hingga kopi diracik saat dipesan, setiap tahap menjadi bagian dari karakter kopi yang disajikan.",
   s4: "Biji Kopi Pilihan|Sangrai Kayu Bakar|Penggilingan Bubuk Segar|Peracikan & Penyeduhan Langsung|Siap Disajikan di Meja Ulin",
   s5: "Satu Proses, Satu Cangkir Cerita.",
   s6: "Begitulah perjalanan kopi Starbud, dari proses sangrai kayu bakar hingga menjadi sajian yang menemani waktu berkumpul.",
@@ -427,11 +427,11 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   l1: "Jl. Rimba Kopi No. 12, Kawasan Budaya, Sleman, DI Yogyakarta",
   l2: "100m timur Gapura Gerbang Rimba, samping sanggar ukir bambu.",
   l3: "-6.2088, 106.8456",
-  l4: "06.00 — 17.00 WITA",
-  l5: "06.00 — 17.00 WITA",
-  l6: "06.00 — 17.00 WITA",
+  l4: "16.00 — 01.00 WIB",
+  l5: "16.30 — 01.30 WIB",
+  l6: "16.00 — 02.00 WIB",
   l7: "+62 812-5890-1989",
-  l8: "WiFi Cepat & Stabil|Area Duduk Nyaman|Colokan Listrik di Setiap Area|Ruangan Ber-AC",
+  l8: "WiFi Kencang|Colokan Tiap Sudut|Parkir Motor Luas|Musholla Bersih|Zona Udara Segar",
   g1: "STARBUD",
   g2: "Citra Niaga · Samarinda",
   g3: "Buka Sekarang · Sampai 11 pm",
