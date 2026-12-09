@@ -1,5 +1,6 @@
 "use client";
 
+import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/data";
 import { useSiteSettings } from "@/lib/storage";
 import { waHref } from "@/lib/utils";
@@ -180,6 +181,8 @@ function getFacilityIcon(name: string) {
 }
 
 export default function LokasiPage() {
+  usePublicScrollAnimations();
+
   const settings = useSiteSettings();
 
   const brand = settings.g1 ?? DEFAULT_SITE_SETTINGS.g1;

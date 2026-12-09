@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { GALLERY_ITEMS, IMAGES } from "@/lib/data";
 import { useGalleryItems, type GalleryRecord } from "@/lib/storage";
 
@@ -20,6 +21,8 @@ const MASONRY_ASPECTS = ["4/3", "3/4", "1/1", "3/4", "4/3", "5/4"] as const;
 const GALLERY_PAGE_SIZE = 7;
 
 export default function GaleriPage() {
+  usePublicScrollAnimations();
+
   const galleryItems = useGalleryItems();
   const items = galleryItems.length ? galleryItems : FALLBACK_GALLERY;
   const visibleItems = useMemo(
@@ -133,10 +136,9 @@ export default function GaleriPage() {
         <div className="gallery-hero-copy">
           <h1>DOKUMENTASI STARBUD</h1>
           <p className="gallery-hero-description">
-            Lebih dari sekadar tempat menikmati kopi, Warkop Starbud hadir
-            sebagai ruang interaksi sosial. Tempat bertemu, berbagi cerita, dan
-            menjalin kebersamaan dalam suasana santai. Setiap cangkir kopi
-            membuka ruang untuk percakapan dan kenangan baru.
+            Lebih dari sekadar tempat menikmati kopi, Warkop Starbud menjadi
+            ruang untuk bertemu, berbagi cerita, dan menciptakan kebersamaan
+            dalam suasana santai.
           </p>
         </div>
         <svg

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AdminPage } from "./AdminShell";
+import { useAdminToast } from "./toast";
 import { AdminFilePicker, AdminNotice } from "./ui";
 import {
   getMenuImageSrc,
@@ -27,6 +28,7 @@ function MenuFormFields({
   menu: MenuItem[];
 }) {
   const router = useRouter();
+  const toast = useAdminToast();
   const categories = useMenuCategories();
   const [name, setName] = useState(existing?.n ?? "");
   const [category, setCategory] = useState(existing?.c ?? 0);
@@ -37,26 +39,20 @@ function MenuFormFields({
   const [on, setOn] = useState(existing ? Boolean(existing.on) : true);
   const imageKey: ImageKey = existing?.i ?? "a";
   const [uploadedImage, setUploadedImage] = useState(existing?.image ?? "");
-  const [imageStatus, setImageStatus] = useState("");
-  const [imageStatusIsError, setImageStatusIsError] = useState(false);
   const [processingImage, setProcessingImage] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState("");
 
   const handleImageSelect = async (file: File) => {
     setProcessingImage(true);
-    setImageStatus("");
-    setImageStatusIsError(false);
     try {
       setUploadedImage(await imageFileToPublicUrl(file, "menu"));
-      setImageStatus("Gambar siap. Simpan menu untuk menerapkannya.");
+      toast.info("Gambar siap. Simpan menu untuk menerapkannya.");
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
           : "Terjadi kesalahan saat mengolah gambar.";
-      setImageStatusIsError(true);
-      setImageStatus(`Gagal mengunggah gambar: ${message}`);
+      toast.error(`Gagal mengunggah gambar: ${message}`);
     } finally {
       setProcessingImage(false);
     }
@@ -65,15 +61,14 @@ function MenuFormFields({
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (processingImage || saving) return;
-    setFormError("");
     const trimmedName = name.trim();
     const numericPrice = Number(price);
     if (!trimmedName) {
-      setFormError("Nama menu wajib diisi.");
+      toast.error("Nama menu wajib diisi.");
       return;
     }
     if (!Number.isSafeInteger(numericPrice) || numericPrice < 0) {
-      setFormError("Harga harus berupa bilangan bulat Rp 0 atau lebih.");
+      toast.error("Harga harus berupa bilangan bulat Rp 0 atau lebih.");
       return;
     }
     const featuredCount = menu.filter(
@@ -81,7 +76,7 @@ function MenuFormFields({
         Boolean(item.fav && item.on) && item.id !== existing?.id,
     ).length;
     if (fav && on && featuredCount >= 4) {
-      setFormError("Maksimal 4 menu dapat dijadikan menu andalan.");
+      toast.error("Maksimal 4 menu dapat dijadikan menu andalan.");
       return;
     }
 
@@ -104,11 +99,14 @@ function MenuFormFields({
     setSaving(true);
     const saved = await saveMenuItems(nextMenu).finally(() => setSaving(false));
     if (!saved) {
-      setFormError("Gagal menyimpan menu. Periksa koneksi lalu coba lagi.");
+      toast.error("Menu gagal disimpan. Periksa koneksi lalu coba lagi.");
       return;
     }
     prependActivityLog(
       `${existing ? "Pembaruan" : "Penambahan"} menu "${itemData.n}" — ${rp(itemData.p)}.`,
+    );
+    toast.success(
+      `Menu "${itemData.n}" berhasil ${existing ? "diperbarui" : "ditambahkan"}.`,
     );
     router.push("/admin/menu");
   };
@@ -201,11 +199,6 @@ function MenuFormFields({
             disabled={processingImage}
             onChange={(file) => void handleImageSelect(file)}
           />
-          {imageStatus ? (
-            <AdminNotice tone={imageStatusIsError ? "error" : "success"}>
-              {imageStatus}
-            </AdminNotice>
-          ) : null}
         </div>
       </div>
       <div className="menu-form-actions">
@@ -227,7 +220,6 @@ function MenuFormFields({
           {saving ? "Menyimpan" : "Simpan menu"}
         </button>
       </div>
-      {formError ? <AdminNotice tone="error">{formError}</AdminNotice> : null}
     </form>
   );
 }

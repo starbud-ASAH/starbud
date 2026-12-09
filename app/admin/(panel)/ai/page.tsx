@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
+import { useAdminConfirm } from "@/components/admin/confirm";
+import { useAdminToast } from "@/components/admin/toast";
 import { AdminChoiceGroup, AdminNotice } from "@/components/admin/ui";
 import { AI_AUDIENCES, AI_FORMATS, AI_HOOKS } from "@/lib/data";
 import {
@@ -13,14 +15,14 @@ import {
 
 export default function AdminAiPage() {
   const archive = useAiArchive();
+  const toast = useAdminToast();
+  const askConfirm = useAdminConfirm();
   const [topic, setTopic] = useState(
     "Ajak mahasiswa nugas malam minggu sambil ngopi tubruk arang diskon pisang goreng",
   );
   const [audienceIdx, setAudienceIdx] = useState(0);
   const [formatIdx, setFormatIdx] = useState(1);
   const [generated, setGenerated] = useState<AiArchiveDraft | null>(null);
-  const [status, setStatus] = useState("");
-  const [statusIsError, setStatusIsError] = useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [deletingArchiveId, setDeletingArchiveId] = useState<string | null>(
@@ -47,7 +49,6 @@ export default function AdminAiPage() {
       t: "#WarkopStarbud #KopiKayuBakar #KopiTubruk #SlowBrewNusantara",
       f: format,
     });
-    setStatus("");
   };
 
   const handleCopy = async () => {
@@ -56,25 +57,20 @@ export default function AdminAiPage() {
       await navigator.clipboard.writeText(
         `${generated.h}\n${generated.c}\n${generated.t}`,
       );
-      setStatusIsError(false);
-      setStatus("Naskah tersalin.");
+      toast.success("Naskah berhasil disalin.");
     } catch {
-      setStatusIsError(true);
-      setStatus("Gagal menyalin. Pilih teks lalu salin manual.");
+      toast.error("Gagal menyalin. Pilih teks lalu salin manual.");
     }
   };
 
   const handleArchive = async () => {
     if (!generated) return;
     setIsArchiving(true);
-    setStatus("");
     try {
       await prependAiArchive(generated);
-      setStatusIsError(false);
-      setStatus("Ide tersimpan di arsip.");
+      toast.success("Ide berhasil disimpan di arsip.");
     } catch (error) {
-      setStatusIsError(true);
-      setStatus(
+      toast.error(
         error instanceof Error ? error.message : "Gagal menyimpan ide ke arsip.",
       );
     } finally {
@@ -83,16 +79,18 @@ export default function AdminAiPage() {
   };
 
   const handleDeleteArchive = async (item: (typeof archive)[number]) => {
-    if (!window.confirm("Hapus ide ini dari arsip?")) return;
+    const confirmed = await askConfirm({
+      title: "Hapus ide dari arsip?",
+      message: `Ide “${item.h}” akan dihapus dari arsip konten.`,
+      confirmLabel: "Hapus ide",
+    });
+    if (!confirmed) return;
     setDeletingArchiveId(item.id);
-    setStatus("");
     try {
       await removeAiArchive(item.id);
-      setStatusIsError(false);
-      setStatus("Ide dihapus dari arsip.");
+      toast.success("Ide berhasil dihapus dari arsip.");
     } catch (error) {
-      setStatusIsError(true);
-      setStatus(
+      toast.error(
         error instanceof Error ? error.message : "Gagal menghapus ide dari arsip.",
       );
     } finally {
@@ -177,12 +175,6 @@ export default function AdminAiPage() {
             </button>
           </div>
         </section>
-      ) : null}
-
-      {status ? (
-        <AdminNotice tone={statusIsError ? "error" : "success"}>
-          {status}
-        </AdminNotice>
       ) : null}
 
       {isArchiveOpen ? (

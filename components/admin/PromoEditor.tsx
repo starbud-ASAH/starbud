@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { type PromoBeranda, savePromoBeranda, usePromo } from "@/lib/storage";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
-import { AdminFilePicker, AdminNotice } from "./ui";
+import { useAdminToast } from "./toast";
+import { AdminFilePicker } from "./ui";
 
 export function PromoEditor() {
   const promo = usePromo();
+  const toast = useAdminToast();
   const [draft, setDraft] = useState<PromoBeranda | null>(null);
-  const [status, setStatus] = useState("");
-  const [statusIsError, setStatusIsError] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const value = draft ?? promo;
@@ -19,15 +19,12 @@ export function PromoEditor() {
 
   const handleUpload = async (file: File) => {
     setUploading(true);
-    setStatus("");
-    setStatusIsError(false);
     try {
       const url = await imageFileToPublicUrl(file, "promo");
       patch({ bannerUrl: url });
-      setStatus("Gambar siap. Simpan promo untuk menerapkannya.");
+      toast.info("Gambar siap. Simpan promo untuk menerapkannya.");
     } catch (error) {
-      setStatusIsError(true);
-      setStatus(
+      toast.error(
         error instanceof Error
           ? `Gagal mengunggah gambar: ${error.message}`
           : "Gagal mengunggah gambar.",
@@ -39,13 +36,14 @@ export function PromoEditor() {
 
   const handleSave = async () => {
     setSaving(true);
-    setStatus("");
-    setStatusIsError(false);
     const ok = await savePromoBeranda(value);
     setSaving(false);
-    setStatusIsError(!ok);
-    if (ok) setDraft(null);
-    setStatus(ok ? "Promo tersimpan." : "Gagal menyimpan promo. Coba lagi.");
+    if (ok) {
+      setDraft(null);
+      toast.success("Promo berhasil disimpan.");
+      return;
+    }
+    toast.error("Promo gagal disimpan. Periksa koneksi lalu coba lagi.");
   };
 
   return (
@@ -141,11 +139,6 @@ export function PromoEditor() {
         onChange={(file) => void handleUpload(file)}
       />
 
-      {status ? (
-        <AdminNotice tone={statusIsError ? "error" : "success"}>
-          {status}
-        </AdminNotice>
-      ) : null}
     </section>
   );
 }

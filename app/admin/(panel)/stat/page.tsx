@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
+import { AdminNotice } from "@/components/admin/ui";
 
 export default function AdminStatPage() {
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
@@ -50,7 +51,17 @@ export default function AdminStatPage() {
         }}
       >
         {errorMsg ? (
-          <p style={{ color: "#b91c1c" }}>{errorMsg}</p>
+          <div>
+            <AdminNotice tone="error">{errorMsg}</AdminNotice>
+            <button
+              type="button"
+              className="btn o"
+              style={{ marginTop: 12 }}
+              onClick={() => void muatTiket()}
+            >
+              Coba lagi
+            </button>
+          </div>
         ) : iframeUrl ? (
           <>
             <iframe

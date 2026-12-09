@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
-import { AdminNotice } from "@/components/admin/ui";
+import { useAdminConfirm } from "@/components/admin/confirm";
+import { useAdminToast } from "@/components/admin/toast";
 import { getMenuImageSrc } from "@/lib/data";
 import {
   saveMenuItems,
@@ -16,13 +17,14 @@ type MenuStatusFilter = "active" | "inactive" | "all";
 
 export default function AdminMenuPage() {
   const menu = useMenuItems();
+  const toast = useAdminToast();
+  const askConfirm = useAdminConfirm();
   const categories = useMenuCategories();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState(-1);
   const [status, setStatus] = useState<MenuStatusFilter>("all");
   const [currentPage, setCurrentPage] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [actionError, setActionError] = useState("");
   const activeCount = menu.filter((item) => item.on).length;
   const inactiveCount = menu.length - activeCount;
   const featuredCount = menu.filter((item) => item.fav && item.on).length;
@@ -46,27 +48,39 @@ export default function AdminMenuPage() {
     pageIndex * pageSize + pageSize,
   );
 
-  const handleToggleStatus = async (id: number) => {
+  const handleToggleStatus = async (item: (typeof menu)[number]) => {
     if (saving) return;
-    const next = menu.map((item) =>
-      item.id === id ? { ...item, on: item.on ? 0 : 1 } : item,
+    const next = menu.map((entry) =>
+      entry.id === item.id ? { ...entry, on: entry.on ? 0 : 1 } : entry,
     );
     setSaving(true);
-    setActionError("");
     const saved = await saveMenuItems(next);
-    if (!saved) setActionError("Status menu gagal disimpan ke database.");
     setSaving(false);
+    if (!saved) {
+      toast.error(`Status "${item.n}" gagal disimpan. Periksa koneksi lalu coba lagi.`);
+      return;
+    }
+    toast.success(
+      `Status "${item.n}" berhasil diperbarui menjadi ${item.on ? "nonaktif" : "aktif"}.`,
+    );
   };
 
-  const handleDelete = async (id: number) => {
+  const handleDelete = async (item: (typeof menu)[number]) => {
     if (saving) return;
-    if (window.confirm("Hapus menu ini secara permanen?")) {
-      setSaving(true);
-      setActionError("");
-      const saved = await saveMenuItems(menu.filter((item) => item.id !== id));
-      if (!saved) setActionError("Menu gagal dihapus dari database.");
-      setSaving(false);
+    const confirmed = await askConfirm({
+      title: "Hapus menu?",
+      message: `Menu “${item.n}” akan dihapus permanen dari katalog. Tindakan ini tidak dapat dibatalkan.`,
+      confirmLabel: "Hapus menu",
+    });
+    if (!confirmed) return;
+    setSaving(true);
+    const saved = await saveMenuItems(menu.filter((entry) => entry.id !== item.id));
+    setSaving(false);
+    if (!saved) {
+      toast.error(`Menu "${item.n}" gagal dihapus. Periksa koneksi lalu coba lagi.`);
+      return;
     }
+    toast.success(`Menu "${item.n}" berhasil dihapus.`);
   };
 
   const statusOptions: { value: MenuStatusFilter; label: string; count: number }[] = [
@@ -199,8 +213,6 @@ export default function AdminMenuPage() {
         </div>
       </section>
 
-      {actionError ? <AdminNotice tone="error">{actionError}</AdminNotice> : null}
-
       <div className="menu-table-wrap">
         <div className="menu-table-scroll">
           <table className="menu-table">
@@ -242,7 +254,7 @@ export default function AdminMenuPage() {
                       aria-label={`Set ${item.n} ${item.on ? "nonaktif" : "aktif"}`}
                       aria-pressed={Boolean(item.on)}
                       disabled={saving}
-                      onClick={() => handleToggleStatus(item.id)}
+                      onClick={() => void handleToggleStatus(item)}
                     >
                       <span className="menu-toggle-track" aria-hidden="true">
                         <span />
@@ -267,7 +279,7 @@ export default function AdminMenuPage() {
                         type="button"
                         className="menu-icon-action is-danger"
                         disabled={saving}
-                        onClick={() => handleDelete(item.id)}
+                        onClick={() => void handleDelete(item)}
                         aria-label={`Hapus ${item.n}`}
                         title="Hapus menu"
                       >

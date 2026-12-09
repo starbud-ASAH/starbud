@@ -2,10 +2,10 @@
 version: alpha
 name: "Warkop Starbud"
 description: |
-  A warm, paper-and-ink design system. Cream surfaces, near-black type,
-  hairline rules, one editorial sans-serif, and photography given room to
-  breathe. Depth comes from spacing and surface changes, never shadows.
-  Interaction elements stay quiet; content and imagery lead.
+  Warm editorial UI (referensi feel: Corvo Coffee Roasters — terang, bersih,
+  ruang lega, garis halus). Satu sans konsisten (Hanken Grotesk), hierarki tipografi
+  tegas, tanpa bayangan dekoratif, permukaan netral. Admin dan situs publik memakai
+  bahasa visual yang sama: rapi, proporsional, tidak “AI slop”.
 colors:
   paper: "#F6F4F1"
   surface: "#FFFFFF"
@@ -13,7 +13,7 @@ colors:
   primary: "#1F1B18"
   ink: "#1F1B18"
   ink-muted: "#6F675F"
-  border: "#D8D0C6"
+  border: "#DCD5CC"
   accent: "#8C6E59"
   success: "#2F6B4F"
   error: "#8E3B32"
@@ -46,60 +46,67 @@ typography:
     letterSpacing: -0.88px
   section-title:
     fontFamily: "Hanken Grotesk"
-    fontSize: 44px
-    fontWeight: 500
-    lineHeight: 1
-    letterSpacing: -0.88px
-    textTransform: capitalize
+    fontSize: 40px
+    fontWeight: 400
+    lineHeight: 1.05
+    letterSpacing: -0.8px
+    textTransform: none
   heading-md:
     fontFamily: "Hanken Grotesk"
-    fontSize: 32px
+    fontSize: 28px
     fontWeight: 400
-    lineHeight: 1.19
-    letterSpacing: -0.32px
+    lineHeight: 1.2
+    letterSpacing: -0.3px
   heading-sm:
     fontFamily: "Hanken Grotesk"
-    fontSize: 24px
+    fontSize: 20px
     fontWeight: 400
-    lineHeight: 1.25
-    letterSpacing: -0.48px
+    lineHeight: 1.3
+    letterSpacing: -0.2px
   body-lg:
     fontFamily: "Hanken Grotesk"
-    fontSize: 18px
+    fontSize: 17px
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.55
     letterSpacing: 0px
   body-md:
     fontFamily: "Hanken Grotesk"
-    fontSize: 16px
+    fontSize: 15px
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.55
     letterSpacing: 0px
   body-sm:
     fontFamily: "Hanken Grotesk"
-    fontSize: 14px
+    fontSize: 13px
     fontWeight: 400
-    lineHeight: 1.57
+    lineHeight: 1.6
     letterSpacing: 0px
   nav:
     fontFamily: "Hanken Grotesk"
     fontSize: 12px
     fontWeight: 500
-    lineHeight: 1.33
-    letterSpacing: 1.68px
+    lineHeight: 1.4
+    letterSpacing: 0.04em
+    textTransform: none
+  label:
+    fontFamily: "Hanken Grotesk"
+    fontSize: 11px
+    fontWeight: 500
+    lineHeight: 1.3
+    letterSpacing: 0.12em
     textTransform: uppercase
   caption:
     fontFamily: "Hanken Grotesk"
     fontSize: 11px
     fontWeight: 400
-    lineHeight: 1.27
-    letterSpacing: 1.76px
+    lineHeight: 1.4
+    letterSpacing: 0.08em
     textTransform: uppercase
 rounded:
   none: 0px
-  sm: 10px
-  md: 12px
-  lg: 16px
+  sm: 6px
+  md: 8px
+  lg: 12px
   full: 9999px
 spacing:
   xxs: 4px
@@ -108,10 +115,10 @@ spacing:
   md: 16px
   lg: 20px
   xl: 24px
-  xxl: 28px
-  xxxl: 32px
-  section: 36px
-  band: 40px
+  xxl: 32px
+  xxxl: 40px
+  section: 48px
+  band: 56px
 borderWidths:
   thin: 1px
   strong: 2px
@@ -131,17 +138,17 @@ components:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
     height: 40px
-    padding: "10px 18px"
-    rounded: "{rounded.sm}"
+    padding: "10px 20px"
+    rounded: "{rounded.md}"
     font: "{typography.nav}"
   button-secondary:
-    backgroundColor: "{colors.paper}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     borderColor: "{colors.border}"
     borderWidth: "{borderWidths.thin}"
     height: 40px
-    padding: "10px 18px"
-    rounded: "{rounded.sm}"
+    padding: "10px 20px"
+    rounded: "{rounded.md}"
     font: "{typography.nav}"
   input:
     backgroundColor: "{colors.surface}"
@@ -149,23 +156,23 @@ components:
     borderColor: "{colors.border}"
     borderWidth: "{borderWidths.thin}"
     focusBorderColor: "{colors.primary}"
-    height: 40px
-    padding: "10px 16px"
-    rounded: "{rounded.sm}"
+    height: 42px
+    padding: "10px 14px"
+    rounded: "{rounded.md}"
     font: "{typography.body-md}"
   panel:
     backgroundColor: "{colors.surface}"
     borderColor: "{colors.border}"
     borderWidth: "{borderWidths.thin}"
-    padding: "{spacing.xxxl}"
+    padding: "{spacing.xxl}"
     rounded: "{rounded.lg}"
   badge:
     backgroundColor: "{colors.surface-sunken}"
-    textColor: "{colors.ink}"
+    textColor: "{colors.ink-muted}"
     borderColor: "{colors.border}"
-    padding: "4px 8px"
+    padding: "4px 10px"
     rounded: "{rounded.full}"
-    font: "{typography.caption}"
+    font: "{typography.label}"
 breakpoints:
   - width: 375
     containerWidth: 335
@@ -173,19 +180,19 @@ breakpoints:
     gridColumns: 1
   - width: 768
     containerWidth: 728
-    sidePadding: 20
+    sidePadding: 24
     gridColumns: 2
   - width: 1024
     containerWidth: 960
     sidePadding: 32
     gridColumns: 3
   - width: 1280
-    containerWidth: 1152
-    sidePadding: 64
+    containerWidth: 1120
+    sidePadding: 48
     gridColumns: 4
   - width: 1440
-    containerWidth: 1248
-    sidePadding: 96
+    containerWidth: 1200
+    sidePadding: 64
     gridColumns: 4
 ---
 

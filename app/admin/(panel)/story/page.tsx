@@ -6,44 +6,20 @@ import {
   type SettingsSection,
 } from "@/components/admin/SettingsFormPage";
 import { StoryStepsEditor } from "@/components/admin/StoryStepsEditor";
-import {
-  DEFAULT_SITE_SETTINGS,
-  HERO_SLIDES,
-} from "@/lib/data";
-import { useHeroSlides } from "@/lib/storage";
+import { DEFAULT_SITE_SETTINGS } from "@/lib/data";
 
 export default function AdminStoryPage() {
-  const slides = useHeroSlides();
-  const activeSlides = slides.filter((slide) => slide.aktif);
-  const coverImages = (
-    activeSlides.length
-      ? activeSlides
-      : HERO_SLIDES.map((slide, index) => ({
-          ...slide,
-          id: index + 1,
-          urutan: index + 1,
-          aktif: true,
-        }))
-  )
-    .slice(0, 3)
-    .map((slide) => slide.src);
-
   const sections: SettingsSection[] = [
     {
       title: "Hero cerita",
       description: "Pengantar cerita dan foto cover.",
       badge: "Halaman cerita",
-      previewImages: coverImages,
+      className: "is-hero-story",
       fields: [
         {
           key: "s1",
           label: "Judul Cerita Utama",
           defaultValue: DEFAULT_SITE_SETTINGS.s1,
-        },
-        {
-          key: "s2",
-          label: "Kutipan Falsafah",
-          defaultValue: DEFAULT_SITE_SETTINGS.s2,
         },
         {
           key: "s3",
@@ -52,7 +28,7 @@ export default function AdminStoryPage() {
           multiline: true,
         },
       ],
-      rightContent: <HeroSlidesEditor embedded />,
+      content: <HeroSlidesEditor embedded />,
     },
     {
       title: "Tahapan proses kopi",
@@ -65,7 +41,6 @@ export default function AdminStoryPage() {
       title: "Penutup cerita",
       description: "",
       variant: "closing",
-      imageActionInHeader: true,
       icon: (
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="8.5" />

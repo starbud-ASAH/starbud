@@ -65,10 +65,16 @@ const ADMIN_NAV = [
 
 export function AdminSidebar({
   isOpen,
+  collapsed,
   onClose,
+  onNavigate,
+  onToggleCollapse,
 }: {
   isOpen: boolean;
+  collapsed: boolean;
   onClose: () => void;
+  onNavigate?: () => void;
+  onToggleCollapse: () => void;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -94,13 +100,27 @@ export function AdminSidebar({
           <path d="m6 6 12 12M18 6 6 18" />
         </svg>
       </button>
-      <Link href="/admin/dash" className="sb-brand">
-        <BrandLogo size={28} alt="Starbud" />
-        <span className="sb-brand-copy">
-          <b>STARBUD ADMIN</b>
-          <small>WARKOP TRADISIONAL</small>
-        </span>
-      </Link>
+      <div className="sb-head">
+        <Link href="/admin/dash" className="sb-brand" title="Starbud Admin">
+          <BrandLogo size={28} alt="Starbud" />
+          <span className="sb-brand-copy">
+            <b>STARBUD ADMIN</b>
+            <small>WARKOP TRADISIONAL</small>
+          </span>
+        </Link>
+        <button
+          type="button"
+          className="sb-toggle"
+          aria-label={collapsed ? "Buka sidebar" : "Tutup sidebar"}
+          aria-expanded={!collapsed}
+          title={collapsed ? "Buka sidebar" : "Tutup sidebar"}
+          onClick={onToggleCollapse}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M14.5 6 9 12l5.5 6" />
+          </svg>
+        </button>
+      </div>
       <small className="sb-section-label">Pengelolaan</small>
       {ADMIN_NAV.map((item) => {
         const active =
@@ -110,23 +130,42 @@ export function AdminSidebar({
         return (
           <Link
             key={item.key}
-            className={active ? "on" : ""}
+            className={`sb-link${active ? " on" : ""}`}
             href={item.href}
-            onClick={onClose}
+            title={item.label}
+            onClick={onNavigate ?? onClose}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={item.icon} />
-            </svg>
-            {item.label}
+            <span className="sb-link-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d={item.icon} />
+              </svg>
+            </span>
+            <span className="sb-link-text">{item.label}</span>
           </Link>
         );
       })}
       <div>
-        <Link className="sb-public-link" href="/">
-          Lihat Website Publik
+        <Link
+          className="sb-public-link"
+          href="/"
+          target="_blank"
+          rel="noreferrer"
+          title="Tinjau Website"
+        >
+          <span className="sb-link-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" />
+            </svg>
+          </span>
+          <span className="sb-link-text">Tinjau Website</span>
         </Link>
-        <button type="button" className="sb-out" onClick={handleLogout}>
-          Keluar
+        <button
+          type="button"
+          className="sb-out"
+          title="Keluar"
+          onClick={handleLogout}
+        >
+          <span className="sb-link-text">Keluar</span>
         </button>
       </div>
     </aside>

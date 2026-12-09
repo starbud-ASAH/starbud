@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
+import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { usePublicShell } from "@/components/public/PublicShellContext";
 import {
   DEFAULT_SITE_SETTINGS,
@@ -35,6 +37,83 @@ const FEATURED_ORDER: Record<string, number> = {
   d: 3,
 };
 
+const NEWS_CATEGORIES = [
+  "Semua",
+  "Promo",
+  "Menu Baru",
+  "Kegiatan",
+  "Pengumuman",
+] as const;
+
+type NewsCategory = Exclude<(typeof NEWS_CATEGORIES)[number], "Semua">;
+type NewsFilter = (typeof NEWS_CATEGORIES)[number];
+
+const NEWS_PREVIEW_ITEMS: Array<{
+  id: string;
+  category: NewsCategory;
+  title: string;
+  image: string;
+  imageAlt: string;
+  publishedAt: string;
+  publishedLabel: string;
+  readingTime: string;
+  description: string;
+  href: string;
+}> = [
+  {
+    id: "promo-starbud",
+    category: "Promo",
+    title: "Nikmati Promo Spesial Starbud",
+    image: "/images/news-coffee-assortment.png",
+    imageAlt: "Tiga sajian kopi di atas meja",
+    publishedAt: "2026-12-09",
+    publishedLabel: "9 Desember 2026",
+    readingTime: "2 menit baca",
+    description:
+      "Temukan kabar promo dan penawaran spesial untuk menemani waktu santai dengan kopi dan kudapan favorit di Starbud.",
+    href: "/menu",
+  },
+  {
+    id: "menu-baru",
+    category: "Menu Baru",
+    title: "Sajian Baru untuk Teman Ngopi",
+    image: "/images/news-snack-display.png",
+    imageAlt: "Rak camilan di dalam Warkop Starbud",
+    publishedAt: "2026-12-05",
+    publishedLabel: "5 Desember 2026",
+    readingTime: "2 menit baca",
+    description:
+      "Kenali pilihan sajian baru yang diracik untuk melengkapi suasana santai dan obrolan hangat di kedai.",
+    href: "/menu",
+  },
+  {
+    id: "kegiatan-starbud",
+    category: "Kegiatan",
+    title: "Hangatnya Kebersamaan di Meja Panjang",
+    image: "/images/news-seating-area.png",
+    imageAlt: "Area meja dan kursi Warkop Starbud",
+    publishedAt: "2026-11-28",
+    publishedLabel: "28 November 2026",
+    readingTime: "3 menit baca",
+    description:
+      "Momen sederhana bersama pelanggan dan kawan-kawan menjadi bagian dari cerita yang terus tumbuh di Starbud.",
+    href: "/galeri",
+  },
+  {
+    id: "info-starbud",
+    category: "Pengumuman",
+    title: "Informasi Terbaru dari Starbud",
+    image: "/images/news-starbud-storefront.png",
+    imageAlt: "Tampak depan Warkop Starbud dengan papan nama",
+    publishedAt: "2026-11-20",
+    publishedLabel: "20 November 2026",
+    readingTime: "1 menit baca",
+    description:
+      "Ikuti informasi terbaru seputar layanan dan aktivitas Warkop Starbud agar kunjunganmu terasa lebih nyaman.",
+    href: "/lokasi",
+  },
+];
+
 function formatMenuMeta(tagString: string): string {
   const parts = tagString
     .split("#")
@@ -50,12 +129,16 @@ function formatMenuMeta(tagString: string): string {
 }
 
 export default function HomePage() {
+  usePublicScrollAnimations();
+
   const menu = useMenuItems();
   const settings = useSiteSettings();
   const promo = usePromo();
   const galleryItems = useGalleryItems();
   const { openLightbox } = usePublicShell();
   const [promoOpen, setPromoOpen] = useState(false);
+  const [selectedNewsCategory, setSelectedNewsCategory] =
+    useState<NewsFilter>("Semua");
 
   useEffect(() => {
     if (!promoOpen) return;
@@ -100,6 +183,12 @@ export default function HomePage() {
   const galLead = pickGallery(3, 0);
   const galTop = pickGallery(6, 1);
   const galBottom = pickGallery(9, 2);
+  const activeNews =
+    selectedNewsCategory === "Semua"
+      ? NEWS_PREVIEW_ITEMS[0]
+      : NEWS_PREVIEW_ITEMS.find(
+          (item) => item.category === selectedNewsCategory,
+        ) ?? NEWS_PREVIEW_ITEMS[0];
 
   return (
     <>
@@ -252,11 +341,76 @@ export default function HomePage() {
             </div>
           ) : null}
 
+          <section
+            className="home-news-section"
+            id="berita-update"
+            aria-labelledby="home-news-title"
+          >
+            <div className="home-news-heading">
+              <h2 className="home-news-title" id="home-news-title">
+                Berita &amp; Update
+              </h2>
+            </div>
+
+            <div
+              className="home-news-categories"
+              role="group"
+              aria-label="Filter kategori berita"
+            >
+              {NEWS_CATEGORIES.map((category) => (
+                <button
+                  type="button"
+                  className={`home-news-category${selectedNewsCategory === category ? " active" : ""}`}
+                  key={category}
+                  onClick={() => setSelectedNewsCategory(category)}
+                  aria-pressed={selectedNewsCategory === category}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+
+            <article className="home-news-article" key={activeNews.id}>
+              <div className="home-news-image-frame">
+                <Image
+                  className="home-news-image"
+                  src={activeNews.image}
+                  alt={activeNews.imageAlt}
+                  width={1600}
+                  height={900}
+                  sizes="(max-width: 640px) 100vw, (max-width: 1200px) 92vw, 1080px"
+                />
+              </div>
+              <div className="home-news-content">
+                <div className="home-news-meta">
+                  <span className="home-news-badge">
+                    {activeNews.category.toUpperCase()}
+                  </span>
+                  <div className="home-news-publication">
+                    <time dateTime={activeNews.publishedAt}>
+                      {activeNews.publishedLabel}
+                    </time>
+                    <span aria-hidden="true">·</span>
+                    <span>{activeNews.readingTime}</span>
+                  </div>
+                </div>
+                <h3 className="home-news-article-title">
+                  {activeNews.title}
+                </h3>
+                <p className="home-news-description">
+                  {activeNews.description}
+                </p>
+                <Link className="home-news-read-more" href={activeNews.href}>
+                  Baca Selengkapnya <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+            </article>
+          </section>
+
           {/* ─── 5. GALERI STARBUD ─── */}
           <div className="home-gallery-sec">
             <div className="home-gallery-head">
               <div className="home-gallery-head-left">
-                <span className="home-gallery-bar" aria-hidden="true" />
                 <h2 className="home-gallery-title">GALERI STARBUD</h2>
                 <p className="home-gallery-desc">
                   Intip suasana kedai, pengunjung setia kopi, dan berbagai
@@ -265,7 +419,6 @@ export default function HomePage() {
                 </p>
               </div>
               <div className="home-gallery-head-right">
-                <span className="home-gallery-bar right" aria-hidden="true" />
                 <Link href="/galeri" className="home-gallery-btn">
                   Jelajahi Semua Galeri →
                 </Link>

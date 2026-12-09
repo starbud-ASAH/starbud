@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { usePublicShell } from "@/components/public/PublicShellContext";
 import { getMenuImageSrc } from "@/lib/data";
 import {
@@ -9,7 +11,30 @@ import {
 } from "@/lib/storage";
 import { rp } from "@/lib/utils";
 
+const FEATURED_ORDER: Record<string, number> = {
+  h: 0,
+  g: 1,
+  c: 2,
+  d: 3,
+};
+
+function formatMenuMeta(tagString: string): string {
+  return tagString
+    .split("#")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) =>
+      part
+        .replace(/([a-z])([A-Z])/g, "$1 $2")
+        .replace(/\//g, " / ")
+        .toUpperCase(),
+    )
+    .join(" · ");
+}
+
 export default function MenuPage() {
+  usePublicScrollAnimations();
+
   const { openBot } = usePublicShell();
   const menu = useMenuItems();
   const categories = useMenuCategories();
@@ -18,6 +43,9 @@ export default function MenuPage() {
     const saved = window.sessionStorage.getItem("mc");
     return saved !== null ? Number(saved) : -1;
   });
+  const [selectedFeaturedId, setSelectedFeaturedId] = useState<number | null>(
+    null,
+  );
 
   const handleCategoryChange = (catIndex: number) => {
     setSelectedCategory(catIndex);
@@ -31,47 +59,101 @@ export default function MenuPage() {
   const activeItems = menu.filter(
     (item) => item.on && (selectedCategory < 0 || item.c === selectedCategory),
   );
-  const topFavorites = menu.filter((item) => item.fav && item.on).slice(0, 4);
+  const topFavorites = menu
+    .filter((item) => item.on)
+    .filter((item) => item.fav)
+    .slice(0, 4)
+    .sort((a, b) => (FEATURED_ORDER[a.i] ?? 99) - (FEATURED_ORDER[b.i] ?? 99));
+  const featuredItem =
+    topFavorites.find((item) => item.id === selectedFeaturedId) ??
+    topFavorites[0];
+  const featuredIndex = featuredItem ? topFavorites.indexOf(featuredItem) : 0;
+
+  const moveFeatured = (direction: -1 | 1) => {
+    if (topFavorites.length < 2) return;
+    const nextIndex =
+      (featuredIndex + direction + topFavorites.length) % topFavorites.length;
+    setSelectedFeaturedId(topFavorites[nextIndex].id);
+  };
 
   return (
     <>
       <section className="menu-favorites-section">
         <div className="w">
-          <div className="menu-section-heading">
-            <h2>Paling sering dipesan</h2>
-            <p>
-              Empat pilihan menu favorit dengan racikan khas Starbud yang menjadi pilihan pelanggan
-            </p>
-          </div>
+          <div className="menu-page-featured" id="menu-andalan">
+            <div className="menu-feature-heading">
+              <h2 className="home-menu-title">MENU ANDALAN</h2>
+              <Link className="home-menu-all" href="#menu-lengkap">
+                BUKA SELURUH MENU ({menu.filter((item) => item.on).length} VARIAN)
+                {" →"}
+              </Link>
+            </div>
 
-          <div className="menu-favorites-list">
-            {topFavorites.map((item, index) => {
-              return (
-                <article
-                  key={item.id}
-                  className={`menu-feature-card ${index % 2 ? "is-reversed" : ""}`}
-                >
-                  <div className="menu-feature-image">
-                    <img src={getMenuImageSrc(item)} alt={item.n} />
+            {featuredItem ? (
+              <div className="menu-feature-showcase">
+                <article className="menu-feature-main">
+                  <div className="menu-feature-image" key={featuredItem.id}>
+                    <img
+                      src={getMenuImageSrc(featuredItem)}
+                      alt={featuredItem.n}
+                    />
                   </div>
                   <div className="menu-feature-content">
-                    <div className="menu-feature-meta">
-                      <span className="menu-feature-tag">
-                        Favorit pelanggan No. {index + 1}
-                      </span>
-                      <span className="menu-feature-category">
-                        {categories[item.c] ?? "Menu"}
-                      </span>
+                    <div className="menu-feature-copy">
+                      <h3>{featuredItem.n}</h3>
+                      <p>{featuredItem.d}</p>
+                      <strong>
+                        Rp{featuredItem.p.toLocaleString("id-ID")}
+                      </strong>
                     </div>
-                    <h3>{item.n}</h3>
-                    <p>{item.d}</p>
-                    <div className="menu-feature-footer">
-                      <strong>{rp(item.p)}</strong>
+                    <div className="menu-feature-controls">
+                      <span>
+                        {String(featuredIndex + 1).padStart(2, "0")} /{" "}
+                        {String(topFavorites.length).padStart(2, "0")}
+                      </span>
+                      <div>
+                        <button
+                          type="button"
+                          aria-label="Menu andalan sebelumnya"
+                          onClick={() => moveFeatured(-1)}
+                          disabled={topFavorites.length < 2}
+                        >
+                          ←
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Menu andalan berikutnya"
+                          onClick={() => moveFeatured(1)}
+                          disabled={topFavorites.length < 2}
+                        >
+                          →
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </article>
-              );
-            })}
+                <div
+                  className="menu-feature-thumbnails"
+                  role="group"
+                  aria-label="Pilih menu andalan"
+                >
+                  {topFavorites
+                    .filter((item) => item.id !== featuredItem.id)
+                    .map((item) => (
+                      <button
+                        className="menu-feature-thumbnail"
+                        type="button"
+                        key={item.id}
+                        onClick={() => setSelectedFeaturedId(item.id)}
+                        aria-label={`Tampilkan ${item.n}`}
+                      >
+                        <img src={getMenuImageSrc(item)} alt="" />
+                        <span>{item.n}</span>
+                      </button>
+                    ))}
+                </div>
+              </div>
+            ) : null}
           </div>
         </div>
       </section>
@@ -121,16 +203,20 @@ export default function MenuPage() {
                 </div>
                 <div className="menu-grid">
                   {items.map((item) => {
+                    const metaLabel = formatMenuMeta(item.t);
                     return (
                       <article className="menu-item-card" key={item.id}>
                         <img
-                          className="menu-item-image"
+                          className="menu-catalog-image"
                           src={getMenuImageSrc(item)}
                           alt={item.n}
                         />
                         <div className="menu-item-content">
                           <h4>{item.n}</h4>
                           <p>{item.d}</p>
+                          {metaLabel ? (
+                            <div className="menu-item-meta">{metaLabel}</div>
+                          ) : null}
                           <div className="menu-item-footer">
                             <strong>{rp(item.p)}</strong>
                           </div>

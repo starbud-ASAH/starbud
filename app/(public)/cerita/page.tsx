@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useEffect, useState, useCallback } from "react";
+import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import {
   DEFAULT_SITE_SETTINGS,
   HERO_SLIDES,
@@ -19,6 +20,8 @@ const HERO_DECK_SLOTS = [
 ] as const;
 
 export default function CeritaPage() {
+  usePublicScrollAnimations();
+
   const settings = useSiteSettings();
   const savedSlides = useHeroSlides();
   const savedSteps = useStorySteps();

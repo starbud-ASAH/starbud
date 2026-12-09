@@ -3,7 +3,8 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AdminPage } from "./AdminShell";
-import { AdminFilePicker, AdminNotice } from "./ui";
+import { useAdminToast } from "./toast";
+import { AdminFilePicker } from "./ui";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
 import { saveSiteSettings, useSiteSettings } from "@/lib/storage";
 
@@ -50,10 +51,10 @@ export function SettingsFormPage({
   children?: ReactNode;
 }) {
   const saved = useSiteSettings();
+  const toast = useAdminToast();
   const [draft, setDraft] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState("");
-  const [statusIsError, setStatusIsError] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [saving, setSaving] = useState(false);
   const allFields = sections
     ? sections.flatMap((section) => section.fields)
     : (fields ?? []);
@@ -61,40 +62,38 @@ export function SettingsFormPage({
   const getValue = (f: SettingsField) =>
     draft[f.key] ?? saved[f.key] ?? f.defaultValue;
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (saving) return;
+    setSaving(true);
     const next = { ...saved };
     for (const f of allFields) {
       next[f.key] = getValue(f);
     }
-    if (!saveSiteSettings(next)) {
-      setStatusIsError(true);
-      setStatus("Gagal menyimpan perubahan. Coba lagi.");
+    const ok = await saveSiteSettings(next);
+    setSaving(false);
+    if (!ok) {
+      toast.error("Perubahan gagal disimpan. Periksa koneksi lalu coba lagi.");
       return;
     }
     setDraft({});
-    setStatusIsError(false);
-    setStatus("Perubahan tersimpan.");
-    window.setTimeout(() => setStatus(""), 2200);
+    toast.success("Perubahan berhasil disimpan.");
   };
 
   const handleImageSelect = async (key: string, file: File) => {
     setUploadingImage(true);
-    setStatus("");
-    setStatusIsError(false);
     try {
       const image = await imageFileToPublicUrl(
         file,
         key === "h9" ? "hero" : key === "h10" ? "cerita" : "settings",
       );
       setDraft((prev) => ({ ...prev, [key]: image }));
-      setStatus("Gambar siap. Simpan perubahan untuk menerapkannya.");
+      toast.info("Gambar siap. Simpan perubahan untuk menerapkannya.");
     } catch (error) {
       const message =
         error instanceof Error
           ? error.message
           : "Terjadi kesalahan saat mengolah gambar.";
-        setStatusIsError(true);
-        setStatus(`Gagal mengunggah gambar: ${message}`);
+      toast.error(`Gagal mengunggah gambar: ${message}`);
     } finally {
       setUploadingImage(false);
     }
@@ -103,8 +102,8 @@ export function SettingsFormPage({
   const renderImagePicker = (field: SettingsField) => (
     <AdminFilePicker
       id={`field-${field.key}`}
-      label={field.key === "h10" ? "Foto cerita" : "Ganti gambar"}
-      buttonText={field.key === "h10" ? "Ganti Foto" : "Pilih gambar"}
+      label={field.key === "h10" ? "Foto cerita" : "Foto"}
+      buttonText="Ganti foto"
       disabled={uploadingImage}
       onChange={(file) => void handleImageSelect(field.key, file)}
     />
@@ -147,8 +146,6 @@ export function SettingsFormPage({
               delete next[field.key];
               return next;
             });
-            setStatus("");
-            setStatusIsError(false);
           }}
         >
           Batalkan pilihan
@@ -193,18 +190,23 @@ export function SettingsFormPage({
       action={
         <div className="settings-page-actions">
           {publicLink ? (
-            <Link className="btn o" href="/">
-              Lihat website
+            <Link
+              className="btn o"
+              href="/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Tinjau website
             </Link>
           ) : null}
           {!saveAtBottom ? (
             <button
               type="button"
               className="btn d"
-              onClick={handleSave}
-              disabled={uploadingImage}
+              onClick={() => void handleSave()}
+              disabled={uploadingImage || saving}
             >
-              Simpan perubahan
+              {saving ? "Menyimpan..." : "Simpan perubahan"}
             </button>
           ) : null}
         </div>
@@ -219,11 +221,22 @@ export function SettingsFormPage({
             const textFields = section.fields.filter(
               (field) => field.type !== "image",
             );
+            const hasPreview =
+              Boolean(imageField) ||
+              Boolean(section.previewImage) ||
+              Boolean(section.previewImages?.length);
             const hasLayout =
               section.fields.length > 0 ||
-              Boolean(section.previewImage) ||
-              Boolean(section.previewImages?.length) ||
+              hasPreview ||
               Boolean(section.rightContent);
+            const layoutClass = [
+              "home-editor-layout",
+              hasPreview && section.rightContent ? "has-right-content" : "",
+              !hasPreview && section.rightContent ? "has-right-content-only" : "",
+              !hasPreview && !section.rightContent ? "is-fields-only" : "",
+            ]
+              .filter(Boolean)
+              .join(" ");
 
             return (
               <section
@@ -260,34 +273,34 @@ export function SettingsFormPage({
                   ) : null}
                 </header>
                 {hasLayout ? (
-                  <div
-                    className={`home-editor-layout${section.rightContent ? " has-right-content" : ""}`}
-                  >
-                    <div className="home-editor-preview">
-                      {imageField ? (
-                        section.imageActionInHeader
-                          ? renderImageField(imageField, true)
-                          : renderField(imageField)
-                      ) : section.previewImages?.length ? (
-                        <div className="home-editor-preview-collage">
-                          {section.previewImages.map((src, index) => (
-                            <img
-                              key={`${src}-${index}`}
-                              src={src}
-                              alt=""
-                            />
-                          ))}
-                        </div>
-                      ) : section.previewImage ? (
-                        <img
-                          src={section.previewImage}
-                          alt={section.previewAlt ?? ""}
-                        />
-                      ) : null}
-                    </div>
-                    <div className="home-editor-fields">
-                      {textFields.map(renderField)}
-                    </div>
+                  <div className={layoutClass}>
+                    {hasPreview ? (
+                      <div className="home-editor-preview">
+                        {imageField ? (
+                          section.imageActionInHeader ? (
+                            renderImageField(imageField, true)
+                          ) : (
+                            renderField(imageField)
+                          )
+                        ) : section.previewImages?.length ? (
+                          <div className="home-editor-preview-collage">
+                            {section.previewImages.map((src, index) => (
+                              <img key={`${src}-${index}`} src={src} alt="" />
+                            ))}
+                          </div>
+                        ) : section.previewImage ? (
+                          <img
+                            src={section.previewImage}
+                            alt={section.previewAlt ?? ""}
+                          />
+                        ) : null}
+                      </div>
+                    ) : null}
+                    {textFields.length ? (
+                      <div className="home-editor-fields">
+                        {textFields.map(renderField)}
+                      </div>
+                    ) : null}
                     {section.rightContent ? (
                       <div className="home-editor-right-content">
                         {section.rightContent}
@@ -311,17 +324,12 @@ export function SettingsFormPage({
           <button
             type="button"
             className="btn d"
-            onClick={handleSave}
-            disabled={uploadingImage}
+            onClick={() => void handleSave()}
+            disabled={uploadingImage || saving}
           >
-            Simpan perubahan
+            {saving ? "Menyimpan..." : "Simpan perubahan"}
           </button>
         </div>
-      ) : null}
-      {status ? (
-        <AdminNotice tone={statusIsError ? "error" : "success"}>
-          {status}
-        </AdminNotice>
       ) : null}
     </AdminPage>
   );

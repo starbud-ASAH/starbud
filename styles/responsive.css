@@ -12,7 +12,6 @@
   .g4,
   .gc,
   .hf,
-  .ft .w,
   .k4,
   .fg,
   .home-ops-grid,
@@ -70,6 +69,19 @@
 
   .w {
     padding: 0 20px;
+  }
+
+  .ft .w.ft-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 28px 36px;
+  }
+
+  .ft-brand-column {
+    grid-column: 1 / -1;
+  }
+
+  .ft-nav-column {
+    justify-self: center;
   }
 
   .ov-stats {
@@ -500,6 +512,24 @@
 }
 
 @media (max-width: 480px) {
+  .ft .w.ft-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 26px;
+  }
+
+  .ft-brand-column {
+    grid-column: auto;
+  }
+
+  .ft-nav-column {
+    justify-self: start;
+  }
+
+  .cp {
+    align-items: flex-start;
+    padding: 16px 20px 0;
+  }
+
   .ad.menu-admin-shell {
     grid-template-columns: 104px minmax(0, 1fr);
   }

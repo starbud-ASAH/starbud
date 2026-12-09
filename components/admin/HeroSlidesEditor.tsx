@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HERO_SLIDES } from "@/lib/data";
 import {
   type HeroSlideRecord,
-  saveHeroSlidesData,
+  saveHeroSlides,
   useHeroSlides,
 } from "@/lib/storage";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
-import { AdminFilePicker, AdminNotice } from "./ui";
+import { useAdminConfirm } from "./confirm";
+import { useAdminToast } from "./toast";
+import { AdminFilePicker } from "./ui";
 
 function fallbackSlides(): HeroSlideRecord[] {
   return HERO_SLIDES.map((slide, index) => ({
@@ -26,15 +28,30 @@ export function HeroSlidesEditor({
   embedded?: boolean;
 }) {
   const slides = useHeroSlides();
+  const toast = useAdminToast();
+  const askConfirm = useAdminConfirm();
   const [draft, setDraft] = useState<HeroSlideRecord[] | null>(null);
-  const [status, setStatus] = useState("");
-  const [statusIsError, setStatusIsError] = useState(false);
   const [uploadingIndex, setUploadingIndex] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const source = slides.length ? slides : fallbackSlides();
   const items = draft ?? source;
-  const selectedSlideIndex = Math.min(selectedIndex, Math.max(items.length - 1, 0));
+  const editingSlide =
+    editingIndex !== null ? items[editingIndex] : undefined;
+
+  useEffect(() => {
+    if (editingIndex === null) return;
+    const previousOverflow = document.body.style.overflow;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setEditingIndex(null);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [editingIndex]);
 
   const patchSlide = (index: number, patch: Partial<HeroSlideRecord>) => {
     setDraft((prev) =>
@@ -44,16 +61,17 @@ export function HeroSlidesEditor({
     );
   };
 
-  const moveSlide = (index: number, direction: -1 | 1) => {
-    if (index + direction < 0 || index + direction >= items.length) return;
+  const setSlidePosition = (index: number, position: number) => {
+    if (Number.isNaN(position)) return;
+    const target = Math.min(Math.max(position, 1), items.length) - 1;
+    if (target === index) return;
     setDraft((prev) => {
       const next = [...(prev ?? source)];
-      [next[index], next[index + direction]] = [
-        next[index + direction],
-        next[index],
-      ];
+      const [moved] = next.splice(index, 1);
+      next.splice(target, 0, moved);
       return next;
     });
+    setEditingIndex(target);
   };
 
   const addSlide = () => {
@@ -70,26 +88,28 @@ export function HeroSlidesEditor({
         },
       ];
     });
+    setEditingIndex(items.length);
   };
 
-  const removeSlide = (index: number) => {
+  const removeSlide = async (index: number) => {
+    const confirmed = await askConfirm({
+      title: "Hapus foto cover?",
+      message: `Foto ${index + 1} akan dihapus dari urutan cover. Perubahan baru berlaku setelah kamu menekan “Simpan foto”.`,
+      confirmLabel: "Hapus foto",
+    });
+    if (!confirmed) return;
     setDraft((prev) => (prev ?? source).filter((_, i) => i !== index));
-    setSelectedIndex((current) =>
-      current === index ? Math.max(index - 1, 0) : current > index ? current - 1 : current,
-    );
+    setEditingIndex(null);
   };
 
   const handleUpload = async (index: number, file: File) => {
     setUploadingIndex(index);
-    setStatus("");
-    setStatusIsError(false);
     try {
       const url = await imageFileToPublicUrl(file, "slides");
       patchSlide(index, { src: url });
-      setStatus("Gambar siap. Simpan foto untuk menerapkannya.");
+      toast.info("Gambar siap. Simpan foto untuk menerapkannya.");
     } catch (error) {
-      setStatusIsError(true);
-      setStatus(
+      toast.error(
         error instanceof Error
           ? `Gagal mengunggah gambar: ${error.message}`
           : "Gagal mengunggah gambar.",
@@ -101,57 +121,89 @@ export function HeroSlidesEditor({
 
   const handleSave = async () => {
     setSaving(true);
-    setStatus("");
-    setStatusIsError(false);
-    const ok = await saveHeroSlidesData(
+    const ok = await saveHeroSlides(
       items.map((slide, index) => ({ ...slide, urutan: index + 1 })),
     );
     setSaving(false);
-    setStatusIsError(!ok);
-    if (ok) setDraft(null);
-    setStatus(ok ? "Foto cover tersimpan." : "Gagal menyimpan foto cover. Coba lagi.");
+    if (ok) {
+      setDraft(null);
+      setEditingIndex(null);
+      toast.success("Foto cover berhasil disimpan.");
+      return;
+    }
+    toast.error("Foto cover gagal disimpan. Periksa koneksi lalu coba lagi.");
   };
+
+  const activeCount = items.filter((slide) => slide.aktif).length;
 
   return (
     <div className={`story-slide-editor${embedded ? " is-embedded" : ""}`}>
-      <div className="story-slide-heading">
-        <div>
-          <h4>Foto cover cerita</h4>
-          <p>Foto latar yang tampil di halaman Cerita.</p>
-        </div>
-      </div>
-
-      <div className="story-slide-grid">
-        {items.slice(0, 4).map((slide, index) => (
+      {embedded ? (
+        <div className="story-slide-toolbar">
+          <span className="story-slide-footer-count">
+            {items.length} foto · {activeCount} aktif
+          </span>
           <button
             type="button"
-            className={`story-slide-thumb${selectedSlideIndex === index ? " is-selected" : ""}`}
-            key={slide.id}
-            aria-pressed={selectedSlideIndex === index}
-            aria-label={`Pilih foto cover ${index + 1}${slide.aktif ? ", aktif" : ", nonaktif"}`}
-            onClick={() => setSelectedIndex(index)}
+            className="btn o story-slide-add"
+            onClick={addSlide}
           >
-            <img src={slide.src} alt="" />
-            <span className="story-slide-thumb-index">{index + 1}</span>
-            {!slide.aktif ? (
-              <span className="story-slide-thumb-off">Nonaktif</span>
-            ) : null}
+            Tambah foto
           </button>
-        ))}
-      </div>
+        </div>
+      ) : (
+        <div className="story-slide-heading">
+          <div>
+            <h4>Foto cover cerita</h4>
+            <p>Foto latar yang tampil di halaman Cerita.</p>
+          </div>
+          <button
+            type="button"
+            className="btn o story-slide-add"
+            onClick={addSlide}
+          >
+            Tambah foto
+          </button>
+        </div>
+      )}
+
+      {items.length ? (
+        <div className="story-slide-grid">
+          {items.map((slide, index) => (
+            <div
+              className={`story-slide-thumb${slide.aktif ? "" : " is-off"}`}
+              key={slide.id}
+            >
+              <img src={slide.src} alt={slide.alt} />
+              <span className="story-slide-thumb-index">{index + 1}</span>
+              {!slide.aktif ? (
+                <span className="story-slide-thumb-off">Nonaktif</span>
+              ) : null}
+              <button
+                type="button"
+                className="story-slide-edit"
+                onClick={() => setEditingIndex(index)}
+                aria-label={`Atur foto ${index + 1}`}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20Z" />
+                </svg>
+              </button>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="story-slide-empty">
+          Belum ada foto cover. Klik “Tambah foto” untuk memulai.
+        </p>
+      )}
 
       <div className="story-slide-footer">
-        <div className="story-slide-footer-copy">
-          <AdminFilePicker
-            id="hero-slide-replace"
-            label="Ganti foto"
-            disabled={uploadingIndex !== null || items.length === 0}
-            onChange={(file) => void handleUpload(selectedSlideIndex, file)}
-          />
-          <small>
-            {items.filter((slide) => slide.aktif).length} foto digunakan
-          </small>
-        </div>
+        {embedded ? null : (
+          <span className="story-slide-footer-count">
+            {activeCount} foto aktif
+          </span>
+        )}
         <button
           type="button"
           className="btn d"
@@ -162,79 +214,117 @@ export function HeroSlidesEditor({
         </button>
       </div>
 
-      <details className="story-slide-advanced">
-        <summary>Detail foto</summary>
-        <button type="button" className="btn o" onClick={addSlide}>
-          Tambah foto
-        </button>
-        <div className="story-slide-advanced-list">
-          {items.map((slide, index) => (
-            <div className="story-slide-advanced-row" key={slide.id}>
-              <span>Foto {index + 1}</span>
+      {editingSlide && editingIndex !== null ? (
+        <div
+          className="story-slide-modal-backdrop"
+          onClick={() => setEditingIndex(null)}
+        >
+          <div
+            className="story-slide-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="story-slide-modal-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="story-slide-modal-head">
+              <div>
+                <h4 id="story-slide-modal-title">
+                  Atur foto {editingIndex + 1}
+                </h4>
+                <p>Ganti gambar, tulis deskripsi, atau atur urutan foto.</p>
+              </div>
               <button
                 type="button"
-                className="story-slide-select"
-                aria-pressed={selectedSlideIndex === index}
-                onClick={() => setSelectedIndex(index)}
+                className="story-icon-button"
+                onClick={() => setEditingIndex(null)}
+                aria-label="Tutup pengaturan foto"
               >
-                {selectedSlideIndex === index ? "Dipilih" : "Pilih"}
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m6 6 12 12M18 6 6 18" />
+                </svg>
               </button>
-              <label htmlFor={`slide-alt-${slide.id}`}>Teks Alt</label>
-              <input
-                id={`slide-alt-${slide.id}`}
-                value={slide.alt}
-                onChange={(event) =>
-                  patchSlide(index, { alt: event.target.value })
-                }
-              />
-              <label className="story-slide-active">
-                <input
-                  type="checkbox"
-                  checked={slide.aktif}
-                  onChange={(event) =>
-                    patchSlide(index, { aktif: event.target.checked })
+            </header>
+
+            <div className="story-slide-modal-main">
+              <div className="story-slide-modal-preview">
+                <img src={editingSlide.src} alt={editingSlide.alt} />
+              </div>
+
+              <div className="story-slide-modal-body">
+                <AdminFilePicker
+                  id={`slide-image-${editingSlide.id}`}
+                  label="Foto cover"
+                  buttonText="Ganti foto"
+                  disabled={uploadingIndex !== null}
+                  onChange={(file) =>
+                    void handleUpload(editingIndex, file)
                   }
                 />
-                Aktif
-              </label>
-              <div className="story-slide-controls">
-                <button
-                  type="button"
-                  className="story-icon-button"
-                  aria-label={`Pindahkan foto ${index + 1} ke atas`}
-                  onClick={() => moveSlide(index, -1)}
-                  disabled={index === 0}
+                <label
+                  className="story-slide-modal-field"
+                  htmlFor={`slide-alt-${editingSlide.id}`}
                 >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  className="story-icon-button"
-                  aria-label={`Pindahkan foto ${index + 1} ke bawah`}
-                  onClick={() => moveSlide(index, 1)}
-                  disabled={index === items.length - 1}
-                >
-                  ↓
-                </button>
-                <button
-                  type="button"
-                  className="story-icon-button is-danger"
-                  aria-label={`Hapus foto ${index + 1}`}
-                  onClick={() => removeSlide(index)}
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
-                  </svg>
-                </button>
+                  <span>Deskripsi foto</span>
+                  <input
+                    id={`slide-alt-${editingSlide.id}`}
+                    value={editingSlide.alt}
+                    placeholder="Contoh: Suasana bar kopi kayu bakar"
+                    onChange={(event) =>
+                      patchSlide(editingIndex, { alt: event.target.value })
+                    }
+                  />
+                  <small className="story-slide-modal-hint">
+                    Ditampilkan sebagai keterangan gambar di halaman cerita.
+                  </small>
+                </label>
+                <label className="story-slide-active">
+                  <input
+                    type="checkbox"
+                    checked={editingSlide.aktif}
+                    onChange={(event) =>
+                      patchSlide(editingIndex, { aktif: event.target.checked })
+                    }
+                  />
+                  Tampilkan foto ini
+                </label>
               </div>
             </div>
-          ))}
+
+            <div className="story-slide-modal-tools">
+              <label className="story-slide-order">
+                <span>Urutan</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={items.length}
+                  value={editingIndex + 1}
+                  onChange={(event) =>
+                    setSlidePosition(editingIndex, event.currentTarget.valueAsNumber)
+                  }
+                  aria-label="Nomor urut foto"
+                />
+                <span className="story-slide-order-total">dari {items.length}</span>
+              </label>
+              <button
+                type="button"
+                className="btn o story-slide-delete"
+                onClick={() => void removeSlide(editingIndex)}
+              >
+                Hapus foto
+              </button>
+            </div>
+
+            <footer className="story-slide-modal-foot">
+              <button
+                type="button"
+                className="btn d"
+                onClick={() => setEditingIndex(null)}
+              >
+                Selesai
+              </button>
+            </footer>
+          </div>
         </div>
-      </details>
-      {status ? (
-        <AdminNotice tone={statusIsError ? "error" : "success"}>
-          {status}
-        </AdminNotice>
       ) : null}
     </div>
   );

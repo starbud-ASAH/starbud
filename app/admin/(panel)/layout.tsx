@@ -4,7 +4,10 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/admin/AdminShell";
-import { useAdminSession } from "@/lib/storage";
+import { AdminConfirmProvider } from "@/components/admin/confirm";
+import { AdminToastProvider } from "@/components/admin/toast";
+import { apiMe } from "@/lib/api/client";
+import { setAdminSession } from "@/lib/storage";
 
 const ADMIN_PAGE_LABELS: Record<string, string> = {
   "/admin/dash": "Overview",
@@ -20,30 +23,91 @@ const ADMIN_PAGE_LABELS: Record<string, string> = {
 export default function AdminPanelLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const isLoggedIn = useAdminSession();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isMobile, setIsMobile] = useState(false);
+  const [checking, setChecking] = useState(true);
+  const [authed, setAuthed] = useState(false);
   const currentPage = pathname.startsWith("/admin/menu")
     ? "Kelola Menu"
     : ADMIN_PAGE_LABELS[pathname] || "Overview";
 
   useEffect(() => {
+    const query = window.matchMedia("(max-width: 1023px)");
+    const update = () => setIsMobile(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    let storedCollapsed = false;
     try {
-      if (!window.sessionStorage.getItem("adm")) {
-        router.replace("/admin");
-      }
+      storedCollapsed =
+        window.localStorage.getItem("adm_sb_collapsed") === "1";
     } catch {
-      router.replace("/admin");
+      /* penyimpanan tidak tersedia */
     }
-  }, [isLoggedIn, router]);
+    if (!storedCollapsed) return;
+    const frame = window.requestAnimationFrame(() => {
+      setSidebarCollapsed(true);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+
+  const persistCollapsed = (next: boolean) => {
+    setSidebarCollapsed(next);
+    try {
+      window.localStorage.setItem("adm_sb_collapsed", next ? "1" : "0");
+    } catch {
+      /* penyimpanan tidak tersedia */
+    }
+  };
+
+  const closeSidebar = () => {
+    if (isMobile) setSidebarOpen(false);
+    else persistCollapsed(true);
+  };
+
+  const navigateSidebar = () => {
+    if (isMobile) setSidebarOpen(false);
+  };
+
+  const toggleSidebar = () => {
+    if (isMobile) setSidebarOpen(true);
+    else persistCollapsed(!sidebarCollapsed);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        await apiMe();
+        if (!cancelled) {
+          setAdminSession(true);
+          setAuthed(true);
+        }
+      } catch {
+        if (!cancelled) {
+          setAdminSession(false);
+          setAuthed(false);
+          router.replace("/admin");
+        }
+      } finally {
+        if (!cancelled) setChecking(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   useEffect(() => {
     if (!sidebarOpen) return;
-
     const previousOverflow = document.body.style.overflow;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setSidebarOpen(false);
     };
-
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", handleKeyDown);
     return () => {
@@ -52,17 +116,31 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
     };
   }, [sidebarOpen]);
 
-  if (!isLoggedIn) {
+  if (checking) {
     return (
       <div className="lgn">
-        <div className="lgn-panel">Memeriksa sesi pengelola…</div>
+        <div className="lgn-panel" role="status" aria-live="polite">
+          Memeriksa sesi…
+        </div>
+      </div>
+    );
+  }
+
+  if (!authed) {
+    return (
+      <div className="lgn">
+        <div className="lgn-panel" role="status" aria-live="polite">
+          Mengalihkan…
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="ad">
-      {sidebarOpen ? (
+    <div className={`ad${sidebarCollapsed ? " is-collapsed" : ""}`}>
+      <AdminConfirmProvider>
+        <AdminToastProvider>
+          {sidebarOpen ? (
         <button
           type="button"
           className="sb-backdrop"
@@ -72,17 +150,26 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
       ) : null}
       <AdminSidebar
         isOpen={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
+        collapsed={sidebarCollapsed}
+        onClose={closeSidebar}
+        onNavigate={navigateSidebar}
+        onToggleCollapse={() => persistCollapsed(!sidebarCollapsed)}
       />
       <div>
         <div className="tb">
           <button
             type="button"
             className="tb-menu-toggle"
-            aria-label="Buka menu navigasi"
+            aria-label={
+              isMobile
+                ? "Buka menu navigasi"
+                : sidebarCollapsed
+                  ? "Buka menu navigasi"
+                  : "Tutup menu navigasi"
+            }
             aria-controls="admin-sidebar"
-            aria-expanded={sidebarOpen}
-            onClick={() => setSidebarOpen(true)}
+            aria-expanded={isMobile ? sidebarOpen : !sidebarCollapsed}
+            onClick={toggleSidebar}
           >
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M4 6h16M4 12h16M4 18h16" />
@@ -94,11 +181,7 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
             <b>{currentPage}</b>
           </div>
           <div className="tb-account">
-            <span className="tb-online">
-              <i className="dot" aria-hidden="true" /> Aktif (Online)
-            </span>
-            <span className="tb-divider" aria-hidden="true" />
-            <b>Pak Budi</b>
+            <b>Admin</b>
             <span className="tb-avatar" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none">
                 <circle cx="12" cy="8" r="3.2" />
@@ -107,8 +190,10 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
             </span>
           </div>
         </div>
-        {children}
-      </div>
+          {children}
+        </div>
+        </AdminToastProvider>
+      </AdminConfirmProvider>
     </div>
   );
 }
