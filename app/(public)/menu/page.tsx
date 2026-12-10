@@ -56,7 +56,15 @@ function formatMenuMeta(tagString: string): string {
         .replace(/\//g, " / ")
         .toUpperCase(),
     )
-    .join(" · ");
+    .join(" / ");
+}
+
+function formatCategoryName(name: string): string {
+  return name.startsWith("Jeruk") ? "Jeruk Segar" : name;
+}
+
+function padNumber(value: number): string {
+  return String(value).padStart(2, "0");
 }
 
 export default function MenuPage() {
@@ -125,6 +133,7 @@ export default function MenuPage() {
   const selectedMenuVariants = selectedMenuItem
     ? getMenuVariants(selectedMenuItem)
     : null;
+  const totalActiveMenu = menu.filter((item) => item.on).length;
 
   const moveFeatured = (direction: -1 | 1) => {
     if (topFavorites.length < 2) return;
@@ -135,118 +144,169 @@ export default function MenuPage() {
 
   return (
     <>
-      <section className="menu-favorites-section">
+      <section className="menu-featured">
         <div className="w">
-          <div className="menu-page-featured" id="menu-andalan">
-            <div className="menu-feature-heading">
-              <h2 className="home-menu-title">MENU ANDALAN</h2>
-              <Link className="home-menu-all" href="#menu-lengkap">
-                BUKA SELURUH MENU ({menu.filter((item) => item.on).length} VARIAN)
-                {" →"}
-              </Link>
-            </div>
-
-            {featuredItem ? (
-              <div className="menu-feature-showcase">
-                <article className="menu-feature-main">
-                  <div className="menu-feature-image" key={featuredItem.id}>
-                    <img
-                      src={getMenuImageSrc(featuredItem)}
-                      alt={featuredItem.n}
-                    />
-                  </div>
-                  <div className="menu-feature-content">
-                    <div className="menu-feature-copy">
-                      <h3>{featuredItem.n}</h3>
-                      <p>{featuredItem.d}</p>
-                      <strong>
-                        Rp{featuredItem.p.toLocaleString("id-ID")}
-                      </strong>
-                    </div>
-                    <div className="menu-feature-controls">
-                      <span>
-                        {String(featuredIndex + 1).padStart(2, "0")} /{" "}
-                        {String(topFavorites.length).padStart(2, "0")}
-                      </span>
-                      <div>
-                        <button
-                          type="button"
-                          aria-label="Menu andalan sebelumnya"
-                          onClick={() => moveFeatured(-1)}
-                          disabled={topFavorites.length < 2}
-                        >
-                          ←
-                        </button>
-                        <button
-                          type="button"
-                          aria-label="Menu andalan berikutnya"
-                          onClick={() => moveFeatured(1)}
-                          disabled={topFavorites.length < 2}
-                        >
-                          →
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-                <div
-                  className="menu-feature-thumbnails"
-                  role="group"
-                  aria-label="Pilih menu andalan"
-                >
-                  {topFavorites
-                    .filter((item) => item.id !== featuredItem.id)
-                    .map((item) => (
-                      <button
-                        className="menu-feature-thumbnail"
-                        type="button"
-                        key={item.id}
-                        onClick={() => setSelectedFeaturedId(item.id)}
-                        aria-label={`Tampilkan ${item.n}`}
-                      >
-                        <img src={getMenuImageSrc(item)} alt="" />
-                        <span>{item.n}</span>
-                      </button>
-                    ))}
-                </div>
-              </div>
-            ) : null}
+          <div className="menu-section-head">
+            <h2>Menu andalan</h2>
+            <Link className="menu-inline-link" href="#menu-lengkap">
+              Lihat semua {totalActiveMenu} menu
+            </Link>
           </div>
+
+          {featuredItem ? (
+            <div className="menu-featured-grid">
+              <figure className="menu-featured-photo" key={featuredItem.id}>
+                <img
+                  src={getMenuImageSrc(featuredItem)}
+                  alt={featuredItem.n}
+                />
+              </figure>
+
+              <div className="menu-featured-panel">
+                <div className="menu-featured-copy">
+                  <p className="menu-meta">
+                    {formatCategoryName(
+                      categories[featuredItem.c] ?? "Menu andalan",
+                    )}
+                  </p>
+                  <h3>{featuredItem.n}</h3>
+                  <p className="menu-featured-desc">{featuredItem.d}</p>
+                  <p className="menu-featured-price">
+                    {rp(featuredItem.p)}
+                  </p>
+                </div>
+
+                <div className="menu-featured-controls">
+                  <span className="menu-featured-count">
+                    <b>{padNumber(featuredIndex + 1)}</b> /{" "}
+                    {padNumber(topFavorites.length)}
+                  </span>
+                  <div className="menu-pager">
+                    <button
+                      className="menu-icon-btn"
+                      type="button"
+                      aria-label="Menu andalan sebelumnya"
+                      onClick={() => moveFeatured(-1)}
+                      disabled={topFavorites.length < 2}
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M15 5l-7 7 7 7" />
+                      </svg>
+                    </button>
+                    <button
+                      className="menu-icon-btn"
+                      type="button"
+                      aria-label="Menu andalan berikutnya"
+                      onClick={() => moveFeatured(1)}
+                      disabled={topFavorites.length < 2}
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                {topFavorites.length > 1 ? (
+                  <ul className="menu-featured-list">
+                    {topFavorites.map((item, index) =>
+                      item.id === featuredItem.id ? null : (
+                        <li key={item.id}>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedFeaturedId(item.id)}
+                            aria-label={`Tampilkan ${item.n}`}
+                          >
+                            <span className="menu-featured-list-index">
+                              {padNumber(index + 1)}
+                            </span>
+                            <img src={getMenuImageSrc(item)} alt="" />
+                            <span className="menu-featured-list-name">
+                              {item.n}
+                            </span>
+                            <span className="menu-featured-list-price">
+                              {rp(item.p)}
+                            </span>
+                          </button>
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </div>
       </section>
 
       <section className="menu-catalog" id="menu-lengkap">
         <div className="w">
-          <div className="menu-catalog-heading">
+          <div className="menu-section-head menu-catalog-head">
             <h2>Menu lengkap</h2>
             <p className="menu-catalog-description">
-              Sajian otentik seduhan arang kayu membara, teh wangi kopitiam, serta
-              <br />
-              camilan lezat pelepas penat.
+              Seduhan arang kayu, teh wangi kopitiam, dan camilan untuk
+              menemani waktu luang.
             </p>
           </div>
 
-          <div className="tabs menu-category-tabs" aria-label="Filter kategori menu">
+          <div
+            className="menu-filter"
+            role="group"
+            aria-label="Filter kategori menu"
+          >
             <button
               type="button"
-              className={`tab ${selectedCategory < 0 ? "on" : ""}`}
+              className={`menu-filter-btn${selectedCategory < 0 ? " is-active" : ""}`}
               onClick={() => handleCategoryChange(-1)}
               aria-pressed={selectedCategory < 0}
             >
-              Semua Menu
+              Semua menu
             </button>
             {categories.map((category, index) => (
               <button
                 key={`${category}-${index}`}
                 type="button"
-                className={`tab ${selectedCategory === index ? "on" : ""}`}
+                className={`menu-filter-btn${selectedCategory === index ? " is-active" : ""}`}
                 onClick={() => handleCategoryChange(index)}
                 aria-pressed={selectedCategory === index}
               >
-                {category.startsWith("Jeruk") ? "Jeruk Segar" : category}
+                {formatCategoryName(category)}
               </button>
             ))}
           </div>
+
+          {activeItems.length === 0 ? (
+            <div className="menu-empty">
+              <p>Belum ada menu di kategori ini.</p>
+              <button
+                className="menu-btn menu-btn-primary"
+                type="button"
+                onClick={() => handleCategoryChange(-1)}
+              >
+                Tampilkan semua menu
+              </button>
+            </div>
+          ) : null}
 
           {categories.map((categoryName, index) => {
             const items = activeItems.filter((item) => item.c === index);
@@ -254,28 +314,33 @@ export default function MenuPage() {
 
             return (
               <section className="menu-category" key={categoryName}>
-                <div className="menu-category-heading">
-                  <h3>{categoryName}</h3>
-                  <span>{items.length} menu</span>
+                <div className="menu-category-head">
+                  <h3>{formatCategoryName(categoryName)}</h3>
+                  <span>{items.length} sajian</span>
                 </div>
-                <div className="menu-grid">
+                <div className="menu-list">
                   {items.map((item) => {
                     const metaLabel = formatMenuMeta(item.t);
                     const variants = getMenuVariants(item);
                     return (
                       <article
-                        className={`menu-item-card${variants ? " is-selectable" : ""}`}
+                        className={`menu-card${variants ? " is-selectable" : ""}`}
                         key={item.id}
                         role={variants ? "button" : undefined}
                         tabIndex={variants ? 0 : undefined}
-                        aria-label={variants ? `Pilih varian ${item.n}` : undefined}
+                        aria-label={
+                          variants ? `Pilih varian ${item.n}` : undefined
+                        }
                         onClick={
                           variants ? () => openMenuVariants(item) : undefined
                         }
                         onKeyDown={
                           variants
                             ? (event) => {
-                                if (event.key === "Enter" || event.key === " ") {
+                                if (
+                                  event.key === "Enter" ||
+                                  event.key === " "
+                                ) {
                                   event.preventDefault();
                                   openMenuVariants(item);
                                 }
@@ -284,21 +349,27 @@ export default function MenuPage() {
                         }
                       >
                         <img
-                          className="menu-catalog-image"
+                          className="menu-card-photo"
                           src={getMenuImageSrc(item)}
                           alt={item.n}
                         />
-                        <div className="menu-item-content">
-                          <h4>{item.n}</h4>
-                          <p>{item.d}</p>
-                          {metaLabel ? (
-                            <div className="menu-item-meta">{metaLabel}</div>
-                          ) : null}
-                          <div className="menu-item-footer">
+                        <div className="menu-card-body">
+                          <div className="menu-card-title">
+                            <h4>{item.n}</h4>
                             <strong>{rp(item.p)}</strong>
+                          </div>
+                          <p className="menu-card-desc">{item.d}</p>
+                          <div className="menu-card-foot">
+                            {metaLabel ? (
+                              <span className="menu-card-meta">
+                                {metaLabel}
+                              </span>
+                            ) : (
+                              <span />
+                            )}
                             {variants ? (
-                              <span className="menu-item-choose">
-                                Pilih varian <span aria-hidden="true">→</span>
+                              <span className="menu-card-action">
+                                Pilih varian
                               </span>
                             ) : null}
                           </div>
@@ -313,46 +384,29 @@ export default function MenuPage() {
         </div>
       </section>
 
-      <section className="menu-help-section">
+      <section className="menu-help">
         <div className="w">
           <div className="menu-help-inner">
             <div className="menu-help-copy">
-              <p className="menu-eyebrow">Rekomendasi cerdas kami</p>
               <h2>Bingung pilih menu?</h2>
               <p>
-                Ceritakan suasana hati atau pilihan seleramu, kami bantu
-                menemukan racikan yang pas.
+                Ceritakan suasana hati atau selera yang kamu mau, lalu kami
+                bantu pilihkan racikan yang paling pas.
               </p>
             </div>
             <button
               type="button"
-              className="menu-help-link"
+              className="menu-btn menu-btn-primary"
               onClick={() => openBot(true)}
             >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 5V3" />
-                <circle cx="12" cy="2.5" r="1" />
-                <rect x="4" y="7" width="16" height="13" rx="4" />
-                <path d="M2 12h2m16 0h2M9 12h.01M15 12h.01M9 16h6" />
-              </svg>
-              Tanya Asisten Kopi AI
+              Tanya asisten menu
             </button>
           </div>
         </div>
       </section>
 
       <dialog
-        className="menu-variant-dialog"
+        className="menu-dialog"
         ref={variantDialogRef}
         aria-labelledby="menu-variant-title"
         onClose={() => setSelectedMenuItem(null)}
@@ -369,42 +423,56 @@ export default function MenuPage() {
         }}
       >
         {selectedMenuItem && selectedMenuVariants ? (
-          <div className="menu-variant-content">
-            <header className="menu-variant-header">
+          <div className="menu-dialog-inner">
+            <header className="menu-dialog-head">
               <div>
-                <p className="menu-variant-eyebrow">PILIHAN SAJIAN</p>
+                <p className="menu-meta">Pilih sajian</p>
                 <h2 id="menu-variant-title">{selectedMenuItem.n}</h2>
               </div>
               <button
-                className="menu-variant-close"
+                className="menu-icon-btn menu-dialog-close"
                 type="button"
                 aria-label="Tutup pilihan menu"
                 onClick={() => setSelectedMenuItem(null)}
               >
-                ×
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
               </button>
             </header>
 
-            <div className="menu-variant-item">
+            <div className="menu-dialog-media">
               <Image
                 src={getMenuImageSrc(selectedMenuItem)}
                 alt=""
-                width={76}
-                height={76}
+                width={104}
+                height={104}
                 unoptimized
               />
-              <p>{selectedMenuItem.d}</p>
+              <div className="menu-dialog-desc">
+                <p className="menu-meta">Deskripsi</p>
+                <p>{selectedMenuItem.d}</p>
+              </div>
             </div>
 
             {selectedMenuVariants.sizes.length ? (
-              <fieldset className="menu-variant-group">
+              <fieldset className="menu-choice-group">
                 <legend>Ukuran</legend>
-                <div className="menu-variant-options">
+                <div className="menu-choice-row">
                   {selectedMenuVariants.sizes.map((size) => (
                     <button
                       key={size}
                       type="button"
-                      className={`menu-variant-option${selectedSize === size ? " is-selected" : ""}`}
+                      className={`menu-choice${selectedSize === size ? " is-selected" : ""}`}
                       aria-pressed={selectedSize === size}
                       onClick={() => setSelectedSize(size)}
                     >
@@ -416,14 +484,14 @@ export default function MenuPage() {
             ) : null}
 
             {selectedMenuVariants.temperatures.length ? (
-              <fieldset className="menu-variant-group">
+              <fieldset className="menu-choice-group">
                 <legend>Penyajian</legend>
-                <div className="menu-variant-options">
+                <div className="menu-choice-row">
                   {selectedMenuVariants.temperatures.map((temperature) => (
                     <button
                       key={temperature}
                       type="button"
-                      className={`menu-variant-option${selectedTemperature === temperature ? " is-selected" : ""}`}
+                      className={`menu-choice${selectedTemperature === temperature ? " is-selected" : ""}`}
                       aria-pressed={selectedTemperature === temperature}
                       onClick={() => setSelectedTemperature(temperature)}
                     >
@@ -434,17 +502,17 @@ export default function MenuPage() {
               </fieldset>
             ) : null}
 
-            <div className="menu-variant-price">
-              <span>
-                {[selectedSize, selectedTemperature]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-              <strong>{rp(selectedMenuItem.p)}</strong>
+            <div className="menu-dialog-summary">
+              <div>
+                <span>
+                  {[selectedSize, selectedTemperature]
+                    .filter(Boolean)
+                    .join(" / ") || "Harga"}
+                </span>
+                <strong>{rp(selectedMenuItem.p)}</strong>
+              </div>
+              <p>Harga tetap sama untuk setiap pilihan.</p>
             </div>
-            <p className="menu-variant-note">
-              Harga mengikuti harga menu yang tertera untuk semua pilihan.
-            </p>
           </div>
         ) : null}
       </dialog>

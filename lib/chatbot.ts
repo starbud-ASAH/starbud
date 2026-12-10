@@ -46,6 +46,29 @@ export function getChatbotReply(query: string, menu: MenuItem[]): string {
     return "Harga mulai Rp 4.000 sampai sekitar Rp 12.000 untuk sebagian besar menu, tanpa pajak tersembunyi.";
   }
 
+  if (/^(halo|hai|hi|hello|pagi|siang|sore|malam)\b/.test(q)) {
+    return "Halo! Selamat datang di Kedai Kopi Starbud Samarinda. Mau tanya menu, harga, lokasi, jam buka, atau fasilitas?";
+  }
+
+  if (/menu|kopi|teh|makanan|minum|varian|rekomen/.test(q)) {
+    const sample = menu
+      .filter((m) => m.on)
+      .slice(0, 4)
+      .map((m) => `${m.n} (${rp(m.p)})`)
+      .join(", ");
+    return sample
+      ? `Beberapa menu andalan kami: ${sample}. Cek halaman Menu untuk daftar lengkapnya.`
+      : "Kami menyediakan beragam kopi kayu bakar, minuman non-kopi, dan camilan. Cek halaman Menu untuk daftar lengkapnya.";
+  }
+
+  if (/promo|diskon|potongan/.test(q)) {
+    return "Info promo aktif bisa dilihat langsung di banner Beranda atau tanyakan ke kasir saat memesan.";
+  }
+
+  if (/qris|bayar|pembayaran|cash|tunai|pesan|order/.test(q)) {
+    return "Pembayaran di Starbud mendukung tunai dan QRIS di kasir kedai.";
+  }
+
   if (/wifi|colok|parkir|musholla|toilet|\bwc\b/.test(q)) {
     return "Ada WiFi 150 Mbps, colokan tiap sudut, parkir motor 40+, dan toilet.";
   }

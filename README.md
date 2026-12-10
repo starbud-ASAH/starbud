@@ -1,51 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Starbud
 
-## Getting Started
+Website Warkop Starbud (Next.js App Router) dengan API internal memakai Route
+Handlers Next.js. Tidak ada lagi server Express terpisah.
 
-First, run the development server:
+## Menjalankan
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Untuk menjalankan web + layanan chatbot FastAPI:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm run dev:all
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Perintah lain:
 
-## Learn More
+```bash
+npm run build        # build produksi
+npm run start        # jalankan hasil build
+npm run lint         # ESLint
+npm run typecheck    # cek TypeScript
+npm run db:seed      # seed data Supabase
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Struktur backend
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `app/api/**/route.ts` — endpoint HTTP (publik, admin, auth, dashboard ticket).
+- `lib/server/**` — logika server-only: env, Supabase admin, auth, validasi,
+  rate limit, chatbot, media.
+- `lib/repositories/**` — akses data Supabase yang dipakai route handlers.
+- `lib/api/client.ts` — client API same-origin yang dipakai komponen web.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-# starbud
+Autentikasi admin memakai Supabase Auth; sesi disimpan pada cookie httpOnly
+`starbud_admin`. Endpoint admin berada di `/api/admin/*` dan wajib login.
 
 ## Migrasi Supabase berita
 
 Tabel berita ditambahkan oleh `supabase/migrations/20261210000000_create_berita_table.sql`.
-Untuk proyek yang sudah ditautkan ke Supabase CLI, terapkan migrasi dari root proyek:
+Terapkan migrasi dari root proyek:
 
 ```bash
 npx supabase db push
 ```
 
-Jika migrasi diterapkan lewat Supabase Dashboard, jalankan isi file migrasi tersebut
-di SQL Editor setelah migrasi CMS sebelumnya. Pengunjung hanya dapat membaca berita
-berstatus `published`; perubahan data admin tetap melewati API terautentikasi yang
-sudah digunakan dashboard Starbud.
+Jika memakai Supabase Dashboard, jalankan isi file migrasi tersebut di SQL Editor
+setelah migrasi CMS sebelumnya. Pengunjung hanya dapat membaca berita berstatus
+`published`.

@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { ScrollSmoother } from "gsap/ScrollSmoother";
+import { scrollSmoothTo } from "@/components/public/PublicSmoothScroll";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { GALLERY_ITEMS, IMAGES } from "@/lib/data";
 import { useGalleryItems, type GalleryRecord } from "@/lib/storage";
@@ -84,18 +87,28 @@ export default function GaleriPage() {
     return () => observer.disconnect();
   }, [pageItems]);
 
-  useEffect(() => {
-    if (selectedIndex !== null && !visibleItems[selectedIndex]) {
-      setSelectedIndex(null);
-    }
-  }, [selectedIndex, visibleItems]);
+  const effectiveSelectedIndex =
+    selectedIndex !== null && visibleItems[selectedIndex] ? selectedIndex : null;
+  const selectedItem =
+    effectiveSelectedIndex === null
+      ? null
+      : visibleItems[effectiveSelectedIndex] ?? null;
+
+  const goToPage = (nextPage: number) => {
+    const clamped = Math.max(0, Math.min(nextPage, pageCount - 1));
+    if (clamped === pageIndex) return;
+    setCurrentPage(clamped);
+    scrollSmoothTo(".gallery-content", 72);
+  };
 
   useEffect(() => {
-    if (selectedIndex === null) {
+    if (effectiveSelectedIndex === null) {
       triggerButtonRef.current?.focus();
       return;
     }
 
+    const smoother = ScrollSmoother.get();
+    smoother?.paused(true);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeButtonRef.current?.focus();
@@ -122,13 +135,11 @@ export default function GaleriPage() {
 
     document.addEventListener("keydown", handleKeyDown);
     return () => {
+      smoother?.paused(false);
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [selectedIndex, visibleItems.length]);
-
-  const selectedItem =
-    selectedIndex === null ? null : visibleItems[selectedIndex] ?? null;
+  }, [effectiveSelectedIndex, visibleItems.length]);
 
   return (
     <div className="gallery-page">
@@ -197,9 +208,10 @@ export default function GaleriPage() {
             <div className="gallery-pagination-controls">
               <button
                 type="button"
+                className="gallery-page-nav"
                 aria-label="Halaman sebelumnya"
                 disabled={pageIndex === 0}
-                onClick={() => setCurrentPage(pageIndex - 1)}
+                onClick={() => goToPage(pageIndex - 1)}
               >
                 <svg
                   width="16"
@@ -215,14 +227,31 @@ export default function GaleriPage() {
                   <path d="m15 18-6-6 6-6" />
                 </svg>
               </button>
-              <span>
-                Halaman {pageIndex + 1} dari {pageCount}
-              </span>
+
+              <div className="gallery-page-numbers" role="group" aria-label="Pilih halaman">
+                {Array.from({ length: pageCount }, (_, idx) => {
+                  const isCurrent = idx === pageIndex;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      className={`gallery-page-num${isCurrent ? " is-active" : ""}`}
+                      aria-label={`Halaman ${idx + 1}`}
+                      aria-current={isCurrent ? "page" : undefined}
+                      onClick={() => goToPage(idx)}
+                    >
+                      {idx + 1}
+                    </button>
+                  );
+                })}
+              </div>
+
               <button
                 type="button"
+                className="gallery-page-nav"
                 aria-label="Halaman berikutnya"
                 disabled={pageIndex >= pageCount - 1}
-                onClick={() => setCurrentPage(pageIndex + 1)}
+                onClick={() => goToPage(pageIndex + 1)}
               >
                 <svg
                   width="16"
@@ -243,78 +272,83 @@ export default function GaleriPage() {
         ) : null}
       </section>
 
-      <div
-        className={`gallery-lightbox${selectedItem ? " is-open" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Pratinjau foto galeri"
-        aria-hidden={!selectedItem}
-        onClick={() => setSelectedIndex(null)}
-      >
-        <div
-          className="gallery-lightbox-panel"
-          onClick={(event) => event.stopPropagation()}
-        >
-          <button
-            ref={closeButtonRef}
-            className="gallery-lightbox-close"
-            type="button"
-            aria-label="Tutup pratinjau"
-            onClick={() => setSelectedIndex(null)}
-          >
-            <span aria-hidden="true">×</span>
-          </button>
-          {visibleItems.length > 1 ? (
-            <>
-              <button
-                className="gallery-lightbox-nav is-previous"
-                type="button"
-                aria-label="Lihat foto sebelumnya"
-                onClick={() =>
-                  setSelectedIndex((current) =>
-                    current === null
-                      ? current
-                      : (current - 1 + visibleItems.length) %
-                        visibleItems.length,
-                  )
-                }
+      {typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className={`gallery-lightbox${selectedItem ? " is-open" : ""}`}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Pratinjau foto galeri"
+              aria-hidden={!selectedItem}
+              onClick={() => setSelectedIndex(null)}
+            >
+              <div
+                className="gallery-lightbox-panel"
+                onClick={(event) => event.stopPropagation()}
               >
-                <span aria-hidden="true">‹</span>
-              </button>
-              <button
-                className="gallery-lightbox-nav is-next"
-                type="button"
-                aria-label="Lihat foto berikutnya"
-                onClick={() =>
-                  setSelectedIndex((current) =>
-                    current === null
-                      ? current
-                      : (current + 1) % visibleItems.length,
-                  )
-                }
-              >
-                <span aria-hidden="true">›</span>
-              </button>
-            </>
-          ) : null}
-          {selectedItem ? (
-            <>
-              <img
-                className="gallery-lightbox-image"
-                src={selectedItem.src}
-                alt={selectedItem.title || "Dokumentasi Starbud"}
-              />
-              <div className="gallery-lightbox-caption">
-                <span>{selectedItem.title || "Dokumentasi Starbud"}</span>
-                <span>
-                  {selectedIndex !== null ? selectedIndex + 1 : 0} /{" "}
-                  {visibleItems.length}
-                </span>
+                <button
+                  ref={closeButtonRef}
+                  className="gallery-lightbox-close"
+                  type="button"
+                  aria-label="Tutup pratinjau"
+                  onClick={() => setSelectedIndex(null)}
+                >
+                  <span aria-hidden="true">×</span>
+                </button>
+                {visibleItems.length > 1 ? (
+                  <>
+                    <button
+                      className="gallery-lightbox-nav is-previous"
+                      type="button"
+                      aria-label="Lihat foto sebelumnya"
+                      onClick={() =>
+                        setSelectedIndex((current) =>
+                          current === null
+                            ? current
+                            : (current - 1 + visibleItems.length) %
+                              visibleItems.length,
+                        )
+                      }
+                    >
+                      <span aria-hidden="true">‹</span>
+                    </button>
+                    <button
+                      className="gallery-lightbox-nav is-next"
+                      type="button"
+                      aria-label="Lihat foto berikutnya"
+                      onClick={() =>
+                        setSelectedIndex((current) =>
+                          current === null
+                            ? current
+                            : (current + 1) % visibleItems.length,
+                        )
+                      }
+                    >
+                      <span aria-hidden="true">›</span>
+                    </button>
+                  </>
+                ) : null}
+                {selectedItem ? (
+                  <>
+                    <img
+                      className="gallery-lightbox-image"
+                      src={selectedItem.src}
+                      alt={selectedItem.title || "Dokumentasi Starbud"}
+                    />
+                    <div className="gallery-lightbox-caption">
+                      <span>{selectedItem.title || "Dokumentasi Starbud"}</span>
+                      <span>
+                        {effectiveSelectedIndex !== null ? effectiveSelectedIndex + 1 : 0} /{" "}
+                        {visibleItems.length}
+                      </span>
+                    </div>
+                  </>
+                ) : null}
               </div>
-            </>
-          ) : null}
-        </div>
-      </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

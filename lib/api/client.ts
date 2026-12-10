@@ -1,30 +1,7 @@
 import type { NewsArticle, NewsInput } from "@/lib/repositories/news";
-export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/$/, "");
-const AUTH_TOKEN_KEY = "adm_token";
-
-export function getAuthToken(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    return window.sessionStorage.getItem(AUTH_TOKEN_KEY);
-  } catch {
-    return null;
-  }
-}
-
-export function setAuthToken(token: string | null) {
-  if (typeof window === "undefined") return;
-  try {
-    if (!token) {
-      window.sessionStorage.removeItem(AUTH_TOKEN_KEY);
-      return;
-    }
-    window.sessionStorage.setItem(AUTH_TOKEN_KEY, token);
-  } catch {}
-}
 
 function apiUrl(path: string): string {
-  if (/^https?:\/\//i.test(path)) return path;
-  return `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
+  return path;
 }
 
 async function parseJson(response: Response) {
@@ -44,7 +21,6 @@ export class ApiRequestError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = getAuthToken();
   let response: Response;
   try {
     response = await fetch(apiUrl(path), {
@@ -52,12 +28,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       credentials: "include",
       headers: {
         ...(init.body instanceof FormData ? {} : { "content-type": "application/json" }),
-        ...(token ? { authorization: `Bearer ${token}` } : {}),
         ...(init.headers ?? {}),
       },
     });
   } catch {
-    throw new ApiRequestError(0, "NETWORK_ERROR", `Tidak bisa terhubung ke server API (${API_BASE_URL}). Pastikan server backend berjalan.`);
+    throw new ApiRequestError(0, "NETWORK_ERROR", "Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.");
   }
   if (!response.ok) {
     const data = await parseJson(response);
@@ -77,11 +52,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export async function apiLogin(email: string, password: string) {
-  const data = await request<{ admin: { sub: string; email: string; role: "admin" }; token: string }>("/api/auth/login", {
+  const data = await request<{ admin: { sub: string; email: string; role: "admin" } }>("/api/auth/login", {
     method: "POST",
     body: JSON.stringify({ email, password }),
   });
-  setAuthToken(data.token);
   return data;
 }
 
@@ -90,7 +64,7 @@ export async function apiMe() {
 }
 
 export async function apiLogout() {
-  try { await request<void>("/api/auth/logout", { method: "POST" }); } finally { setAuthToken(null); }
+  await request<void>("/api/auth/logout", { method: "POST" });
 }
 
 export async function fetchBootstrap(visitorId?: string) { return request<Record<string, unknown>>(`/api/public/bootstrap${visitorId ? `?visitorId=${encodeURIComponent(visitorId)}` : ""}`); }

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { ScrollSmoother } from "gsap/ScrollSmoother";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { NewsCard } from "@/components/public/NewsCard";
 import { usePublishedNews } from "@/components/public/usePublishedNews";
@@ -66,21 +68,27 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!promoOpen) return;
+    const smoother = ScrollSmoother.get();
+    smoother?.paused(true);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setPromoOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      smoother?.paused(false);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [promoOpen]);
 
-  const h1 = settings.h1 ?? DEFAULT_SITE_SETTINGS.h1;
-  const h2 = settings.h2 ?? DEFAULT_SITE_SETTINGS.h2;
-  const h3 = settings.h3 ?? DEFAULT_SITE_SETTINGS.h3;
-  const h4 = settings.h4 ?? DEFAULT_SITE_SETTINGS.h4;
-  const h5 = settings.h5 ?? DEFAULT_SITE_SETTINGS.h5;
-  const h6 = settings.h6 ?? DEFAULT_SITE_SETTINGS.h6;
-  const h7 = settings.h7 ?? DEFAULT_SITE_SETTINGS.h7;
-  const h8 = settings.h8 ?? DEFAULT_SITE_SETTINGS.h8;
+  const noEmDash = (value: string) => value.replace(/\s*—\s*/g, " - ");
+  const h1 = noEmDash(settings.h1 ?? DEFAULT_SITE_SETTINGS.h1);
+  const h2 = noEmDash(settings.h2 ?? DEFAULT_SITE_SETTINGS.h2);
+  const h3 = noEmDash(settings.h3 ?? DEFAULT_SITE_SETTINGS.h3);
+  const h4 = noEmDash(settings.h4 ?? DEFAULT_SITE_SETTINGS.h4);
+  const h5 = noEmDash(settings.h5 ?? DEFAULT_SITE_SETTINGS.h5);
+  const h6 = noEmDash(settings.h6 ?? DEFAULT_SITE_SETTINGS.h6);
+  const h7 = noEmDash(settings.h7 ?? DEFAULT_SITE_SETTINGS.h7);
+  const h8 = noEmDash(settings.h8 ?? DEFAULT_SITE_SETTINGS.h8);
   const h9 =
     settings.h9 && settings.h9 !== "/images/hero-bg.jpg"
       ? settings.h9
@@ -108,6 +116,8 @@ export default function HomePage() {
   const galTop = pickGallery(6, 1);
   const galBottom = pickGallery(9, 2);
 
+  const visibleNews = newsItems.slice(0, 4);
+
   return (
     <>
       {/* ─── 1. HERO SECTION ─── */}
@@ -115,41 +125,9 @@ export default function HomePage() {
         <div className="w home-hero-inner">
           <h1 className="home-hero-title">{h1}</h1>
 
-          <div
-            style={{
-              position: "relative",
-              zIndex: 2,
-              maxWidth: 620,
-              margin: "12px auto 0",
-              textAlign: "center",
-            }}
-          >
-            {h2 ? (
-              <p
-                className="home-hero-lead"
-                style={{
-                  margin: 0,
-                  fontSize: 15,
-                  fontWeight: 600,
-                  lineHeight: 1.5,
-                  whiteSpace: "pre-line",
-                }}
-              >
-                {h2}
-              </p>
-            ) : null}
-            {h3 ? (
-              <p
-                className="home-hero-description"
-                style={{
-                  margin: "8px 0 0",
-                  fontSize: 11.5,
-                  lineHeight: 1.7,
-                }}
-              >
-                {h3}
-              </p>
-            ) : null}
+          <div className="home-hero-copy">
+            {h2 ? <p className="home-hero-lead">{h2}</p> : null}
+            {h3 ? <p className="home-hero-description">{h3}</p> : null}
           </div>
 
           <div className="home-hero-media">
@@ -194,19 +172,16 @@ export default function HomePage() {
                 alt="Proses sangrai kopi di wajan kayu bakar Starbud"
                 className="home-story-img"
               />
-              <div className="home-story-cap">
-                Proses sangrai kopi di wajan kayu bakar Starbud
-              </div>
             </div>
           </div>
 
           {/* ─── 3. MENU ANDALAN ─── */}
           <div className="home-menu-sec">
             <div className="home-menu-head">
-              <div className="home-menu-kicker">PILIHAN UTAMA PELANGGAN</div>
-              <h2 className="home-menu-title">MENU ANDALAN</h2>
+              <div className="home-menu-kicker">Pilihan Utama Pelanggan</div>
+              <h2 className="home-menu-title">Menu Andalan</h2>
               <Link className="home-menu-all" href="/menu">
-                BUKA SELURUH MENU ({activeItems.length} VARIAN) →
+                Buka seluruh menu ({activeItems.length} varian) →
               </Link>
             </div>
 
@@ -281,9 +256,9 @@ export default function HomePage() {
               <p className="news-state-message" role="status">
                 Memuat berita…
               </p>
-            ) : newsItems.length ? (
-              <div className="home-news-grid">
-                {newsItems.slice(0, 4).map((article) => (
+            ) : visibleNews.length ? (
+              <div className="home-news-grid" data-count={visibleNews.length}>
+                {visibleNews.map((article) => (
                   <NewsCard key={article.id} article={article} />
                 ))}
               </div>
@@ -298,7 +273,7 @@ export default function HomePage() {
           <div className="home-gallery-sec">
             <div className="home-gallery-head">
               <div className="home-gallery-head-left">
-                <h2 className="home-gallery-title">GALERI STARBUD</h2>
+                <h2 className="home-gallery-title">Galeri Starbud</h2>
                 <p className="home-gallery-desc">
                   Intip suasana kedai, pengunjung setia kopi, dan berbagai
                   aktivitas di Starbud. Mulai dari sangrai tradisional hingga
@@ -364,64 +339,67 @@ export default function HomePage() {
       </section>
 
       {/* ─── MODAL INFO PROMO ─── */}
-      {promoOpen ? (
-        <div
-          className="home-promo-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="promo-modal-title"
-          onClick={() => setPromoOpen(false)}
-        >
-          <div
-            className="home-promo-modal"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="home-promo-modal-head">
-              <span className="home-promo-modal-kicker">
-                {promo.badge} SPESIAL {promo.diskon}
-              </span>
-              <button
-                type="button"
-                className="home-promo-modal-close"
-                onClick={() => setPromoOpen(false)}
-                aria-label="Tutup detail promo"
+      {promoOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              className="home-promo-modal-backdrop"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="promo-modal-title"
+              onClick={() => setPromoOpen(false)}
+            >
+              <div
+                className="home-promo-modal"
+                onClick={(e) => e.stopPropagation()}
               >
-                ✕
-              </button>
-            </div>
-            <h3 id="promo-modal-title" className="home-promo-modal-title">
-              {promo.judul}
-            </h3>
-            <p className="home-promo-modal-desc">{promo.deskripsi}</p>
-            {promo.kode ? (
-              <div className="home-promo-modal-code">
-                <span>KODE PROMO DI KASIR</span>
-                <b>{promo.kode}</b>
+                <div className="home-promo-modal-head">
+                  <span className="home-promo-modal-kicker">
+                    {promo.badge} SPESIAL {promo.diskon}
+                  </span>
+                  <button
+                    type="button"
+                    className="home-promo-modal-close"
+                    onClick={() => setPromoOpen(false)}
+                    aria-label="Tutup detail promo"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <h3 id="promo-modal-title" className="home-promo-modal-title">
+                  {promo.judul}
+                </h3>
+                <p className="home-promo-modal-desc">{promo.deskripsi}</p>
+                {promo.kode ? (
+                  <div className="home-promo-modal-code">
+                    <span>KODE PROMO DI KASIR</span>
+                    <b>{promo.kode}</b>
+                  </div>
+                ) : null}
+                <p className="home-promo-modal-note">
+                  {promo.catatan ||
+                    `Berlaku setiap hari selama jam operasional (${h4}). Tunjukkan tampilan ini saat memesan di kedai.`}
+                </p>
+                <div className="home-promo-modal-actions">
+                  <Link
+                    href="/menu"
+                    className="home-promo-modal-cta"
+                    onClick={() => setPromoOpen(false)}
+                  >
+                    Lihat Daftar Menu →
+                  </Link>
+                  <button
+                    type="button"
+                    className="home-promo-modal-dismiss"
+                    onClick={() => setPromoOpen(false)}
+                  >
+                    Tutup
+                  </button>
+                </div>
               </div>
-            ) : null}
-            <p className="home-promo-modal-note">
-              {promo.catatan ||
-                `Berlaku setiap hari selama jam operasional (${h4}). Tunjukkan tampilan ini saat memesan di kedai.`}
-            </p>
-            <div className="home-promo-modal-actions">
-              <Link
-                href="/menu"
-                className="home-promo-modal-cta"
-                onClick={() => setPromoOpen(false)}
-              >
-                Lihat Daftar Menu →
-              </Link>
-              <button
-                type="button"
-                className="home-promo-modal-dismiss"
-                onClick={() => setPromoOpen(false)}
-              >
-                Tutup
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+            </div>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

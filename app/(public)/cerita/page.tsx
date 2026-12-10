@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRef, useEffect, useState, useCallback } from "react";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
+import { useCeritaScrollAnimations } from "@/components/public/useCeritaScrollAnimations";
 import {
   DEFAULT_SITE_SETTINGS,
   HERO_SLIDES,
@@ -122,6 +123,8 @@ export default function CeritaPage() {
     height: number;
   }>({ d: "", width: 0, height: 0 });
   const [visibleRows, setVisibleRows] = useState<Record<number, boolean>>({});
+
+  useCeritaScrollAnimations(svgData.d);
 
   const updateConnectingLine = useCallback(() => {
     const container = containerRef.current;
@@ -264,7 +267,7 @@ export default function CeritaPage() {
         <div className="cer-hero-container">
           {/* Kolom Kiri: Judul & Kartu Narasi */}
           <div className="cer-hero-content">
-            <h1 className="cer-hero-heading">SEJARAH KOPI</h1>
+            <h1 className="cer-hero-heading">Sejarah kopi</h1>
             <div className="cer-hero-story-card">
               <div
                 ref={storyScrollRef}
@@ -296,19 +299,7 @@ export default function CeritaPage() {
                   </p>
                 ))}
                 {s2 ? (
-                  <p
-                    style={{
-                      margin: "12px 0 0",
-                      paddingLeft: 12,
-                      borderLeft: "2px solid #b8ab9a",
-                      fontSize: 11.5,
-                      lineHeight: 1.6,
-                      fontStyle: "italic",
-                      color: "#6b6259",
-                    }}
-                  >
-                    {s2}
-                  </p>
+                  <p className="cer-hero-quote">{s2}</p>
                 ) : null}
                 <div
                   ref={storyCreditsEndRef}
@@ -347,11 +338,15 @@ export default function CeritaPage() {
       <section className="cer-timeline-sec">
         <div className="cer-timeline-head">
           <div className="cer-timeline-eyebrow">
-            — ALUR PERJALANAN RASA —
+            Alur perjalanan rasa
           </div>
           <h2 className="cer-timeline-title">
             Proses Pengolahan Kopi
           </h2>
+          <p className="cer-timeline-subtitle">
+            Lima tahapan yang dilalui setiap biji kopi sebelum diseduh menjadi
+            sajian hangat di meja kedai.
+          </p>
         </div>
 
         <div className="cer-timeline-wrap" ref={containerRef}>
@@ -371,9 +366,7 @@ export default function CeritaPage() {
                 className="cer-connector-path"
                 d={svgData.d}
                 fill="none"
-                stroke="#a89886"
                 strokeWidth="1.6"
-                strokeDasharray="6 6"
                 strokeLinecap="round"
               />
             ) : null}
@@ -381,8 +374,6 @@ export default function CeritaPage() {
 
           {/* 5 Tahapan Kopi */}
           {steps.map((step, i) => {
-            const stepNum = `0${i + 1}`;
-
             return (
               <div
                 key={step.id}
@@ -399,7 +390,9 @@ export default function CeritaPage() {
                   }}
                 >
                   <div className="cer-circle-anim">
-                    <div className="cer-badge">{stepNum}</div>
+                    <span className="cer-badge" aria-hidden="true">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
                     <div className="cer-circle-frame">
                       <img
                         src={step.mediaUrl}
@@ -412,7 +405,7 @@ export default function CeritaPage() {
 
                 <div className="cer-card">
                   <div className="cer-card-tag">
-                    TAHAP {stepNum} — {step.subtitle}
+                    {step.subtitle}
                   </div>
                   <h3 className="cer-card-title">{step.title}</h3>
                   <p className="cer-card-desc">{step.description}</p>
@@ -435,7 +428,7 @@ export default function CeritaPage() {
             />
           </div>
           <div className="cer-cta-tag">
-            FALSAFAH CERITA
+            Falsafah cerita
           </div>
           <h2 className="cer-cta-title">
             {s5}
@@ -444,11 +437,17 @@ export default function CeritaPage() {
             {s6}
           </p>
           <div className="cer-cta-btns">
-            <Link className="btn" href="/menu">
-              Jelajahi Menu →
+            <Link
+              className="menu-btn menu-btn-primary"
+              href="/menu"
+            >
+              Jelajahi menu
             </Link>
-            <Link className="btn o" href="/galeri">
-              Galeri Suasana
+            <Link
+              className="menu-btn menu-btn-secondary"
+              href="/galeri"
+            >
+              Galeri suasana
             </Link>
           </div>
         </div>

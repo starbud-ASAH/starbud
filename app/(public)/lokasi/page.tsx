@@ -20,8 +20,8 @@ function getFacilityIcon(name: string) {
   if (key.includes("wifi") || key.includes("internet")) {
     return (
       <svg
-        width="18"
-        height="18"
+        width="16"
+        height="16"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -47,8 +47,8 @@ function getFacilityIcon(name: string) {
   ) {
     return (
       <svg
-        width="18"
-        height="18"
+        width="16"
+        height="16"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -73,8 +73,8 @@ function getFacilityIcon(name: string) {
   ) {
     return (
       <svg
-        width="18"
-        height="18"
+        width="16"
+        height="16"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -99,8 +99,8 @@ function getFacilityIcon(name: string) {
   ) {
     return (
       <svg
-        width="18"
-        height="18"
+        width="16"
+        height="16"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -126,8 +126,8 @@ function getFacilityIcon(name: string) {
   ) {
     return (
       <svg
-        width="18"
-        height="18"
+        width="16"
+        height="16"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -146,8 +146,8 @@ function getFacilityIcon(name: string) {
   if (key.includes("parkir")) {
     return (
       <svg
-        width="18"
-        height="18"
+        width="16"
+        height="16"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
@@ -164,8 +164,8 @@ function getFacilityIcon(name: string) {
 
   return (
     <svg
-      width="18"
-      height="18"
+      width="16"
+      height="16"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -187,7 +187,6 @@ export default function LokasiPage() {
 
   const brand = settings.g1 ?? DEFAULT_SITE_SETTINGS.g1;
   const address = settings.l1 ?? DEFAULT_SITE_SETTINGS.l1;
-  const patokan = settings.l2 ?? DEFAULT_SITE_SETTINGS.l2;
   const coords = settings.l3 ?? DEFAULT_SITE_SETTINGS.l3;
   const hoursSummary = settings.h4 ?? DEFAULT_SITE_SETTINGS.h4;
   const monThu = settings.l4 ?? DEFAULT_SITE_SETTINGS.l4;
@@ -221,182 +220,103 @@ export default function LokasiPage() {
     mapsQuery,
   )}&output=embed`;
 
-  const displayHours =
-    monThu === fri && fri === weekend
-      ? monThu
-      : hoursSummary.trim() || monThu;
-
-  const locationTooltip = `${address}${patokan ? ` — ${patokan}` : ""}`;
+  const cleanDash = (v: string) => v.replace(/\s*—\s*/g, " - ");
+  const unifiedHours = monThu === fri && fri === weekend;
+  const scheduleRows = unifiedHours
+    ? [{ label: "Setiap Hari", value: cleanDash(hoursSummary.trim() || monThu) }]
+    : [
+        { label: "Senin - Kamis", value: cleanDash(monThu) },
+        { label: "Jumat", value: cleanDash(fri) },
+        { label: "Sabtu - Minggu", value: cleanDash(weekend) },
+      ];
 
   return (
     <div className="loc-page">
       <div className="loc-container">
-        {/* ─── HERO SECTION ─── */}
         <header className="loc-hero">
-          <div className="loc-badge">
-            <svg
-              width="12"
-              height="12"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
-              <circle cx="12" cy="10" r="3" />
-            </svg>
+          <div className="loc-eyebrow">
             <span>Lokasi &amp; Info</span>
           </div>
-          <h1 className="loc-title">Temukan Starbud</h1>
-          <p className="loc-subtitle">
-            Temukan lokasi Warkop Starbud, cek jam operasional, dan rencanakan
-            kunjunganmu ke Citra Niaga.
-          </p>
+          <h1 className="loc-title">Temukan {formatBrandTitle(brand)}</h1>
         </header>
 
-        {/* ─── BAGIAN LOKASI DAN FASILITAS ─── */}
-        <section className="loc-top-grid" aria-label="Peta lokasi dan fasilitas">
-          {/* Kolom Kiri: Card Peta Lokasi */}
-          <div className="loc-map-card">
-            <iframe
-              className="loc-map-iframe"
-              src={googleMapsEmbedUrl}
-              title={`Peta ${formatBrandTitle(brand)} di Google Maps`}
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              allowFullScreen
-            />
-
-            {/* Tombol Buka di Google Maps (kiri bawah) */}
-            <a
-              href={googleMapsHref}
-              target="_blank"
-              rel="noreferrer"
-              className="loc-map-btn"
-              title={locationTooltip}
-            >
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                <polyline points="15 3 21 3 21 9" />
-                <line x1="10" x2="21" y1="14" y2="3" />
-              </svg>
-              <span>Buka di Google Maps</span>
-              <span aria-hidden="true">→</span>
-            </a>
-          </div>
-
-          {/* Kolom Kanan: Card Fasilitas */}
-          <div className="loc-fac-card">
-            <p className="loc-fac-desc">
-              Nikmati pengalaman ngopi yang lebih nyaman dengan fasilitas
-              lengkap kami.
-            </p>
-            <div className="loc-fac-grid">
-              {facilityNames.map((name) => (
-                <div key={name} className="loc-fac-item">
-                  <div className="loc-fac-icon">{getFacilityIcon(name)}</div>
-                  <div className="loc-fac-label">{name}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* ─── JAM OPERASIONAL DAN RESERVASI ─── */}
-        <section
-          className="loc-bottom-grid"
-          aria-label="Jam operasional dan reservasi"
-        >
-          {/* Card Kiri: Jam Operasional */}
-          <div className="loc-hours-card">
-            <div className="loc-hours-head">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <polyline points="12 7 12 12 15.5 14" />
-              </svg>
-              <h2>Jam Operasional</h2>
+        <section className="loc-main-grid" aria-label="Peta, jadwal, dan fasilitas kedai">
+          <div className="loc-map-column">
+            <div className="loc-map-frame">
+              <iframe
+                className="loc-map-iframe"
+                src={googleMapsEmbedUrl}
+                title={`Peta ${formatBrandTitle(brand)} di Google Maps`}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
             </div>
 
-            <div className="loc-hours-row">
-              <span className="loc-hours-days">Senin — Minggu</span>
-              <span className="loc-hours-sep" aria-hidden="true" />
-              <span className="loc-hours-time">{displayHours}</span>
-            </div>
-          </div>
-
-          {/* Card Kanan: Tanya & Reservasi */}
-          <div className="loc-res-card">
-            <div>
-              <div className="loc-res-label">
-                <svg
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-                </svg>
-                <span>Tanya &amp; Reservasi</span>
+            <div className="loc-address-bar">
+              <div className="loc-address-copy">
+                <span className="loc-section-kicker">Alamat</span>
+                <p className="loc-address-text">{address}</p>
               </div>
-              <h2 className="loc-res-title">Ada Rencana Rombongan?</h2>
-              <p className="loc-res-desc">
-                Konfirmasi meja agar semua lebih nyaman saat berkunjung bersama.
-              </p>
+              <a
+                href={googleMapsHref}
+                target="_blank"
+                rel="noreferrer"
+                className="loc-primary-btn"
+              >
+                <span>Buka Peta</span>
+                <span aria-hidden="true">→</span>
+              </a>
             </div>
-
-            <a
-              className="loc-wa-btn"
-              href={waHref(phone)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              <span className="loc-wa-btn-left">
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.9"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                </svg>
-                <span>WhatsApp Owner</span>
-              </span>
-              <span aria-hidden="true">→</span>
-            </a>
           </div>
+
+          <aside className="loc-info-column">
+            <div className="loc-ledger">
+              <section className="loc-ledger-block" aria-labelledby="loc-hours-heading">
+                <span id="loc-hours-heading" className="loc-section-kicker">
+                  Jam Operasional
+                </span>
+                <div className="loc-hours-list">
+                  {scheduleRows.map((row) => (
+                    <div key={row.label} className="loc-hours-item">
+                      <span className="loc-hours-day">{row.label}</span>
+                      <span className="loc-hours-val">{row.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
+              <section className="loc-ledger-block" aria-labelledby="loc-fac-heading">
+                <span id="loc-fac-heading" className="loc-section-kicker">
+                  Fasilitas
+                </span>
+                <ul className="loc-fac-list">
+                  {facilityNames.map((name) => (
+                    <li key={name} className="loc-fac-row">
+                      <span className="loc-fac-icon">{getFacilityIcon(name)}</span>
+                      <span className="loc-fac-label">{name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+
+              <section className="loc-ledger-block loc-res-block" aria-labelledby="loc-res-heading">
+                <span className="loc-section-kicker">Reservasi Rombongan</span>
+                <h2 id="loc-res-heading" className="loc-res-title">
+                  {phone}
+                </h2>
+                <a
+                  className="loc-primary-btn full"
+                  href={waHref(phone)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span>Hubungi WhatsApp</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              </section>
+            </div>
+          </aside>
         </section>
       </div>
     </div>

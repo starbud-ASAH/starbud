@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Footer } from "@/components/public/Footer";
 import { Navbar } from "@/components/public/Navbar";
 import { PublicShellProvider } from "@/components/public/PublicShellContext";
+import { PublicSmoothScroll } from "@/components/public/PublicSmoothScroll";
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
@@ -16,8 +17,15 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       >
         <Navbar />
       </Suspense>
-      <main>{children}</main>
-      <Footer />
+      <Suspense fallback={null}>
+        <PublicSmoothScroll />
+      </Suspense>
+      <div id="smooth-wrapper">
+        <div id="smooth-content">
+          <main>{children}</main>
+          <Footer />
+        </div>
+      </div>
     </PublicShellProvider>
   );
 }

@@ -34,13 +34,29 @@ export function Footer() {
       : "Kawasan Cagar Budaya Citra Niaga Blok B-14, Jalan Niaga Utara, Pelabuhan, Kota Samarinda, Kalimantan Timur 75112.";
   const phone = settings.l7 || DEFAULT_SITE_SETTINGS.l7;
   const mapsUrl = settings.g7 || DEFAULT_SITE_SETTINGS.g7;
+  const coords = settings.l3 || DEFAULT_SITE_SETTINGS.l3;
+
+  let mapsQuery = address;
+  try {
+    const parsed = new URL(mapsUrl, "https://maps.google.com");
+    mapsQuery =
+      parsed.searchParams.get("q")?.trim() ||
+      parsed.searchParams.get("query")?.trim() ||
+      address ||
+      coords;
+  } catch {
+    mapsQuery = address || coords;
+  }
+  const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(
+    mapsQuery,
+  )}&output=embed`;
 
   return (
     <footer className="ft">
       <div className="w ft-layout">
         <section className="ft-brand-column" aria-label="Tentang Starbud">
           <div className="ft-identity-head">
-            <BrandLogo size={44} alt={brand} />
+            <BrandLogo size={40} alt={brand} />
             <div>
               <b className="ft-brand-name">{brand}</b>
               <span className="ft-tagline">{tagline}</span>
@@ -62,100 +78,57 @@ export function Footer() {
         </nav>
 
         <section className="ft-contact-column" aria-labelledby="ft-contact-title">
-          <h5 id="ft-contact-title">Hubungi Kami</h5>
-          <a
-            className="ft-contact-link"
-            href={waHref(phone)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span className="ft-contact-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M20 11.6a8 8 0 0 1-11.8 7L4 20l1.4-4.1A8 8 0 1 1 20 11.6Z"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinejoin="round"
-                />
-                <path
-                  d="M9 8.5c.2-.5.4-.5.7-.5h.5c.2 0 .4.1.5.4l.7 1.7c.1.2 0 .4-.1.6l-.5.6c-.2.2-.2.4 0 .6.6 1 1.4 1.7 2.4 2.2.2.1.4.1.6-.1l.7-.8c.2-.2.4-.2.6-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3-.1.5-.4.7-.4.3-1 .5-1.6.4-1.4-.2-3-.9-4.5-2.2-1.2-1.1-2-2.4-2.3-3.5-.2-.7-.1-1.3.2-1.7Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </span>
-            <span className="ft-contact-copy">
-              <strong>WhatsApp</strong>
-              <span>{phone}</span>
-            </span>
-          </a>
+          <h5 id="ft-contact-title">Hubungi</h5>
+          <div className="ft-contact-list">
+            <a
+              className="ft-contact-item"
+              href={waHref(phone)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span className="ft-contact-label">WhatsApp</span>
+              <span className="ft-contact-val">{phone}</span>
+            </a>
 
-          <a
-            className="ft-contact-link"
-            href={instagramUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span className="ft-contact-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <rect
-                  x="3.5"
-                  y="3.5"
-                  width="17"
-                  height="17"
-                  rx="5"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                />
-                <circle
-                  cx="12"
-                  cy="12"
-                  r="4"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                />
-                <circle cx="17.7" cy="6.8" r="1" fill="currentColor" />
-              </svg>
-            </span>
-            <span className="ft-contact-copy">
-              <strong>Instagram</strong>
-              <span>{instagramLabel}</span>
-            </span>
-          </a>
-
-          <div className="ft-contact-link ft-address">
-            <span className="ft-contact-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M19 10.2c0 5-7 10.3-7 10.3S5 15.2 5 10.2a7 7 0 1 1 14 0Z"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinejoin="round"
-                />
-                <circle
-                  cx="12"
-                  cy="10"
-                  r="2.2"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                />
-              </svg>
-            </span>
-            <span className="ft-contact-copy">
-              <strong>Alamat</strong>
-              <span>{address}</span>
-              <a href={mapsUrl} target="_blank" rel="noreferrer">
-                Lihat di Google Maps
-                <span aria-hidden="true"> ↗</span>
-              </a>
-            </span>
+            <a
+              className="ft-contact-item"
+              href={instagramUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span className="ft-contact-label">Instagram</span>
+              <span className="ft-contact-val">{instagramLabel}</span>
+            </a>
           </div>
+        </section>
+
+        <section className="ft-location-column" aria-labelledby="ft-location-title">
+          <h5 id="ft-location-title">Lokasi</h5>
+          <div className="ft-map-box">
+            <iframe
+              className="ft-map-iframe"
+              src={googleMapsEmbedUrl}
+              title={`Peta lokasi ${brand}`}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
+          </div>
+          <p className="ft-address-text">{address}</p>
+          <a
+            className="ft-maps-link"
+            href={mapsUrl}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Lihat di Google Maps <span aria-hidden="true">→</span>
+          </a>
         </section>
       </div>
 
       <div className="cp">
-        <span>© 2024 Warkop Starbud Citra Niaga. Hak cipta dilindungi.</span>
+        <span>© 2024 Warkop Starbud Citra Niaga.</span>
         <Link href="/admin" className="ft-admin-link">
-          Login Admin
+          Admin
         </Link>
       </div>
     </footer>

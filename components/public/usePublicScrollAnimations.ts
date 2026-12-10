@@ -12,34 +12,22 @@ const REVEAL_SELECTORS = [
   ".home-promo-banner",
   ".home-news-section",
   ".home-gallery-sec",
-  ".menu-feature-showcase",
-  ".menu-catalog-heading",
-  ".menu-category-heading",
-  ".menu-help-inner",
   ".gallery-content",
   ".faq-contact",
   ".cer-timeline-title",
   ".cer-cta-sec",
+  ".loc-ledger",
 ];
 
 const STAGGER_GROUPS = [
   { container: ".home-menu-grid", items: ".home-mc" },
   { container: ".home-gallery-bento", items: ".home-gallery-card" },
-  { container: ".menu-grid", items: ".menu-item-card" },
-  {
-    container: ".menu-feature-thumbnails",
-    items: ".menu-feature-thumbnail",
-  },
   { container: ".faq-list", items: ".faq-item" },
   {
-    container: ".loc-top-grid",
-    items: ".loc-map-card, .loc-fac-card",
+    container: ".loc-main-grid",
+    items: ".loc-map-column, .loc-info-column",
   },
-  {
-    container: ".loc-bottom-grid",
-    items: ".loc-hours-card, .loc-res-card",
-  },
-  { container: ".loc-fac-grid", items: ".loc-fac-item" },
+  { container: ".loc-fac-list", items: ".loc-fac-row" },
 ];
 
 export function usePublicScrollAnimations() {
@@ -61,7 +49,6 @@ export function usePublicScrollAnimations() {
           ".loc-hero",
           ".faq-intro",
           ".cer-hero-content",
-          ".menu-feature-heading",
         ].join(","),
         main,
       );
@@ -69,13 +56,14 @@ export function usePublicScrollAnimations() {
       if (introElements.length) {
         gsap.fromTo(
           introElements,
-          { autoAlpha: 0, y: 18 },
+          { autoAlpha: 0, y: 16 },
           {
             autoAlpha: 1,
             y: 0,
             duration: 0.65,
-            stagger: 0.07,
+            stagger: 0.06,
             ease: "power2.out",
+            clearProps: "transform",
           },
         );
       }
@@ -88,12 +76,13 @@ export function usePublicScrollAnimations() {
       revealElements.forEach((element) => {
         gsap.fromTo(
           element,
-          { autoAlpha: 0, y: 20 },
+          { autoAlpha: 0, y: 18 },
           {
             autoAlpha: 1,
             y: 0,
             duration: 0.6,
             ease: "power2.out",
+            clearProps: "transform",
             scrollTrigger: {
               trigger: element,
               start: "top 88%",
@@ -119,9 +108,10 @@ export function usePublicScrollAnimations() {
             {
               autoAlpha: 1,
               y: 0,
-              duration: 0.45,
+              duration: 0.48,
               stagger: 0.06,
               ease: "power2.out",
+              clearProps: "transform",
               scrollTrigger: {
                 trigger: container,
                 start: "top 90%",
