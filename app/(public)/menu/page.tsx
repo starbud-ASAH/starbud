@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { usePublicShell } from "@/components/public/PublicShellContext";
-import { getMenuImageSrc } from "@/lib/data";
+import { getMenuImageSrc, type MenuItem } from "@/lib/data";
 import {
   useMenuCategories,
   useMenuItems,
@@ -17,6 +18,32 @@ const FEATURED_ORDER: Record<string, number> = {
   c: 2,
   d: 3,
 };
+
+type MenuSize = "Kecil" | "Besar";
+type MenuTemperature = "Hangat" | "Es";
+
+interface MenuVariants {
+  sizes: MenuSize[];
+  temperatures: MenuTemperature[];
+}
+
+function getMenuVariants(item: MenuItem): MenuVariants | null {
+  const menuText = `${item.n} ${item.d} ${item.t}`
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLocaleLowerCase("id-ID");
+  const sizes: MenuSize[] =
+    /\bkecil\b/.test(menuText) && /\bbesar\b/.test(menuText)
+      ? ["Kecil", "Besar"]
+      : [];
+  const temperatures: MenuTemperature[] =
+    /\b(panas|hangat)\b/.test(menuText) && /\b(dingin|es)\b/.test(menuText)
+      ? ["Hangat", "Es"]
+      : [];
+
+  return sizes.length || temperatures.length
+    ? { sizes, temperatures }
+    : null;
+}
 
 function formatMenuMeta(tagString: string): string {
   return tagString
@@ -46,6 +73,33 @@ export default function MenuPage() {
   const [selectedFeaturedId, setSelectedFeaturedId] = useState<number | null>(
     null,
   );
+  const [selectedMenuItem, setSelectedMenuItem] = useState<MenuItem | null>(
+    null,
+  );
+  const [selectedSize, setSelectedSize] = useState<MenuSize | null>(null);
+  const [selectedTemperature, setSelectedTemperature] =
+    useState<MenuTemperature | null>(null);
+  const variantDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = variantDialogRef.current;
+    if (!dialog) return;
+
+    if (selectedMenuItem && !dialog.open) {
+      dialog.showModal();
+    } else if (!selectedMenuItem && dialog.open) {
+      dialog.close();
+    }
+  }, [selectedMenuItem]);
+
+  const openMenuVariants = (item: MenuItem) => {
+    const variants = getMenuVariants(item);
+    if (!variants) return;
+
+    setSelectedSize(variants.sizes[0] ?? null);
+    setSelectedTemperature(variants.temperatures[0] ?? null);
+    setSelectedMenuItem(item);
+  };
 
   const handleCategoryChange = (catIndex: number) => {
     setSelectedCategory(catIndex);
@@ -68,6 +122,9 @@ export default function MenuPage() {
     topFavorites.find((item) => item.id === selectedFeaturedId) ??
     topFavorites[0];
   const featuredIndex = featuredItem ? topFavorites.indexOf(featuredItem) : 0;
+  const selectedMenuVariants = selectedMenuItem
+    ? getMenuVariants(selectedMenuItem)
+    : null;
 
   const moveFeatured = (direction: -1 | 1) => {
     if (topFavorites.length < 2) return;
@@ -204,8 +261,28 @@ export default function MenuPage() {
                 <div className="menu-grid">
                   {items.map((item) => {
                     const metaLabel = formatMenuMeta(item.t);
+                    const variants = getMenuVariants(item);
                     return (
-                      <article className="menu-item-card" key={item.id}>
+                      <article
+                        className={`menu-item-card${variants ? " is-selectable" : ""}`}
+                        key={item.id}
+                        role={variants ? "button" : undefined}
+                        tabIndex={variants ? 0 : undefined}
+                        aria-label={variants ? `Pilih varian ${item.n}` : undefined}
+                        onClick={
+                          variants ? () => openMenuVariants(item) : undefined
+                        }
+                        onKeyDown={
+                          variants
+                            ? (event) => {
+                                if (event.key === "Enter" || event.key === " ") {
+                                  event.preventDefault();
+                                  openMenuVariants(item);
+                                }
+                              }
+                            : undefined
+                        }
+                      >
                         <img
                           className="menu-catalog-image"
                           src={getMenuImageSrc(item)}
@@ -219,6 +296,11 @@ export default function MenuPage() {
                           ) : null}
                           <div className="menu-item-footer">
                             <strong>{rp(item.p)}</strong>
+                            {variants ? (
+                              <span className="menu-item-choose">
+                                Pilih varian <span aria-hidden="true">→</span>
+                              </span>
+                            ) : null}
                           </div>
                         </div>
                       </article>
@@ -268,6 +350,104 @@ export default function MenuPage() {
           </div>
         </div>
       </section>
+
+      <dialog
+        className="menu-variant-dialog"
+        ref={variantDialogRef}
+        aria-labelledby="menu-variant-title"
+        onClose={() => setSelectedMenuItem(null)}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            setSelectedMenuItem(null);
+          }
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            setSelectedMenuItem(null);
+          }
+        }}
+      >
+        {selectedMenuItem && selectedMenuVariants ? (
+          <div className="menu-variant-content">
+            <header className="menu-variant-header">
+              <div>
+                <p className="menu-variant-eyebrow">PILIHAN SAJIAN</p>
+                <h2 id="menu-variant-title">{selectedMenuItem.n}</h2>
+              </div>
+              <button
+                className="menu-variant-close"
+                type="button"
+                aria-label="Tutup pilihan menu"
+                onClick={() => setSelectedMenuItem(null)}
+              >
+                ×
+              </button>
+            </header>
+
+            <div className="menu-variant-item">
+              <Image
+                src={getMenuImageSrc(selectedMenuItem)}
+                alt=""
+                width={76}
+                height={76}
+                unoptimized
+              />
+              <p>{selectedMenuItem.d}</p>
+            </div>
+
+            {selectedMenuVariants.sizes.length ? (
+              <fieldset className="menu-variant-group">
+                <legend>Ukuran</legend>
+                <div className="menu-variant-options">
+                  {selectedMenuVariants.sizes.map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      className={`menu-variant-option${selectedSize === size ? " is-selected" : ""}`}
+                      aria-pressed={selectedSize === size}
+                      onClick={() => setSelectedSize(size)}
+                    >
+                      {size}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
+
+            {selectedMenuVariants.temperatures.length ? (
+              <fieldset className="menu-variant-group">
+                <legend>Penyajian</legend>
+                <div className="menu-variant-options">
+                  {selectedMenuVariants.temperatures.map((temperature) => (
+                    <button
+                      key={temperature}
+                      type="button"
+                      className={`menu-variant-option${selectedTemperature === temperature ? " is-selected" : ""}`}
+                      aria-pressed={selectedTemperature === temperature}
+                      onClick={() => setSelectedTemperature(temperature)}
+                    >
+                      {temperature}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            ) : null}
+
+            <div className="menu-variant-price">
+              <span>
+                {[selectedSize, selectedTemperature]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </span>
+              <strong>{rp(selectedMenuItem.p)}</strong>
+            </div>
+            <p className="menu-variant-note">
+              Harga mengikuti harga menu yang tertera untuk semua pilihan.
+            </p>
+          </div>
+        ) : null}
+      </dialog>
     </>
   );
 }

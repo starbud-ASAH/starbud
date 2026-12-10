@@ -1,3 +1,4 @@
+import type { NewsArticle, NewsInput } from "@/lib/repositories/news";
 export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000").replace(/\/$/, "");
 const AUTH_TOKEN_KEY = "adm_token";
 
@@ -123,6 +124,35 @@ export async function askChatbot(question: string) {
   });
 }
 export async function fetchActivityLogs() { return request<{ items: string[] }>("/api/public/activity"); }
+export async function fetchPublicNewsItems() {
+  const data = await request<{ items: NewsArticle[] }>("/api/public/news");
+  return data.items;
+}
+export async function fetchPublicNewsArticle(slug: string) {
+  const data = await request<{ item: NewsArticle }>(`/api/public/news/${encodeURIComponent(slug)}`);
+  return data.item;
+}
+export async function fetchAdminNewsItems() {
+  const data = await request<{ items: NewsArticle[] }>("/api/admin/news");
+  return data.items;
+}
+export async function createAdminNews(input: NewsInput) {
+  const data = await request<{ item: NewsArticle }>("/api/admin/news", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+  return data.item;
+}
+export async function updateAdminNews(id: number, input: NewsInput) {
+  const data = await request<{ item: NewsArticle }>(`/api/admin/news/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+  return data.item;
+}
+export async function deleteAdminNews(id: number) {
+  return request<void>(`/api/admin/news/${id}`, { method: "DELETE" });
+}
 export async function saveMenuData(items: unknown[]) { return request<{ items: unknown[]; categories: string[] }>("/api/admin/menu", { method: "PUT", body: JSON.stringify({ items }) }); }
 export async function saveSiteSettings(settings: Record<string, string>) { return request<{ settings: Record<string, string> }>("/api/admin/settings", { method: "PUT", body: JSON.stringify({ settings }) }); }
 export async function savePromoData(promo: Record<string, unknown>) { return request<{ promo: Record<string, unknown> }>("/api/admin/promo", { method: "PUT", body: JSON.stringify({ promo }) }); }

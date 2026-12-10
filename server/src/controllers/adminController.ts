@@ -7,12 +7,89 @@ import { loadAiArchive, persistAiArchive, type AiArchiveRow } from "../../../lib
 import { loadHeroSlides, loadPromo, saveHeroSlides, savePromo, type HeroSlideRecord } from "../../../lib/repositories/content";
 import { createGalleryItem, deleteGalleryItem, loadGallery, updateGalleryItem } from "../../../lib/repositories/gallery";
 import { loadMenu, persistMenu } from "../../../lib/repositories/menu";
+import {
+  createNews,
+  deleteNews as deleteNewsRecord,
+  loadNews,
+  NewsNotFoundError,
+  updateNews,
+  type NewsInput,
+} from "../../../lib/repositories/news";
 import { loadSiteSettings, loadStorySteps, persistSiteSettings, persistStorySteps, type StoryStepRecord } from "../../../lib/repositories/settings";
 import { appConfig } from "../config/validateEnv";
 import { supabaseAdmin } from "../lib/supabaseAdmin";
 import { HttpError } from "../utils/httpErrors";
 import { assertArray, assertRecord, assertString, optionalBoolean, optionalString, parseId } from "../utils/validators";
 import { getBootstrapData } from "../services/contentService";
+
+function parseNewsInput(value: unknown): NewsInput {
+  const body = assertRecord(value, "Body");
+  const title = assertString(body.title, "Judul");
+  const slug = assertString(body.slug, "Slug").toLowerCase();
+  const summary = assertString(body.summary, "Ringkasan");
+  const content = assertString(body.body, "Isi berita");
+  const imageUrl = assertString(body.imageUrl, "Gambar utama");
+  const category = assertString(body.category, "Kategori");
+  const status = assertString(body.status, "Status");
+
+  if (title.length > 200) {
+    throw new HttpError(400, "Judul maksimal 200 karakter.", "VALIDATION_ERROR");
+  }
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    throw new HttpError(400, "Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.", "VALIDATION_ERROR");
+  }
+  if (summary.length > 500) {
+    throw new HttpError(400, "Ringkasan maksimal 500 karakter.", "VALIDATION_ERROR");
+  }
+  if (content.length > 50000) {
+    throw new HttpError(400, "Isi berita maksimal 50.000 karakter.", "VALIDATION_ERROR");
+  }
+  if (category.length > 80) {
+    throw new HttpError(400, "Kategori maksimal 80 karakter.", "VALIDATION_ERROR");
+  }
+  if (status !== "draft" && status !== "published") {
+    throw new HttpError(400, "Status berita tidak valid.", "VALIDATION_ERROR");
+  }
+
+  let validImageUrl = imageUrl.startsWith("/images/") && !imageUrl.startsWith("//");
+  if (!validImageUrl) {
+    try {
+      const parsed = new URL(imageUrl);
+      const supabaseOrigin = new URL(appConfig.supabaseUrl).origin;
+      validImageUrl =
+        parsed.origin === supabaseOrigin &&
+        (parsed.protocol === "https:" ||
+          parsed.hostname === "localhost" ||
+          parsed.hostname === "127.0.0.1");
+    } catch {
+      validImageUrl = false;
+    }
+  }
+  if (!validImageUrl) {
+    throw new HttpError(400, "Gambar harus berasal dari media Starbud.", "VALIDATION_ERROR");
+  }
+
+  return { title, slug, summary, body: content, imageUrl, category, status };
+}
+
+async function withNewsErrors<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (error instanceof NewsNotFoundError) {
+      throw new HttpError(404, error.message, "NOT_FOUND");
+    }
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "23505"
+    ) {
+      throw new HttpError(409, "Slug berita sudah digunakan.", "SLUG_CONFLICT");
+    }
+    throw error;
+  }
+}
 
 export async function getBootstrap(_req: Request, res: Response) { res.json(await getBootstrapData()); }
 export async function getMenu(_req: Request, res: Response) {
@@ -25,6 +102,25 @@ export async function putMenu(req: Request, res: Response) {
   const current = await loadMenu(supabaseAdmin);
   const saved = await persistMenu(supabaseAdmin, current.items, items);
   res.json({ items: saved, categories: current.categories });
+}
+export async function getNews(_req: Request, res: Response) {
+  res.json({ items: await loadNews(supabaseAdmin) });
+}
+export async function postNews(req: Request, res: Response) {
+  const input = parseNewsInput(req.body);
+  const item = await withNewsErrors(() => createNews(supabaseAdmin, input));
+  res.status(201).json({ item });
+}
+export async function patchNews(req: Request, res: Response) {
+  const id = parseId(req.params.id);
+  const input = parseNewsInput(req.body);
+  const item = await withNewsErrors(() => updateNews(supabaseAdmin, id, input));
+  res.json({ item });
+}
+export async function deleteNews(req: Request, res: Response) {
+  const id = parseId(req.params.id);
+  await withNewsErrors(() => deleteNewsRecord(supabaseAdmin, id));
+  res.status(204).end();
 }
 export async function getSettings(_req: Request, res: Response) { res.json({ settings: await loadSiteSettings(supabaseAdmin) }); }
 export async function putSettings(req: Request, res: Response) {

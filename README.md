@@ -35,3 +35,17 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 # starbud
+
+## Migrasi Supabase berita
+
+Tabel berita ditambahkan oleh `supabase/migrations/20261210000000_create_berita_table.sql`.
+Untuk proyek yang sudah ditautkan ke Supabase CLI, terapkan migrasi dari root proyek:
+
+```bash
+npx supabase db push
+```
+
+Jika migrasi diterapkan lewat Supabase Dashboard, jalankan isi file migrasi tersebut
+di SQL Editor setelah migrasi CMS sebelumnya. Pengunjung hanya dapat membaca berita
+berstatus `published`; perubahan data admin tetap melewati API terautentikasi yang
+sudah digunakan dashboard Starbud.

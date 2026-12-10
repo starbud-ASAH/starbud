@@ -186,7 +186,6 @@ export default function LokasiPage() {
   const settings = useSiteSettings();
 
   const brand = settings.g1 ?? DEFAULT_SITE_SETTINGS.g1;
-  const tagline = settings.g2 ?? DEFAULT_SITE_SETTINGS.g2;
   const address = settings.l1 ?? DEFAULT_SITE_SETTINGS.l1;
   const patokan = settings.l2 ?? DEFAULT_SITE_SETTINGS.l2;
   const coords = settings.l3 ?? DEFAULT_SITE_SETTINGS.l3;
@@ -206,19 +205,21 @@ export default function LokasiPage() {
       name.toLowerCase() === "musholla bersih" ? "Toilet" : name,
     );
 
-  const taglineParts = tagline
-    .split("·")
-    .map((part) => part.trim())
-    .filter(Boolean);
-  const areaName = taglineParts[0] || "Citra Niaga";
-  const cityName = taglineParts[1] || "Samarinda";
-  const pinLabel = `${formatBrandTitle(brand)} – ${areaName}`;
-
   const googleMapsHref =
     mapsUrl.trim() ||
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
       coords.trim() || address.trim(),
     )}`;
+  const mapsLocationUrl = new URL(googleMapsHref, "https://maps.google.com");
+  const mapsQuery =
+    mapsLocationUrl.searchParams.get("q")?.trim() ||
+    mapsLocationUrl.searchParams.get("query")?.trim() ||
+    address.trim() ||
+    coords.trim() ||
+    formatBrandTitle(brand);
+  const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(
+    mapsQuery,
+  )}&output=embed`;
 
   const displayHours =
     monThu === fri && fri === weekend
@@ -251,8 +252,8 @@ export default function LokasiPage() {
           </div>
           <h1 className="loc-title">Temukan Starbud</h1>
           <p className="loc-subtitle">
-            Kunjungi gerai kami di berbagai lokasi strategis, atau dapatkan
-            informasi lebih lanjut tentang layanan kami di bawah ini.
+            Temukan lokasi Warkop Starbud, cek jam operasional, dan rencanakan
+            kunjunganmu ke Citra Niaga.
           </p>
         </header>
 
@@ -260,104 +261,14 @@ export default function LokasiPage() {
         <section className="loc-top-grid" aria-label="Peta lokasi dan fasilitas">
           {/* Kolom Kiri: Card Peta Lokasi */}
           <div className="loc-map-card">
-            <svg
-              className="loc-map-art"
-              viewBox="0 0 600 400"
-              preserveAspectRatio="xMidYMid slice"
-              aria-hidden="true"
-            >
-              {/* Background cream map surface */}
-              <rect width="600" height="400" fill="#ECEAE2" />
-
-              {/* Subtle district block */}
-              <rect
-                x="306"
-                y="24"
-                width="268"
-                height="168"
-                rx="4"
-                fill="#E4E2D9"
-              />
-
-              {/* Soft pastel green park areas */}
-              <path
-                d="M 42 28 C 82 20, 128 52, 118 98 C 108 140, 56 144, 34 114 C 14 86, 12 36, 42 28 Z"
-                fill="#BBD4B6"
-              />
-              <path
-                d="M 468 232 C 514 218, 564 246, 558 300 C 552 346, 494 360, 462 328 C 436 302, 434 244, 468 232 Z"
-                fill="#BBD4B6"
-              />
-
-              {/* Soft light-blue river paths */}
-              <path
-                d="M -20 356 C 95 278, 225 224, 382 208 C 478 198, 558 176, 624 148"
-                fill="none"
-                stroke="#9BC7EC"
-                strokeWidth="36"
-                strokeLinecap="round"
-              />
-              <path
-                d="M 148 -18 C 154 78, 174 156, 206 232"
-                fill="none"
-                stroke="#9BC7EC"
-                strokeWidth="22"
-                strokeLinecap="round"
-              />
-
-              {/* Clean white road lines */}
-              <path
-                d="M -10 156 L 610 132"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="3"
-              />
-              <path
-                d="M 274 -10 L 298 410"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="3"
-              />
-              <path
-                d="M 116 112 L 424 228"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="2.4"
-              />
-              <path
-                d="M 152 248 L 494 328"
-                fill="none"
-                stroke="#FFFFFF"
-                strokeWidth="2.4"
-              />
-            </svg>
-
-            <span className="loc-map-city" aria-hidden="true">
-              {cityName}
-            </span>
-
-            {/* Floating marker */}
-            <a
-              href={googleMapsHref}
-              target="_blank"
-              rel="noreferrer"
-              className="loc-map-pin"
-              title={locationTooltip}
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="#D64033"
-                stroke="#ffffff"
-                strokeWidth="1.5"
-                aria-hidden="true"
-              >
-                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7Z" />
-                <circle cx="12" cy="9" r="2.6" fill="#ffffff" stroke="none" />
-              </svg>
-              <span>{pinLabel}</span>
-            </a>
+            <iframe
+              className="loc-map-iframe"
+              src={googleMapsEmbedUrl}
+              title={`Peta ${formatBrandTitle(brand)} di Google Maps`}
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
 
             {/* Tombol Buka di Google Maps (kiri bawah) */}
             <a

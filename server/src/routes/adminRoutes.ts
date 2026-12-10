@@ -13,16 +13,20 @@ import {
   getGallery,
   getHeroSlides,
   getMenu,
+  getNews,
   getPromo,
   getSettings,
   getStorySteps,
   patchGallery,
+  postNews,
   postActivity,
   postAiArchive,
   postGallery,
   postUpload,
   putHeroSlides,
   putMenu,
+  patchNews,
+  deleteNews,
   putPromo,
   putSettings,
   putStorySteps,
@@ -46,6 +50,10 @@ const upload = multer({
 adminRoutes.get("/bootstrap", asyncHandler(getBootstrap));
 adminRoutes.get("/menu", asyncHandler(getMenu));
 adminRoutes.put("/menu", asyncHandler(putMenu));
+adminRoutes.get("/news", asyncHandler(getNews));
+adminRoutes.post("/news", asyncHandler(postNews));
+adminRoutes.patch("/news/:id", asyncHandler(patchNews));
+adminRoutes.delete("/news/:id", asyncHandler(deleteNews));
 adminRoutes.get("/settings", asyncHandler(getSettings));
 adminRoutes.put("/settings", asyncHandler(putSettings));
 adminRoutes.get("/gallery", asyncHandler(getGallery));

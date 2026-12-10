@@ -10,6 +10,8 @@ import {
   getGallery,
   getHeroSlides,
   getMenu,
+  getNews,
+  getNewsBySlug,
   getPromo,
   getSettings,
   getStorySteps,
@@ -22,6 +24,8 @@ export const publicRoutes = Router();
 publicRoutes.get("/bootstrap", asyncHandler(getBootstrap));
 publicRoutes.post("/chat", chatRateLimit(), asyncHandler(postChat));
 publicRoutes.get("/menu", asyncHandler(getMenu));
+publicRoutes.get("/news", asyncHandler(getNews));
+publicRoutes.get("/news/:slug", asyncHandler(getNewsBySlug));
 publicRoutes.get("/settings", asyncHandler(getSettings));
 publicRoutes.get("/gallery", asyncHandler(getGallery));
 publicRoutes.get("/promo", asyncHandler(getPromo));

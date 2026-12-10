@@ -10,6 +10,10 @@ import { loadHeroSlides, loadPromo } from "../../../lib/repositories/content";
 import { loadGallery } from "../../../lib/repositories/gallery";
 import { addFavorite, loadFavorites, removeFavorite } from "../../../lib/repositories/favorites";
 import { loadMenu } from "../../../lib/repositories/menu";
+import {
+  loadNews,
+  loadPublishedNewsBySlug,
+} from "../../../lib/repositories/news";
 import { loadSiteSettings, loadStorySteps } from "../../../lib/repositories/settings";
 import { supabaseAdmin } from "../lib/supabaseAdmin";
 import { requestChatbotReply } from "../services/chatbotService";
@@ -72,6 +76,19 @@ export async function postChat(request: Request, response: Response) {
 export async function getMenu(_request: Request, response: Response) {
   const data = await loadMenu(supabaseAdmin);
   response.json({ items: data.items, categories: data.categories });
+}
+
+export async function getNews(_request: Request, response: Response) {
+  response.json({ items: await loadNews(supabaseAdmin, true) });
+}
+
+export async function getNewsBySlug(request: Request, response: Response) {
+  const slug = assertString(request.params.slug, "Slug");
+  const item = await loadPublishedNewsBySlug(supabaseAdmin, slug);
+  if (!item) {
+    throw new HttpError(404, "Berita tidak ditemukan.", "NOT_FOUND");
+  }
+  response.json({ item });
 }
 
 export async function getSettings(_request: Request, response: Response) {

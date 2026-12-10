@@ -12,6 +12,7 @@ import { setAdminSession } from "@/lib/storage";
 const ADMIN_PAGE_LABELS: Record<string, string> = {
   "/admin/dash": "Overview",
   "/admin/home": "Kelola Beranda",
+  "/admin/berita": "Kelola Berita",
   "/admin/story": "Kelola Cerita",
   "/admin/gal": "Kelola Galeri",
   "/admin/loc": "Kelola Lokasi & Info",
@@ -30,6 +31,8 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
   const [authed, setAuthed] = useState(false);
   const currentPage = pathname.startsWith("/admin/menu")
     ? "Kelola Menu"
+    : pathname.startsWith("/admin/berita")
+      ? "Kelola Berita"
     : ADMIN_PAGE_LABELS[pathname] || "Overview";
 
   useEffect(() => {

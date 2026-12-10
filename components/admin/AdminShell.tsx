@@ -26,6 +26,12 @@ const ADMIN_NAV = [
     icon: "M5 4v5a3 3 0 0 0 6 0V4m-3 0v16m6-11v11m0-16v5a4 4 0 0 0 4 4V4",
   },
   {
+    href: "/admin/berita",
+    key: "news",
+    label: "Kelola Berita",
+    icon: "M5 4h12a2 2 0 0 1 2 2v14H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm3 4h7M8 11h7M8 14h5",
+  },
+  {
     href: "/admin/story",
     key: "story",
     label: "Kelola Cerita",
@@ -126,6 +132,8 @@ export function AdminSidebar({
         const active =
           item.key === "menu"
             ? pathname.startsWith("/admin/menu")
+            : item.key === "news"
+              ? pathname.startsWith("/admin/berita")
             : pathname === item.href;
         return (
           <Link
