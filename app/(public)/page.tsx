@@ -11,6 +11,8 @@ import {
   DEFAULT_SITE_SETTINGS,
   GALLERY_ITEMS,
   getMenuImageSrc,
+  getMenuStartingPrice,
+  getMenuVariantGroups,
   IMAGES,
 } from "@/lib/data";
 import {
@@ -195,7 +197,8 @@ export default function HomePage() {
                       <div className="home-mc-meta">{metaLabel}</div>
                     ) : null}
                     <div className="home-mc-price">
-                      Rp{m.p.toLocaleString("id-ID")}
+                      {getMenuVariantGroups(m).length ? "Mulai " : ""}
+                      Rp{getMenuStartingPrice(m).toLocaleString("id-ID")}
                     </div>
                   </article>
                 );

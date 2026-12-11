@@ -2056,6 +2056,77 @@ a.ov-stat-card:hover .ov-stat-foot > span:last-child {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.menu-variants-editor {
+  display: grid;
+  gap: 14px;
+  margin: 20px 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--ad-rule);
+}
+
+.menu-variants-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.menu-variants-heading h4 {
+  margin: 0;
+}
+
+.menu-variants-heading p,
+.menu-variants-limit {
+  margin: 4px 0 0;
+  color: var(--ad-muted);
+  font-size: 13px;
+}
+
+.menu-variant-groups {
+  display: grid;
+  gap: 12px;
+}
+
+.menu-variant-group {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  background: var(--ad-sunken);
+  border-radius: var(--ad-r-control);
+}
+
+.menu-variant-group-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.menu-variant-options {
+  display: grid;
+  gap: 10px;
+}
+
+.menu-variant-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--ad-rule);
+  border-radius: var(--ad-r-control);
+}
+
+.menu-variant-remove {
+  min-height: var(--ad-h-control);
+  justify-self: end;
+}
+
+.menu-variant-add-option {
+  justify-self: start;
+}
+
 .home-editor-layout.is-fields-only {
   grid-template-columns: minmax(0, 1fr);
 }

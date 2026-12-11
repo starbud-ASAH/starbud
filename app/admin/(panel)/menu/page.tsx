@@ -5,7 +5,11 @@ import { useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
 import { useAdminConfirm } from "@/components/admin/confirm";
 import { useAdminToast } from "@/components/admin/toast";
-import { getMenuImageSrc } from "@/lib/data";
+import {
+  getMenuImageSrc,
+  getMenuStartingPrice,
+  getMenuVariantGroups,
+} from "@/lib/data";
 import {
   saveMenuItems,
   useMenuCategories,
@@ -246,7 +250,10 @@ export default function AdminMenuPage() {
                   <td className="menu-item-category">
                     {categories[item.c] ?? "Tanpa kategori"}
                   </td>
-                  <td className="menu-item-price">{rp(item.p)}</td>
+                  <td className="menu-item-price">
+                    {getMenuVariantGroups(item).length ? "Mulai " : ""}
+                    {rp(getMenuStartingPrice(item))}
+                  </td>
                   <td>
                     <button
                       type="button"

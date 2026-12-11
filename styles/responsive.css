@@ -797,6 +797,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .ad .menu-variant-group-heading,
+  .ad .menu-variant-option {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
 }
 
 @media (prefers-reduced-motion: reduce) {

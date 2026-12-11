@@ -1,4 +1,8 @@
-import type { MenuItem } from "./data";
+import {
+  getMenuStartingPrice,
+  getMenuVariantGroups,
+  type MenuItem,
+} from "./data";
 import { rp } from "./utils";
 
 export const CHATBOT_GREETING =
@@ -54,7 +58,10 @@ export function getChatbotReply(query: string, menu: MenuItem[]): string {
     const sample = menu
       .filter((m) => m.on)
       .slice(0, 4)
-      .map((m) => `${m.n} (${rp(m.p)})`)
+      .map(
+        (m) =>
+          `${m.n} (${getMenuVariantGroups(m).length ? "mulai " : ""}${rp(getMenuStartingPrice(m))})`,
+      )
       .join(", ");
     return sample
       ? `Beberapa menu andalan kami: ${sample}. Cek halaman Menu untuk daftar lengkapnya.`

@@ -8,17 +8,30 @@ import { useAdminToast } from "./toast";
 import { AdminFilePicker, AdminNotice } from "./ui";
 import {
   getMenuImageSrc,
+  getMenuVariantGroups,
   type ImageKey,
   type MenuItem,
+  type MenuVariantGroup,
 } from "@/lib/data";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
 import {
   prependActivityLog,
   saveMenuItems,
+  useMenuLoadStatus,
   useMenuCategories,
   useMenuItems,
 } from "@/lib/storage";
 import { rp } from "@/lib/utils";
+
+interface MenuVariantOptionDraft {
+  name: string;
+  priceAdjustment: string;
+}
+
+interface MenuVariantGroupDraft {
+  name: string;
+  options: MenuVariantOptionDraft[];
+}
 
 function MenuFormFields({
   existing,
@@ -33,6 +46,17 @@ function MenuFormFields({
   const [name, setName] = useState(existing?.n ?? "");
   const [category, setCategory] = useState(existing?.c ?? 0);
   const [price, setPrice] = useState(existing ? String(existing.p) : "");
+  const [variants, setVariants] = useState<MenuVariantGroupDraft[]>(
+    existing
+      ? getMenuVariantGroups(existing).map((group) => ({
+          name: group.name,
+          options: group.options.map((option) => ({
+            name: option.name,
+            priceAdjustment: String(option.priceAdjustment),
+          })),
+        }))
+      : [],
+  );
   const [description, setDescription] = useState(existing?.d ?? "");
   const [tags, setTags] = useState(existing?.t ?? "");
   const [fav, setFav] = useState(Boolean(existing?.fav));
@@ -71,6 +95,85 @@ function MenuFormFields({
       toast.error("Harga harus berupa bilangan bulat Rp 0 atau lebih.");
       return;
     }
+    const parsedVariants: MenuVariantGroup[] = [];
+    for (const [groupIndex, group] of variants.entries()) {
+      const groupName = group.name.trim();
+      if (!groupName) {
+        toast.error(`Nama grup varian ke-${groupIndex + 1} wajib diisi.`);
+        return;
+      }
+      if (!group.options.length) {
+        toast.error(`Grup "${groupName}" harus memiliki minimal satu opsi.`);
+        return;
+      }
+      const parsedOptions: MenuVariantGroup["options"] = [];
+      for (const [optionIndex, option] of group.options.entries()) {
+        const optionName = option.name.trim();
+        const priceAdjustment = Number(option.priceAdjustment);
+        if (!optionName) {
+          toast.error(
+            `Nama opsi ke-${optionIndex + 1} pada grup "${groupName}" wajib diisi.`,
+          );
+          return;
+        }
+        if (
+          !Number.isSafeInteger(priceAdjustment) ||
+          priceAdjustment < -1_000_000_000 ||
+          priceAdjustment > 1_000_000_000
+        ) {
+          toast.error(
+            `Penyesuaian harga opsi "${optionName}" harus berupa bilangan bulat.`,
+          );
+          return;
+        }
+        parsedOptions.push({ name: optionName, priceAdjustment });
+      }
+      if (
+        new Set(
+          parsedOptions.map((option) =>
+            option.name.toLocaleLowerCase("id-ID"),
+          ),
+        ).size !== parsedOptions.length
+      ) {
+        toast.error(`Nama opsi di grup "${groupName}" harus berbeda.`);
+        return;
+      }
+      parsedVariants.push({ name: groupName, options: parsedOptions });
+    }
+    if (
+      new Set(
+        parsedVariants.map((group) => group.name.toLocaleLowerCase("id-ID")),
+      ).size !== parsedVariants.length
+    ) {
+      toast.error("Nama setiap grup varian harus berbeda.");
+      return;
+    }
+    const minimumPrice =
+      numericPrice +
+      parsedVariants.reduce(
+        (sum, group) =>
+          sum +
+          Math.min(
+            ...group.options.map((option) => option.priceAdjustment),
+          ),
+        0,
+      );
+    const maximumPrice =
+      numericPrice +
+      parsedVariants.reduce(
+        (sum, group) =>
+          sum +
+          Math.max(
+            ...group.options.map((option) => option.priceAdjustment),
+          ),
+        0,
+      );
+    if (minimumPrice < 0 || maximumPrice > 1_000_000_000) {
+      toast.error(
+        "Harga akhir setelah memilih varian harus Rp 0 sampai Rp 1.000.000.000.",
+      );
+      return;
+    }
     const featuredCount = menu.filter(
       (item) =>
         Boolean(item.fav && item.on) && item.id !== existing?.id,
@@ -84,6 +187,7 @@ function MenuFormFields({
       n: trimmedName,
       d: description.trim(),
       p: numericPrice,
+      variants: parsedVariants,
       c: category,
       i: imageKey,
       image: uploadedImage || undefined,
@@ -139,7 +243,7 @@ function MenuFormFields({
               </select>
             </div>
             <div>
-              <label htmlFor="m-price">Harga (Rp) *</label>
+              <label htmlFor="m-price">Harga dasar (Rp) *</label>
               <input
                 id="m-price"
                 type="number"
@@ -150,6 +254,215 @@ function MenuFormFields({
                 onChange={(e) => setPrice(e.target.value)}
               />
             </div>
+          </div>
+          <div className="menu-variants-editor">
+            <div className="menu-variants-heading">
+              <div>
+                <h4>Opsi varian / ukuran</h4>
+                <p>
+                  Harga akhir = harga dasar + penyesuaian dari satu opsi tiap
+                  grup. Nilai negatif memberi potongan.
+                </p>
+                <p>
+                  Varian yang terdeteksi dari nama, deskripsi, atau tag juga
+                  ditampilkan di sini.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn o"
+                disabled={variants.length >= 8}
+                onClick={() =>
+                  setVariants((current) => [
+                    ...current,
+                    {
+                      name: "",
+                      options: [{ name: "", priceAdjustment: "0" }],
+                    },
+                  ])
+                }
+              >
+                Tambah grup
+              </button>
+            </div>
+            <div className="menu-variant-groups">
+              {variants.map((group, groupIndex) => (
+                <section className="menu-variant-group" key={groupIndex}>
+                  <div className="menu-variant-group-heading">
+                    <div>
+                      <label htmlFor={`m-variant-group-${groupIndex}`}>
+                        Nama grup
+                      </label>
+                      <input
+                        id={`m-variant-group-${groupIndex}`}
+                        required
+                        maxLength={60}
+                        value={group.name}
+                        placeholder="Contoh: Penyajian"
+                        onChange={(event) =>
+                          setVariants((current) =>
+                            current.map((item, itemIndex) =>
+                              itemIndex === groupIndex
+                                ? { ...item, name: event.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      className="btn o"
+                      aria-label={`Hapus grup ${group.name || groupIndex + 1}`}
+                      onClick={() =>
+                        setVariants((current) =>
+                          current.filter(
+                            (_, itemIndex) => itemIndex !== groupIndex,
+                          ),
+                        )
+                      }
+                    >
+                      Hapus grup
+                    </button>
+                  </div>
+                  <div className="menu-variant-options">
+                    {group.options.map((option, optionIndex) => (
+                      <div
+                        className="menu-variant-option"
+                        key={`${groupIndex}-${optionIndex}`}
+                      >
+                        <div>
+                          <label
+                            htmlFor={`m-variant-option-${groupIndex}-${optionIndex}`}
+                          >
+                            Nama opsi
+                          </label>
+                          <input
+                            id={`m-variant-option-${groupIndex}-${optionIndex}`}
+                            required
+                            maxLength={60}
+                            value={option.name}
+                            placeholder={
+                              group.name.toLocaleLowerCase("id-ID") ===
+                              "penyajian"
+                                ? "Contoh: Panas"
+                                : "Contoh: Kecil"
+                            }
+                            onChange={(event) =>
+                              setVariants((current) =>
+                                current.map((item, itemIndex) =>
+                                  itemIndex === groupIndex
+                                    ? {
+                                        ...item,
+                                        options: item.options.map(
+                                          (entry, entryIndex) =>
+                                            entryIndex === optionIndex
+                                              ? {
+                                                  ...entry,
+                                                  name: event.target.value,
+                                                }
+                                              : entry,
+                                        ),
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor={`m-variant-adjustment-${groupIndex}-${optionIndex}`}
+                          >
+                            Penyesuaian harga (Rp)
+                          </label>
+                          <input
+                            id={`m-variant-adjustment-${groupIndex}-${optionIndex}`}
+                            required
+                            type="number"
+                            min={-1_000_000_000}
+                            max={1_000_000_000}
+                            step={1}
+                            value={option.priceAdjustment}
+                            onChange={(event) =>
+                              setVariants((current) =>
+                                current.map((item, itemIndex) =>
+                                  itemIndex === groupIndex
+                                    ? {
+                                        ...item,
+                                        options: item.options.map(
+                                          (entry, entryIndex) =>
+                                            entryIndex === optionIndex
+                                              ? {
+                                                  ...entry,
+                                                  priceAdjustment:
+                                                    event.target.value,
+                                                }
+                                              : entry,
+                                        ),
+                                      }
+                                    : item,
+                                ),
+                              )
+                            }
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          className="btn o menu-variant-remove"
+                          aria-label={`Hapus opsi ${optionIndex + 1} dari grup ${group.name || groupIndex + 1}`}
+                          disabled={group.options.length === 1}
+                          onClick={() =>
+                            setVariants((current) =>
+                              current.map((item, itemIndex) =>
+                                itemIndex === groupIndex
+                                  ? {
+                                      ...item,
+                                      options: item.options.filter(
+                                        (_, entryIndex) =>
+                                          entryIndex !== optionIndex,
+                                      ),
+                                    }
+                                  : item,
+                              ),
+                            )
+                          }
+                        >
+                          Hapus opsi
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn o menu-variant-add-option"
+                    disabled={group.options.length >= 20}
+                    onClick={() =>
+                      setVariants((current) =>
+                        current.map((item, itemIndex) =>
+                          itemIndex === groupIndex
+                            ? {
+                                ...item,
+                                options: [
+                                  ...item.options,
+                                  { name: "", priceAdjustment: "0" },
+                                ],
+                              }
+                            : item,
+                        ),
+                      )
+                    }
+                  >
+                    Tambah opsi
+                  </button>
+                </section>
+              ))}
+            </div>
+            {variants.length >= 8 ? (
+              <p className="menu-variants-limit">
+                Maksimal 8 grup per menu.
+              </p>
+            ) : null}
           </div>
           <label htmlFor="m-desc">Deskripsi</label>
           <textarea
@@ -226,10 +539,41 @@ function MenuFormFields({
 
 export function MenuForm({ menuId }: { menuId?: number }) {
   const menu = useMenuItems();
+  const menuLoadStatus = useMenuLoadStatus();
   const existing =
     menuId !== undefined
       ? menu.find((item) => item.id === menuId)
       : undefined;
+
+  if (menuLoadStatus === "loading") {
+    return (
+      <AdminPage
+        title="Memuat data menu"
+        description="Menyiapkan data terbaru sebelum formulir dibuka."
+      >
+        <AdminNotice>Memuat data menu dari server…</AdminNotice>
+      </AdminPage>
+    );
+  }
+
+  if (menuLoadStatus === "error") {
+    return (
+      <AdminPage
+        title="Data menu tidak tersedia"
+        description="Formulir menu belum dapat dibuka."
+      >
+        <AdminNotice tone="error">
+          Data menu gagal dimuat dari server. Muat ulang halaman untuk mencoba
+          lagi.
+        </AdminNotice>
+        <div className="menu-form-actions">
+          <Link className="btn o" href="/admin/menu">
+            Kembali ke menu
+          </Link>
+        </div>
+      </AdminPage>
+    );
+  }
 
   if (menuId !== undefined && !existing) {
     return (

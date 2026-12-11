@@ -5,6 +5,7 @@ import {
   INITIAL_MENU,
   type ImageKey,
   type MenuItem,
+  normalizeMenuVariants,
 } from "@/lib/data";
 
 interface MenuRow {
@@ -18,6 +19,7 @@ interface MenuRow {
   aktif: boolean;
   is_favorit: boolean;
   tags: string | null;
+  variants: unknown;
 }
 
 interface CategoryRow {
@@ -34,7 +36,7 @@ interface MenuState {
 }
 
 const MENU_COLUMNS =
-  "id,nama,deskripsi,harga,kategori_id,foto_url,urutan,aktif,is_favorit,tags";
+  "id,nama,deskripsi,harga,kategori_id,foto_url,urutan,aktif,is_favorit,tags,variants";
 
 function imageKeyFromSrc(src: string | null): ImageKey {
   if (!src) return "a";
@@ -59,6 +61,7 @@ function rowToMenuItem(
     n: row.nama,
     d: row.deskripsi ?? "",
     p: Number(row.harga) || 0,
+    variants: normalizeMenuVariants(row.variants, Number(row.harga) || 0),
     c: categoryIndexById.get(Number(row.kategori_id)) ?? 0,
     i: imageKeyFromSrc(row.foto_url),
     image: customImageFromSrc(row.foto_url),
@@ -128,6 +131,7 @@ function menuItemToRow(item: MenuItem, categoryIds: number[], urutan: number) {
     nama: item.n.trim(),
     deskripsi: item.d,
     harga: Math.max(0, Math.round(item.p)),
+    variants: item.variants ?? [],
     kategori_id: categoryIds[item.c] ?? categoryIds[0],
     foto_url: item.image || IMAGES[item.i] || IMAGES.a,
     urutan,
@@ -148,6 +152,7 @@ function sameMenuData(
     firstRow.nama === secondRow.nama &&
     firstRow.deskripsi === secondRow.deskripsi &&
     firstRow.harga === secondRow.harga &&
+    JSON.stringify(firstRow.variants) === JSON.stringify(secondRow.variants) &&
     firstRow.kategori_id === secondRow.kategori_id &&
     firstRow.foto_url === secondRow.foto_url &&
     firstRow.aktif === secondRow.aktif &&

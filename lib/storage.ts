@@ -6,6 +6,7 @@ import {
   DEFAULT_LOGS,
   DEFAULT_PROMO,
   INITIAL_MENU,
+  normalizeMenuVariants,
   type MenuItem,
   type PromoBeranda,
   type SiteSettings,
@@ -48,6 +49,7 @@ export type { GalleryRecord, HeroSlideRecord, PromoBeranda, StoryStepRecord };
 
 interface AppState {
   menu: MenuItem[];
+  menuLoadStatus: "loading" | "ready" | "error";
   categories: string[];
   favorites: number[];
   settings: SiteSettings;
@@ -86,6 +88,7 @@ let customLogs: string[] = [];
 
 const state: AppState = {
   menu: INITIAL_MENU,
+  menuLoadStatus: "loading",
   categories: DEFAULT_CATEGORIES,
   favorites: EMPTY_FAVS,
   settings: EMPTY_SETTINGS,
@@ -96,6 +99,13 @@ const state: AppState = {
   heroSlides: EMPTY_HERO_SLIDES,
   storySteps: EMPTY_STORY_STEPS,
 };
+
+function normalizeMenuItems(items: MenuItem[]): MenuItem[] {
+  return items.map((item) => ({
+    ...item,
+    variants: normalizeMenuVariants(item.variants, item.p),
+  }));
+}
 
 const listeners = new Set<() => void>();
 let started = false;
@@ -156,7 +166,9 @@ function visitorId(): string | null {
 
 function hydrateFromCache() {
   const menu = readCache<MenuItem[] | null>(CACHE_KEYS.menu, null);
-  if (Array.isArray(menu) && menu.length) state.menu = menu;
+  if (Array.isArray(menu) && menu.length) {
+    state.menu = normalizeMenuItems(menu);
+  }
   const categories = readCache<string[] | null>(CACHE_KEYS.categories, null);
   if (Array.isArray(categories) && categories.length) state.categories = categories;
   const favorites = readCache<number[] | null>(CACHE_KEYS.favorites, null);
@@ -185,9 +197,28 @@ function pruneFavorites() {
   writeCache(CACHE_KEYS.favorites, next);
 }
 
+function syncMenuFromStorage(event: StorageEvent) {
+  if (event.key !== CACHE_KEYS.menu || !event.newValue) return;
+
+  try {
+    const menu: unknown = JSON.parse(event.newValue);
+    if (!Array.isArray(menu)) {
+      throw new Error("Format cache menu tidak valid.");
+    }
+
+    state.menu = normalizeMenuItems(menu as MenuItem[]);
+    state.menuLoadStatus = "ready";
+    pruneFavorites();
+    emit();
+  } catch (error) {
+    console.error("[storage] gagal menyinkronkan menu antar tab:", error);
+  }
+}
+
 function start() {
   if (started) return;
   started = true;
+  window.addEventListener("storage", syncMenuFromStorage);
   hydrateFromCache();
   emit();
   void bootstrap();
@@ -195,9 +226,13 @@ function start() {
 
 async function bootstrap() {
   const vId = visitorId();
+  let menuLoaded = false;
   try {
     const data = await fetchBootstrap(vId ?? undefined);
-    const menu = Array.isArray(data.menu) ? (data.menu as MenuItem[]) : state.menu;
+    const menu = Array.isArray(data.menu)
+      ? normalizeMenuItems(data.menu as MenuItem[])
+      : state.menu;
+    menuLoaded = Array.isArray(data.menu);
     const categories = Array.isArray(data.categories) && data.categories.length ? (data.categories as string[]) : state.categories;
     state.menu = menu;
     state.categories = categories;
@@ -220,12 +255,15 @@ async function bootstrap() {
     console.error("[api] gagal memuat bootstrap:", error);
     try {
       const menuData = await fetchMenuData();
-      state.menu = menuData.items as MenuItem[];
+      state.menu = normalizeMenuItems(menuData.items as MenuItem[]);
       state.categories = menuData.categories.length ? menuData.categories : DEFAULT_CATEGORIES;
+      menuLoaded = true;
       writeCache(CACHE_KEYS.menu, state.menu);
       writeCache(CACHE_KEYS.categories, state.categories);
       pruneFavorites();
-    } catch {}
+    } catch (error) {
+      console.error("[api] gagal memuat menu:", error);
+    }
     try {
       const settingsData = await fetchSiteSettings();
       state.settings = settingsData.settings;
@@ -259,6 +297,7 @@ async function bootstrap() {
       } catch {}
     }
   }
+  state.menuLoadStatus = menuLoaded ? "ready" : "error";
   emit();
 }
 
@@ -285,6 +324,9 @@ function useStore<T>(selector: (snapshot: AppState) => T, serverSnapshot: T) {
 }
 
 export function useMenuItems(): MenuItem[] { return useStore((s) => s.menu, INITIAL_MENU); }
+export function useMenuLoadStatus(): AppState["menuLoadStatus"] {
+  return useStore((s) => s.menuLoadStatus, "loading");
+}
 export function useMenuCategories(): string[] { return useStore((s) => s.categories, DEFAULT_CATEGORIES); }
 
 export async function saveMenuItems(items: MenuItem[]): Promise<boolean> {
@@ -298,7 +340,8 @@ export async function saveMenuItems(items: MenuItem[]): Promise<boolean> {
   emit();
   try {
     const saved = await saveMenuData(items);
-    state.menu = saved.items as MenuItem[];
+    state.menu = normalizeMenuItems(saved.items as MenuItem[]);
+    state.menuLoadStatus = "ready";
     state.categories = saved.categories.length ? saved.categories : DEFAULT_CATEGORIES;
     writeCache(CACHE_KEYS.menu, state.menu);
     writeCache(CACHE_KEYS.categories, state.categories);

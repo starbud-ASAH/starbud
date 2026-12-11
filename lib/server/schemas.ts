@@ -128,6 +128,26 @@ export const slugSchema = z
     "Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.",
   );
 
+const menuVariantOptionSchema = z.object({
+  name: requiredText("Nama opsi", 60),
+  priceAdjustment: z
+    .number({ invalid_type_error: "Penyesuaian harga harus berupa angka." })
+    .int("Penyesuaian harga harus bilangan bulat.")
+    .min(-1_000_000_000, "Potongan harga terlalu besar.")
+    .max(1_000_000_000, "Tambahan harga terlalu besar."),
+});
+
+const menuVariantGroupSchema = z.object({
+  name: requiredText("Nama grup varian", 60),
+  options: z
+    .array(menuVariantOptionSchema, {
+      required_error: "Opsi dalam grup wajib diisi.",
+      invalid_type_error: "Daftar opsi tidak valid.",
+    })
+    .min(1, "Setiap grup varian harus memiliki minimal satu opsi.")
+    .max(20, "Setiap grup maksimal 20 opsi."),
+});
+
 export const menuItemSchema = z.object({
   id: z
     .number({ invalid_type_error: "ID menu tidak valid." })
@@ -140,6 +160,12 @@ export const menuItemSchema = z.object({
     .int("Harga menu harus bilangan bulat.")
     .min(0, "Harga menu tidak boleh negatif.")
     .max(1_000_000_000, "Harga menu terlalu besar."),
+  variants: z
+    .array(menuVariantGroupSchema, {
+      invalid_type_error: "Daftar grup varian tidak valid.",
+    })
+    .max(8, "Jumlah grup varian maksimal 8.")
+    .optional(),
   c: z
     .number({ invalid_type_error: "Kategori menu tidak valid." })
     .int("Kategori menu tidak valid.")
@@ -162,6 +188,50 @@ export const menuItemSchema = z.object({
     z.boolean(),
     z.coerce.number().int().min(0, "Status menu andalan tidak valid.").max(2),
   ]),
+}).superRefine((item, ctx) => {
+  const groupNames = new Set<string>();
+  let minimumPrice = item.p;
+  let maximumPrice = item.p;
+
+  for (const [groupIndex, group] of (item.variants ?? []).entries()) {
+    const normalizedGroupName = group.name.toLocaleLowerCase("id-ID");
+    if (groupNames.has(normalizedGroupName)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["variants", groupIndex, "name"],
+        message: "Nama setiap grup varian harus berbeda.",
+      });
+    }
+    groupNames.add(normalizedGroupName);
+
+    const optionNames = new Set<string>();
+    for (const [optionIndex, option] of group.options.entries()) {
+      const normalizedOptionName = option.name.toLocaleLowerCase("id-ID");
+      if (optionNames.has(normalizedOptionName)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["variants", groupIndex, "options", optionIndex, "name"],
+          message: "Nama opsi dalam grup harus berbeda.",
+        });
+      }
+      optionNames.add(normalizedOptionName);
+    }
+
+    minimumPrice += Math.min(
+      ...group.options.map((option) => option.priceAdjustment),
+    );
+    maximumPrice += Math.max(
+      ...group.options.map((option) => option.priceAdjustment),
+    );
+  }
+
+  if (minimumPrice < 0 || maximumPrice > 1_000_000_000) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["variants"],
+      message: "Harga akhir setelah memilih varian harus Rp 0 sampai Rp 1.000.000.000.",
+    });
+  }
 });
 
 export const menuPayloadSchema = z.object({

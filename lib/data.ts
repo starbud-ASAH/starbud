@@ -40,11 +40,22 @@ export type ImageKey = keyof typeof IMAGES;
 
 export const MENU_IMAGE_KEYS = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
 
+export interface MenuVariantOption {
+  name: string;
+  priceAdjustment: number;
+}
+
+export interface MenuVariantGroup {
+  name: string;
+  options: MenuVariantOption[];
+}
+
 export interface MenuItem {
   id: number;
   n: string;
   d: string;
   p: number;
+  variants?: MenuVariantGroup[];
   c: number;
   i: ImageKey;
   image?: string;
@@ -55,6 +66,124 @@ export interface MenuItem {
 
 export function getMenuImageSrc(item: Pick<MenuItem, "i" | "image">): string {
   return item.image || IMAGES[item.i] || IMAGES.a;
+}
+
+export function getMenuStartingPrice(item: MenuItem): number {
+  return (
+    item.p +
+    getMenuVariantGroups(item).reduce(
+      (total, group) =>
+        total +
+        (group.options.length
+          ? Math.min(
+              ...group.options.map((option) => option.priceAdjustment),
+            )
+          : 0),
+      0,
+    )
+  );
+}
+
+export function getMenuVariantGroups(item: MenuItem): MenuVariantGroup[] {
+  if (item.variants?.length) return item.variants;
+
+  const menuText = `${item.n} ${item.d} ${item.t}`
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .toLocaleLowerCase("id-ID");
+  const groups: MenuVariantGroup[] = [];
+
+  if (/\bkecil\b/.test(menuText) && /\bbesar\b/.test(menuText)) {
+    groups.push({
+      name: "Ukuran",
+      options: ["Kecil", "Besar"].map((name) => ({
+        name,
+        priceAdjustment: 0,
+      })),
+    });
+  }
+
+  if (
+    /\b(panas|hangat)\b/.test(menuText) &&
+    /\b(dingin|es)\b/.test(menuText)
+  ) {
+    groups.push({
+      name: "Penyajian",
+      options: ["Hangat", "Es"].map((name) => ({
+        name,
+        priceAdjustment: 0,
+      })),
+    });
+  }
+
+  return groups;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function isMenuVariantOption(value: unknown): value is MenuVariantOption {
+  return (
+    isRecord(value) &&
+    typeof value.name === "string" &&
+    typeof value.priceAdjustment === "number" &&
+    Number.isSafeInteger(value.priceAdjustment)
+  );
+}
+
+function isMenuVariantGroup(value: unknown): value is MenuVariantGroup {
+  return (
+    isRecord(value) &&
+    typeof value.name === "string" &&
+    Array.isArray(value.options) &&
+    value.options.every(isMenuVariantOption)
+  );
+}
+
+function isLegacyMenuVariant(
+  value: unknown,
+): value is { name: string; price: number } {
+  return (
+    isRecord(value) &&
+    typeof value.name === "string" &&
+    typeof value.price === "number" &&
+    Number.isSafeInteger(value.price)
+  );
+}
+
+export function normalizeMenuVariants(
+  value: unknown,
+  basePrice: number,
+): MenuVariantGroup[] {
+  if (!Array.isArray(value) || value.length === 0) return [];
+
+  if (value.every(isMenuVariantGroup)) {
+    return value.map((group) => {
+      if (!isMenuVariantGroup(group)) {
+        throw new Error("Format grup varian menu tidak valid.");
+      }
+      return group;
+    });
+  }
+
+  if (value.every(isLegacyMenuVariant)) {
+    return [
+      {
+        name: "Varian",
+        options: value.map((variant) => {
+          if (!isLegacyMenuVariant(variant)) {
+            throw new Error("Format varian menu lama tidak valid.");
+          }
+          return {
+            name: variant.name,
+            priceAdjustment: variant.price - basePrice,
+          };
+        }),
+      },
+    ];
+  }
+
+  throw new Error("Format varian menu tidak valid.");
 }
 
 export const CATEGORIES = [
@@ -195,6 +324,7 @@ export const NAV_LINKS = [
   { href: "/", key: "", label: "Beranda" },
   { href: "/cerita", key: "cerita", label: "Cerita Kopi" },
   { href: "/menu", key: "menu", label: "Menu" },
+  { href: "/berita", key: "berita", label: "Berita" },
   { href: "/galeri", key: "galeri", label: "Galeri Suasana" },
   { href: "/lokasi", key: "lokasi", label: "Lokasi & Info" },
   { href: "/faq", key: "faq", label: "FAQ" },

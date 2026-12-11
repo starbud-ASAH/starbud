@@ -9,6 +9,8 @@ import {
 import {
   DEFAULT_SITE_SETTINGS,
   getMenuImageSrc,
+  getMenuStartingPrice,
+  getMenuVariantGroups,
 } from "@/lib/data";
 import { useGalleryItems, useMenuItems } from "@/lib/storage";
 import { rp } from "@/lib/utils";
@@ -80,7 +82,10 @@ function FeaturedMenuPreview() {
               <img src={getMenuImageSrc(item)} alt={item.n} />
               <div>
                 <b>{item.n}</b>
-                <span>{rp(item.p)}</span>
+                <span>
+                  {getMenuVariantGroups(item).length ? "Mulai " : ""}
+                  {rp(getMenuStartingPrice(item))}
+                </span>
               </div>
             </article>
           ))}

@@ -5,7 +5,12 @@ import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { usePublicShell } from "@/components/public/PublicShellContext";
-import { getMenuImageSrc, type MenuItem } from "@/lib/data";
+import {
+  getMenuImageSrc,
+  getMenuStartingPrice,
+  getMenuVariantGroups,
+  type MenuItem,
+} from "@/lib/data";
 import {
   useMenuCategories,
   useMenuItems,
@@ -18,32 +23,6 @@ const FEATURED_ORDER: Record<string, number> = {
   c: 2,
   d: 3,
 };
-
-type MenuSize = "Kecil" | "Besar";
-type MenuTemperature = "Hangat" | "Es";
-
-interface MenuVariants {
-  sizes: MenuSize[];
-  temperatures: MenuTemperature[];
-}
-
-function getMenuVariants(item: MenuItem): MenuVariants | null {
-  const menuText = `${item.n} ${item.d} ${item.t}`
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .toLocaleLowerCase("id-ID");
-  const sizes: MenuSize[] =
-    /\bkecil\b/.test(menuText) && /\bbesar\b/.test(menuText)
-      ? ["Kecil", "Besar"]
-      : [];
-  const temperatures: MenuTemperature[] =
-    /\b(panas|hangat)\b/.test(menuText) && /\b(dingin|es)\b/.test(menuText)
-      ? ["Hangat", "Es"]
-      : [];
-
-  return sizes.length || temperatures.length
-    ? { sizes, temperatures }
-    : null;
-}
 
 function formatMenuMeta(tagString: string): string {
   return tagString
@@ -114,9 +93,9 @@ export default function MenuPage() {
   const [selectedMenuItem, setSelectedMenuItem] = useState<MenuItem | null>(
     null,
   );
-  const [selectedSize, setSelectedSize] = useState<MenuSize | null>(null);
-  const [selectedTemperature, setSelectedTemperature] =
-    useState<MenuTemperature | null>(null);
+  const [selectedVariantIndexes, setSelectedVariantIndexes] = useState<
+    number[]
+  >([]);
   const variantDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -131,11 +110,10 @@ export default function MenuPage() {
   }, [selectedMenuItem]);
 
   const openMenuVariants = (item: MenuItem) => {
-    const variants = getMenuVariants(item);
-    if (!variants) return;
+    const variants = getMenuVariantGroups(item);
+    if (!variants.length) return;
 
-    setSelectedSize(variants.sizes[0] ?? null);
-    setSelectedTemperature(variants.temperatures[0] ?? null);
+    setSelectedVariantIndexes(variants.map(() => 0));
     setSelectedMenuItem(item);
   };
 
@@ -156,8 +134,23 @@ export default function MenuPage() {
     topFavorites[0];
   const featuredIndex = featuredItem ? topFavorites.indexOf(featuredItem) : 0;
   const selectedMenuVariants = selectedMenuItem
-    ? getMenuVariants(selectedMenuItem)
-    : null;
+    ? getMenuVariantGroups(selectedMenuItem)
+    : [];
+  const selectedOptions = selectedMenuVariants.map(
+    (group, index) => group.options[selectedVariantIndexes[index] ?? 0],
+  );
+  const selectedMenuPrice =
+    (selectedMenuItem?.p ?? 0) +
+    selectedOptions.reduce(
+      (total, option) => total + (option?.priceAdjustment ?? 0),
+      0,
+    );
+  const selectedVariantLabel = selectedMenuVariants
+    .map(
+      (group, index) =>
+        `${group.name}: ${group.options[selectedVariantIndexes[index] ?? 0]?.name ?? ""}`,
+    )
+    .join(" / ");
   const totalActiveMenu = menu.filter((item) => item.on).length;
 
   const moveFeatured = (direction: -1 | 1) => {
@@ -197,7 +190,8 @@ export default function MenuPage() {
                   <h3>{featuredItem.n}</h3>
                   <p className="menu-featured-desc">{featuredItem.d}</p>
                   <p className="menu-featured-price">
-                    {rp(featuredItem.p)}
+                    {getMenuVariantGroups(featuredItem).length ? "Mulai " : ""}
+                    {rp(getMenuStartingPrice(featuredItem))}
                   </p>
                 </div>
 
@@ -346,21 +340,23 @@ export default function MenuPage() {
                 <div className="menu-list">
                   {items.map((item) => {
                     const metaLabel = formatMenuMeta(item.t);
-                    const variants = getMenuVariants(item);
+                    const variants = getMenuVariantGroups(item);
                     return (
                       <article
-                        className={`menu-card${variants ? " is-selectable" : ""}`}
+                        className={`menu-card${variants.length ? " is-selectable" : ""}`}
                         key={item.id}
-                        role={variants ? "button" : undefined}
-                        tabIndex={variants ? 0 : undefined}
+                        role={variants.length ? "button" : undefined}
+                        tabIndex={variants.length ? 0 : undefined}
                         aria-label={
-                          variants ? `Pilih varian ${item.n}` : undefined
+                          variants.length ? `Pilih varian ${item.n}` : undefined
                         }
                         onClick={
-                          variants ? () => openMenuVariants(item) : undefined
+                          variants.length
+                            ? () => openMenuVariants(item)
+                            : undefined
                         }
                         onKeyDown={
-                          variants
+                          variants.length
                             ? (event) => {
                                 if (
                                   event.key === "Enter" ||
@@ -381,7 +377,10 @@ export default function MenuPage() {
                         <div className="menu-card-body">
                           <div className="menu-card-title">
                             <h4>{item.n}</h4>
-                            <strong>{rp(item.p)}</strong>
+                            <strong>
+                              {variants.length ? "Mulai " : ""}
+                              {rp(getMenuStartingPrice(item))}
+                            </strong>
                           </div>
                           <p className="menu-card-desc">{item.d}</p>
                           <div className="menu-card-foot">
@@ -392,7 +391,7 @@ export default function MenuPage() {
                             ) : (
                               <span />
                             )}
-                            {variants ? (
+                            {variants.length ? (
                               <span className="menu-card-action">
                                 Pilih varian
                               </span>
@@ -447,7 +446,7 @@ export default function MenuPage() {
           }
         }}
       >
-        {selectedMenuItem && selectedMenuVariants ? (
+        {selectedMenuItem && selectedMenuVariants.length ? (
           <div className="menu-dialog-inner">
             <header className="menu-dialog-head">
               <div>
@@ -489,54 +488,42 @@ export default function MenuPage() {
               </div>
             </div>
 
-            {selectedMenuVariants.sizes.length ? (
-              <fieldset className="menu-choice-group">
-                <legend>Ukuran</legend>
+            {selectedMenuVariants.map((group, groupIndex) => (
+              <fieldset className="menu-choice-group" key={group.name}>
+                <legend>{group.name}</legend>
                 <div className="menu-choice-row">
-                  {selectedMenuVariants.sizes.map((size) => (
+                  {group.options.map((option, optionIndex) => (
                     <button
-                      key={size}
+                      key={option.name}
                       type="button"
-                      className={`menu-choice${selectedSize === size ? " is-selected" : ""}`}
-                      aria-pressed={selectedSize === size}
-                      onClick={() => setSelectedSize(size)}
+                      className={`menu-choice${selectedVariantIndexes[groupIndex] === optionIndex ? " is-selected" : ""}`}
+                      aria-pressed={
+                        selectedVariantIndexes[groupIndex] === optionIndex
+                      }
+                      onClick={() =>
+                        setSelectedVariantIndexes((current) =>
+                          current.map((selectedIndex, index) =>
+                            index === groupIndex ? optionIndex : selectedIndex,
+                          ),
+                        )
+                      }
                     >
-                      {size}
+                      {option.name}
+                      {option.priceAdjustment !== 0
+                        ? ` (${option.priceAdjustment > 0 ? "+" : "−"}${rp(Math.abs(option.priceAdjustment))})`
+                        : ""}
                     </button>
                   ))}
                 </div>
               </fieldset>
-            ) : null}
-
-            {selectedMenuVariants.temperatures.length ? (
-              <fieldset className="menu-choice-group">
-                <legend>Penyajian</legend>
-                <div className="menu-choice-row">
-                  {selectedMenuVariants.temperatures.map((temperature) => (
-                    <button
-                      key={temperature}
-                      type="button"
-                      className={`menu-choice${selectedTemperature === temperature ? " is-selected" : ""}`}
-                      aria-pressed={selectedTemperature === temperature}
-                      onClick={() => setSelectedTemperature(temperature)}
-                    >
-                      {temperature}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-            ) : null}
+            ))}
 
             <div className="menu-dialog-summary">
               <div>
-                <span>
-                  {[selectedSize, selectedTemperature]
-                    .filter(Boolean)
-                    .join(" / ") || "Harga"}
-                </span>
-                <strong>{rp(selectedMenuItem.p)}</strong>
+                <span>{selectedVariantLabel || "Harga dasar"}</span>
+                <strong>{rp(selectedMenuPrice)}</strong>
               </div>
-              <p>Harga tetap sama untuk setiap pilihan.</p>
+              <p>Harga dasar ditambah penyesuaian dari opsi terpilih.</p>
             </div>
           </div>
         ) : null}
