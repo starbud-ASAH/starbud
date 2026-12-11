@@ -2,7 +2,6 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { SignJWT } from "jose";
 import { NextResponse, type NextRequest } from "next/server";
-import type { MenuItem, PromoBeranda } from "@/lib/data";
 import {
   loadActivityLogs,
   persistActivityLog,
@@ -28,7 +27,6 @@ import {
   loadNews,
   NewsNotFoundError,
   updateNews,
-  type NewsInput,
 } from "@/lib/repositories/news";
 import {
   loadSiteSettings,
@@ -41,89 +39,26 @@ import { requireAdmin } from "../auth";
 import { getBootstrapData } from "../content";
 import { serverEnv } from "../env";
 import { HttpError, readJson } from "../http";
-import { mediaConfig } from "../media";
+import { detectImageMime, mediaConfig } from "../media";
+import { clientIp, rateLimit, rateLimitResponse } from "../rate-limit";
 import {
-  assertArray,
-  assertRecord,
-  assertString,
-  optionalBoolean,
-  optionalString,
-  parseId,
-} from "../validators";
+  activitySchema,
+  aiArchiveSchema,
+  galleryCreateSchema,
+  galleryUpdateSchema,
+  heroSlidesPayloadSchema,
+  menuPayloadSchema,
+  newsSchema,
+  parseWith,
+  promoPayloadSchema,
+  settingsPayloadSchema,
+  storyStepsPayloadSchema,
+} from "../schemas";
+import { parseId } from "../validators";
 import { supabaseAdmin } from "../supabase-admin";
 
 const DASHBOARD_BASE_URL =
   "https://dashboard-starbud-capstone-a26.streamlit.app/?embed=true";
-
-function parseNewsInput(value: unknown): NewsInput {
-  const body = assertRecord(value, "Body");
-  const title = assertString(body.title, "Judul");
-  const slug = assertString(body.slug, "Slug").toLowerCase();
-  const summary = assertString(body.summary, "Ringkasan");
-  const content = assertString(body.body, "Isi berita");
-  const imageUrl = assertString(body.imageUrl, "Gambar utama");
-  const category = assertString(body.category, "Kategori");
-  const status = assertString(body.status, "Status");
-
-  if (title.length > 200) {
-    throw new HttpError(400, "Judul maksimal 200 karakter.", "VALIDATION_ERROR");
-  }
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
-    throw new HttpError(
-      400,
-      "Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.",
-      "VALIDATION_ERROR",
-    );
-  }
-  if (summary.length > 500) {
-    throw new HttpError(
-      400,
-      "Ringkasan maksimal 500 karakter.",
-      "VALIDATION_ERROR",
-    );
-  }
-  if (content.length > 50_000) {
-    throw new HttpError(
-      400,
-      "Isi berita maksimal 50.000 karakter.",
-      "VALIDATION_ERROR",
-    );
-  }
-  if (category.length > 80) {
-    throw new HttpError(
-      400,
-      "Kategori maksimal 80 karakter.",
-      "VALIDATION_ERROR",
-    );
-  }
-  if (status !== "draft" && status !== "published") {
-    throw new HttpError(400, "Status berita tidak valid.", "VALIDATION_ERROR");
-  }
-
-  let validImageUrl = imageUrl.startsWith("/images/") && !imageUrl.startsWith("//");
-  if (!validImageUrl) {
-    try {
-      const parsed = new URL(imageUrl);
-      const supabaseOrigin = new URL(serverEnv.supabaseUrl).origin;
-      validImageUrl =
-        parsed.origin === supabaseOrigin &&
-        (parsed.protocol === "https:" ||
-          parsed.hostname === "localhost" ||
-          parsed.hostname === "127.0.0.1");
-    } catch {
-      validImageUrl = false;
-    }
-  }
-  if (!validImageUrl) {
-    throw new HttpError(
-      400,
-      "Gambar harus berasal dari media Starbud.",
-      "VALIDATION_ERROR",
-    );
-  }
-
-  return { title, slug, summary, body: content, imageUrl, category, status };
-}
 
 async function withNewsErrors<T>(operation: () => Promise<T>): Promise<T> {
   try {
@@ -146,7 +81,9 @@ async function withNewsErrors<T>(operation: () => Promise<T>): Promise<T> {
 
 export async function getBootstrapHandler(request: NextRequest) {
   await requireAdmin(request);
-  return NextResponse.json(await getBootstrapData());
+  return NextResponse.json(
+    await getBootstrapData(undefined, { includePrivate: true }),
+  );
 }
 
 export async function getMenuHandler(request: NextRequest) {
@@ -157,8 +94,7 @@ export async function getMenuHandler(request: NextRequest) {
 
 export async function putMenuHandler(request: NextRequest) {
   await requireAdmin(request);
-  const body = assertRecord(await readJson(request), "Body");
-  const items = assertArray(body.items, "items") as MenuItem[];
+  const { items } = parseWith(menuPayloadSchema, await readJson(request));
   const current = await loadMenu(supabaseAdmin);
   const saved = await persistMenu(supabaseAdmin, current.items, items);
   return NextResponse.json({ items: saved, categories: current.categories });
@@ -171,7 +107,7 @@ export async function getNewsHandler(request: NextRequest) {
 
 export async function postNewsHandler(request: NextRequest) {
   await requireAdmin(request);
-  const input = parseNewsInput(await readJson(request));
+  const input = parseWith(newsSchema, await readJson(request));
   const item = await withNewsErrors(() => createNews(supabaseAdmin, input));
   return NextResponse.json({ item }, { status: 201 });
 }
@@ -179,7 +115,7 @@ export async function postNewsHandler(request: NextRequest) {
 export async function patchNewsHandler(request: NextRequest, idParam: string) {
   await requireAdmin(request);
   const id = parseId(idParam);
-  const input = parseNewsInput(await readJson(request));
+  const input = parseWith(newsSchema, await readJson(request));
   const item = await withNewsErrors(() => updateNews(supabaseAdmin, id, input));
   return NextResponse.json({ item });
 }
@@ -200,13 +136,9 @@ export async function getSettingsHandler(request: NextRequest) {
 
 export async function putSettingsHandler(request: NextRequest) {
   await requireAdmin(request);
-  const body = assertRecord(await readJson(request), "Body");
-  const input = assertRecord(body.settings, "settings");
-  const settings = Object.fromEntries(
-    Object.entries(input).map(([key, value]) => [
-      key,
-      typeof value === "string" ? value : String(value ?? ""),
-    ]),
+  const { settings } = parseWith(
+    settingsPayloadSchema,
+    await readJson(request),
   );
   const previous = await loadSiteSettings(supabaseAdmin);
   await persistSiteSettings(supabaseAdmin, settings, previous);
@@ -222,9 +154,10 @@ export async function getGalleryHandler(request: NextRequest) {
 
 export async function postGalleryHandler(request: NextRequest) {
   await requireAdmin(request);
-  const body = assertRecord(await readJson(request), "Body");
-  const src = assertString(body.src, "src");
-  const title = optionalString(body.title, "title") ?? "";
+  const { src, title } = parseWith(
+    galleryCreateSchema,
+    await readJson(request),
+  );
   await createGalleryItem(supabaseAdmin, src, title);
   return NextResponse.json(
     { items: await loadGallery(supabaseAdmin) },
@@ -238,14 +171,14 @@ export async function patchGalleryHandler(
 ) {
   await requireAdmin(request);
   const id = parseId(idParam);
-  const body = assertRecord(await readJson(request), "Body");
+  const patch = parseWith(galleryUpdateSchema, await readJson(request));
   await updateGalleryItem(supabaseAdmin, id, {
-    title: optionalString(body.title, "title"),
-    aktif: optionalBoolean(body.aktif, "aktif"),
-    src: optionalString(body.src, "src"),
-    time: optionalString(body.time, "time"),
-    aspect: optionalString(body.aspect, "aspect"),
-    rotate: optionalString(body.rotate, "rotate"),
+    title: patch.title,
+    aktif: patch.aktif,
+    src: patch.src,
+    time: patch.time,
+    aspect: patch.aspect,
+    rotate: patch.rotate,
   });
   return NextResponse.json({ items: await loadGallery(supabaseAdmin) });
 }
@@ -267,18 +200,7 @@ export async function getPromoHandler(request: NextRequest) {
 
 export async function putPromoHandler(request: NextRequest) {
   await requireAdmin(request);
-  const body = assertRecord(await readJson(request), "Body");
-  const input = assertRecord(body.promo, "promo");
-  const promo: PromoBeranda = {
-    aktif: optionalBoolean(input.aktif, "promo.aktif") ?? false,
-    badge: optionalString(input.badge, "promo.badge") ?? "",
-    diskon: optionalString(input.diskon, "promo.diskon") ?? "",
-    judul: optionalString(input.judul, "promo.judul") ?? "",
-    deskripsi: optionalString(input.deskripsi, "promo.deskripsi") ?? "",
-    kode: optionalString(input.kode, "promo.kode") ?? "",
-    catatan: optionalString(input.catatan, "promo.catatan") ?? "",
-    bannerUrl: optionalString(input.bannerUrl, "promo.bannerUrl") ?? "",
-  };
+  const { promo } = parseWith(promoPayloadSchema, await readJson(request));
   await savePromo(supabaseAdmin, promo);
   return NextResponse.json({ promo: await loadPromo(supabaseAdmin) });
 }
@@ -290,19 +212,18 @@ export async function getHeroSlidesHandler(request: NextRequest) {
 
 export async function putHeroSlidesHandler(request: NextRequest) {
   await requireAdmin(request);
-  const body = assertRecord(await readJson(request), "Body");
-  const input = assertArray(body.slides, "slides");
-  const slides: HeroSlideRecord[] = input.map((value, index) => {
-    const slide = assertRecord(value, `slides[${index}]`);
-    return {
-      id: Number(slide.id) || index + 1,
-      src: assertString(slide.src, `slides[${index}].src`),
-      alt: optionalString(slide.alt, `slides[${index}].alt`) ?? "",
-      urutan: Number(slide.urutan) || index + 1,
-      aktif: optionalBoolean(slide.aktif, `slides[${index}].aktif`) ?? true,
-    };
-  });
-  await saveHeroSlides(supabaseAdmin, slides);
+  const { slides } = parseWith(
+    heroSlidesPayloadSchema,
+    await readJson(request),
+  );
+  const records: HeroSlideRecord[] = slides.map((slide, index) => ({
+    id: slide.id || index + 1,
+    src: slide.src,
+    alt: slide.alt,
+    urutan: slide.urutan || index + 1,
+    aktif: slide.aktif,
+  }));
+  await saveHeroSlides(supabaseAdmin, records);
   return NextResponse.json({ items: await loadHeroSlides(supabaseAdmin) });
 }
 
@@ -313,23 +234,20 @@ export async function getStoryStepsHandler(request: NextRequest) {
 
 export async function putStoryStepsHandler(request: NextRequest) {
   await requireAdmin(request);
-  const body = assertRecord(await readJson(request), "Body");
-  const input = assertArray(body.steps, "steps");
-  const steps: StoryStepRecord[] = input.map((value, index) => {
-    const step = assertRecord(value, `steps[${index}]`);
-    return {
-      id: Number(step.id) || index + 1,
-      title: optionalString(step.title, `steps[${index}].title`) ?? "",
-      subtitle: optionalString(step.subtitle, `steps[${index}].subtitle`) ?? "",
-      description:
-        optionalString(step.description, `steps[${index}].description`) ?? "",
-      footer: optionalString(step.footer, `steps[${index}].footer`) ?? "",
-      mediaUrl:
-        optionalString(step.mediaUrl, `steps[${index}].mediaUrl`) ?? "",
-      urutan: Number(step.urutan) || index + 1,
-    };
-  });
-  await persistStorySteps(supabaseAdmin, steps);
+  const { steps } = parseWith(
+    storyStepsPayloadSchema,
+    await readJson(request),
+  );
+  const records: StoryStepRecord[] = steps.map((step, index) => ({
+    id: step.id || index + 1,
+    title: step.title,
+    subtitle: step.subtitle,
+    description: step.description,
+    footer: step.footer,
+    mediaUrl: step.mediaUrl,
+    urutan: step.urutan || index + 1,
+  }));
+  await persistStorySteps(supabaseAdmin, records);
   return NextResponse.json({ items: await loadStorySteps(supabaseAdmin) });
 }
 
@@ -340,8 +258,7 @@ export async function getActivityHandler(request: NextRequest) {
 
 export async function postActivityHandler(request: NextRequest) {
   await requireAdmin(request);
-  const body = assertRecord(await readJson(request), "Body");
-  const message = assertString(body.message, "message");
+  const { message } = parseWith(activitySchema, await readJson(request));
   await persistActivityLog(supabaseAdmin, message);
   return NextResponse.json(
     { items: await loadActivityLogs(supabaseAdmin) },
@@ -356,14 +273,7 @@ export async function getAiArchiveHandler(request: NextRequest) {
 
 export async function postAiArchiveHandler(request: NextRequest) {
   await requireAdmin(request);
-  const body = assertRecord(await readJson(request), "Body");
-  const input = assertRecord(body.item, "item");
-  const item = {
-    h: optionalString(input.h, "item.h") ?? "",
-    c: optionalString(input.c, "item.c") ?? "",
-    t: optionalString(input.t, "item.t") ?? "",
-    f: optionalString(input.f, "item.f") ?? "",
-  };
+  const { item } = parseWith(aiArchiveSchema, await readJson(request));
   await persistAiArchive(supabaseAdmin, item);
   return NextResponse.json({ ok: true, item }, { status: 201 });
 }
@@ -371,7 +281,35 @@ export async function postAiArchiveHandler(request: NextRequest) {
 export async function postUploadHandler(request: NextRequest) {
   await requireAdmin(request);
 
-  const form = await request.formData();
+  const ip = clientIp(request);
+  const limit = rateLimit(`upload:${ip}`, 20, 60_000);
+  if (limit.limited) {
+    return rateLimitResponse(
+      limit.retryAfter,
+      "Terlalu banyak unggahan. Coba lagi sebentar lagi.",
+    );
+  }
+
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (contentLength > mediaConfig.maxRequestBytes) {
+    throw new HttpError(
+      413,
+      "Ukuran file maksimal 10 MB.",
+      "FILE_TOO_LARGE",
+    );
+  }
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    throw new HttpError(
+      400,
+      "Data unggahan tidak dapat dibaca. Coba unggah ulang.",
+      "INVALID_FORM_DATA",
+    );
+  }
+
   const file = form.get("file");
   if (!(file instanceof File)) {
     throw new HttpError(400, "File gambar wajib dikirim.", "FILE_REQUIRED");
@@ -381,9 +319,6 @@ export async function postUploadHandler(request: NextRequest) {
   if (!mediaConfig.allowedFolders.has(folder)) {
     throw new HttpError(400, "Folder upload tidak valid.", "VALIDATION_ERROR");
   }
-  if (!mediaConfig.allowedMimeTypes.has(file.type)) {
-    throw new HttpError(400, "File harus berupa gambar.", "INVALID_FILE");
-  }
   if (file.size > mediaConfig.maxFileSizeBytes) {
     throw new HttpError(
       413,
@@ -391,23 +326,46 @@ export async function postUploadHandler(request: NextRequest) {
       "FILE_TOO_LARGE",
     );
   }
-  const extension = mediaConfig.mimeToExtension[file.type];
-  if (!extension) {
-    throw new HttpError(400, "Format gambar tidak didukung.", "INVALID_FILE");
+
+  const buffer = new Uint8Array(await file.arrayBuffer());
+  if (buffer.byteLength > mediaConfig.maxFileSizeBytes) {
+    throw new HttpError(
+      413,
+      "Ukuran file maksimal 10 MB.",
+      "FILE_TOO_LARGE",
+    );
   }
 
+  const detectedMime = detectImageMime(buffer);
+  if (!detectedMime || !mediaConfig.allowedMimeTypes.has(detectedMime)) {
+    throw new HttpError(
+      400,
+      "Isi file bukan gambar yang didukung. Gunakan JPG, PNG, WEBP, GIF, atau AVIF.",
+      "INVALID_FILE",
+    );
+  }
+  if (file.type && file.type !== detectedMime) {
+    throw new HttpError(
+      400,
+      "Format file tidak sesuai dengan isi gambarnya.",
+      "INVALID_FILE",
+    );
+  }
+
+  const extension = mediaConfig.mimeToExtension[detectedMime];
   const path = `${folder}/${randomUUID()}.${extension}`;
   const { error } = await supabaseAdmin.storage
     .from(mediaConfig.bucket)
-    .upload(path, await file.arrayBuffer(), {
+    .upload(path, buffer, {
       cacheControl: "31536000",
-      contentType: file.type,
+      contentType: detectedMime,
       upsert: false,
     });
   if (error) {
+    console.error("[upload] gagal mengunggah media:", error.message);
     throw new HttpError(
       502,
-      `Gagal mengunggah gambar: ${error.message}`,
+      "Gagal mengunggah gambar. Coba lagi beberapa saat lagi.",
       "UPLOAD_FAILED",
     );
   }
@@ -415,10 +373,7 @@ export async function postUploadHandler(request: NextRequest) {
   const { data } = supabaseAdmin.storage
     .from(mediaConfig.bucket)
     .getPublicUrl(path);
-  return NextResponse.json(
-    { url: data.publicUrl, path },
-    { status: 201 },
-  );
+  return NextResponse.json({ url: data.publicUrl, path }, { status: 201 });
 }
 
 export async function getDashboardTicketHandler(request: NextRequest) {

@@ -36,10 +36,20 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
   if (!response.ok) {
     const data = await parseJson(response);
+    const fallbackMessage =
+      response.status === 401
+        ? "Sesi Anda telah berakhir. Silakan masuk kembali."
+        : response.status === 403
+          ? "Anda tidak memiliki akses untuk tindakan ini."
+          : response.status === 429
+            ? "Terlalu banyak permintaan. Coba lagi sebentar lagi."
+            : response.status >= 500
+              ? "Server sedang bermasalah. Coba lagi beberapa saat lagi."
+              : "Permintaan tidak dapat diproses.";
     const errorMessage =
       data && typeof data === "object" && "error" in data && data.error && typeof data.error === "object" && "message" in data.error
         ? String(data.error.message)
-        : `Permintaan gagal (${response.status}).`;
+        : fallbackMessage;
     const code =
       data && typeof data === "object" && "error" in data && data.error && typeof data.error === "object" && "code" in data.error
         ? String(data.error.code)
@@ -67,6 +77,10 @@ export async function apiLogout() {
   await request<void>("/api/auth/logout", { method: "POST" });
 }
 
+export async function fetchAdminBootstrap() {
+  return request<Record<string, unknown>>("/api/admin/bootstrap");
+}
+
 export async function fetchBootstrap(visitorId?: string) { return request<Record<string, unknown>>(`/api/public/bootstrap${visitorId ? `?visitorId=${encodeURIComponent(visitorId)}` : ""}`); }
 export async function fetchMenuData() { return request<{ items: unknown[]; categories: string[] }>("/api/public/menu"); }
 export async function fetchSiteSettings() { return request<{ settings: Record<string, string> }>("/api/public/settings"); }
@@ -77,7 +91,6 @@ export async function fetchStorySteps() { return request<{ items: unknown[] }>("
 export async function fetchFavorites(visitorId: string) { return request<{ favorites: number[] }>(`/api/public/favorites/${encodeURIComponent(visitorId)}`); }
 export async function addFavoriteItem(visitorId: string, menuId: number) { return request<{ ok: true }>("/api/public/favorites", { method: "POST", body: JSON.stringify({ visitorId, menuId }) }); }
 export async function removeFavoriteItem(visitorId: string, menuId: number) { return request<void>(`/api/public/favorites/${encodeURIComponent(visitorId)}/${menuId}`, { method: "DELETE" }); }
-export async function fetchAiArchive() { return request<{ items: unknown[] }>("/api/public/ai"); }
 export interface ChatbotApiReply {
   jawaban: string;
   suggestions: string[];
@@ -97,7 +110,6 @@ export async function askChatbot(question: string) {
     body: JSON.stringify({ pertanyaan: question }),
   });
 }
-export async function fetchActivityLogs() { return request<{ items: string[] }>("/api/public/activity"); }
 export async function fetchPublicNewsItems() {
   const data = await request<{ items: NewsArticle[] }>("/api/public/news");
   return data.items;

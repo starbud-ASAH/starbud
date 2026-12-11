@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { usePublicShell } from "@/components/public/PublicShellContext";
 import { getMenuImageSrc, type MenuItem } from "@/lib/data";
@@ -67,17 +67,47 @@ function padNumber(value: number): string {
   return String(value).padStart(2, "0");
 }
 
+const MENU_CATEGORY_EVENT = "starbud-menu-category";
+let menuCategoryCache: number | null = null;
+
+function readMenuCategory(): number {
+  if (menuCategoryCache !== null) return menuCategoryCache;
+  try {
+    const saved = window.sessionStorage.getItem("mc");
+    const parsed = saved === null ? -1 : Number(saved);
+    menuCategoryCache = Number.isFinite(parsed) ? parsed : -1;
+  } catch {
+    menuCategoryCache = -1;
+  }
+  return menuCategoryCache;
+}
+
+function subscribeMenuCategory(callback: () => void) {
+  window.addEventListener(MENU_CATEGORY_EVENT, callback);
+  return () => window.removeEventListener(MENU_CATEGORY_EVENT, callback);
+}
+
+function writeMenuCategory(next: number) {
+  menuCategoryCache = next;
+  try {
+    window.sessionStorage.setItem("mc", String(next));
+  } catch {
+    // Ignore storage errors
+  }
+  window.dispatchEvent(new Event(MENU_CATEGORY_EVENT));
+}
+
 export default function MenuPage() {
   usePublicScrollAnimations();
 
   const { openBot } = usePublicShell();
   const menu = useMenuItems();
   const categories = useMenuCategories();
-  const [selectedCategory, setSelectedCategory] = useState<number>(() => {
-    if (typeof window === "undefined") return -1;
-    const saved = window.sessionStorage.getItem("mc");
-    return saved !== null ? Number(saved) : -1;
-  });
+  const selectedCategory = useSyncExternalStore(
+    subscribeMenuCategory,
+    readMenuCategory,
+    () => -1,
+  );
   const [selectedFeaturedId, setSelectedFeaturedId] = useState<number | null>(
     null,
   );
@@ -110,12 +140,7 @@ export default function MenuPage() {
   };
 
   const handleCategoryChange = (catIndex: number) => {
-    setSelectedCategory(catIndex);
-    try {
-      window.sessionStorage.setItem("mc", String(catIndex));
-    } catch {
-      // Ignore storage errors
-    }
+    writeMenuCategory(catIndex);
   };
 
   const activeItems = menu.filter(

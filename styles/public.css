@@ -11,6 +11,7 @@
   --sec-bg: #141210;
   --sec-ink: #f6f4f1;
   --sec-mu: #a8a29e;
+  color-scheme: dark;
 }
 
 * {
@@ -222,6 +223,7 @@ html[data-theme="light"] {
   --sec-bg: #f6f4f1;
   --sec-ink: #1f1b18;
   --sec-mu: #6f6156;
+  color-scheme: light;
 }
 
 html[data-theme="light"] body {

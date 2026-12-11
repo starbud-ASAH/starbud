@@ -1,5 +1,10 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { connection, NextResponse, type NextRequest } from "next/server";
+
+export const MAX_JSON_BYTES = 512 * 1024;
+
+const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 export class HttpError extends Error {
   readonly status: number;
@@ -27,24 +32,96 @@ export function jsonError(error: unknown): NextResponse {
     );
   }
 
-  const message =
+  const detail =
     error instanceof Error ? error.message : "Kesalahan tidak dikenal.";
-  console.error("[api] unhandled error:", message);
+  const requestId = randomUUID();
+  console.error(`[api] unhandled error (${requestId}):`, detail);
 
   return NextResponse.json(
     {
       error: {
         code: "INTERNAL_ERROR",
-        message: "Terjadi kesalahan pada layanan backend.",
+        message:
+          "Terjadi kesalahan pada layanan backend. Coba lagi beberapa saat lagi.",
+        requestId,
       },
     },
     { status: 500 },
   );
 }
 
-export async function readJson(request: NextRequest): Promise<unknown> {
+export function assertTrustedRequest(request: NextRequest): void {
+  if (!UNSAFE_METHODS.has(request.method)) return;
+
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite === "cross-site") {
+    throw new HttpError(
+      403,
+      "Permintaan lintas situs tidak diizinkan.",
+      "CROSS_SITE_REQUEST",
+    );
+  }
+
+  const origin = request.headers.get("origin");
+  if (!origin) return;
+
+  const host = request.headers.get("host");
+  let originHost: string | null = null;
   try {
-    return await request.json();
+    originHost = new URL(origin).host;
+  } catch {
+    originHost = null;
+  }
+
+  if (!host || originHost !== host) {
+    throw new HttpError(
+      403,
+      "Permintaan lintas situs tidak diizinkan.",
+      "CROSS_SITE_REQUEST",
+    );
+  }
+}
+
+export async function readJson(request: NextRequest): Promise<unknown> {
+  const contentType = request.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    throw new HttpError(
+      415,
+      "Body harus dikirim dalam format JSON.",
+      "UNSUPPORTED_MEDIA_TYPE",
+    );
+  }
+
+  let raw: string;
+  try {
+    raw = await request.text();
+  } catch {
+    throw new HttpError(
+      400,
+      "Body permintaan tidak dapat dibaca.",
+      "INVALID_JSON",
+    );
+  }
+
+  const byteLength = new TextEncoder().encode(raw).length;
+  if (byteLength > MAX_JSON_BYTES) {
+    throw new HttpError(
+      413,
+      "Ukuran data terlalu besar. Maksimal 512 KB.",
+      "PAYLOAD_TOO_LARGE",
+    );
+  }
+
+  if (!raw.trim()) {
+    throw new HttpError(
+      400,
+      "Body permintaan tidak boleh kosong.",
+      "INVALID_JSON",
+    );
+  }
+
+  try {
+    return JSON.parse(raw);
   } catch {
     throw new HttpError(
       400,
@@ -63,6 +140,7 @@ export function handle<P extends RouteParams = RouteParams>(
   ): Promise<Response> => {
     await connection();
     try {
+      assertTrustedRequest(request);
       return await handler(request, context);
     } catch (error) {
       return jsonError(error);

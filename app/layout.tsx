@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Hanken_Grotesk } from "next/font/google";
+import Script from "next/script";
 import { HashRedirect } from "@/components/HashRedirect";
+import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import "./globals.css";
 
 const hankenGrotesk = Hanken_Grotesk({
@@ -18,12 +20,31 @@ export const metadata: Metadata = {
   },
 };
 
+const themeInitScript = `(function(){try{var t=window.localStorage.getItem("sb_theme")==="light"?"light":"dark";var e=document.documentElement;e.setAttribute("data-theme",t);e.style.colorScheme=t;}catch(_){}})();`;
+
+const extensionAttrInitScript = `(function(){var a="fdprocessedid";function clean(node){if(!node||node.nodeType!==1)return;if(node.hasAttribute(a))node.removeAttribute(a);if(node.querySelectorAll){var list=node.querySelectorAll("["+a+"]");for(var i=0;i<list.length;i+=1)list[i].removeAttribute(a);}}function scan(){clean(document.documentElement);}try{new MutationObserver(function(records){for(var i=0;i<records.length;i+=1){var record=records[i];if(record.type==="attributes"){clean(record.target);}else{for(var j=0;j<record.addedNodes.length;j+=1)clean(record.addedNodes[j]);}}}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:[a]});}catch(_){}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",scan,{once:true});}else{scan();}})();`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={hankenGrotesk.variable}>
+    <html
+      lang="id"
+      className={hankenGrotesk.variable}
+      data-theme="dark"
+      suppressHydrationWarning
+    >
+      <head>
+        <Script id="theme-init" strategy="beforeInteractive">
+          {themeInitScript}
+        </Script>
+        <Script id="extension-attr-init" strategy="beforeInteractive">
+          {extensionAttrInitScript}
+        </Script>
+      </head>
       <body>
-        <HashRedirect />
-        {children}
+        <ThemeProvider>
+          <HashRedirect />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -3,8 +3,6 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { CHATBOT_FALLBACK_SUGGESTIONS, getChatbotReply } from "@/lib/chatbot";
 import { INITIAL_MENU, type MenuItem } from "@/lib/data";
-import { loadActivityLogs } from "@/lib/repositories/activity";
-import { loadAiArchive } from "@/lib/repositories/ai";
 import { loadHeroSlides, loadPromo } from "@/lib/repositories/content";
 import {
   addFavorite,
@@ -21,13 +19,15 @@ import {
 import { requestChatbotReply } from "../chatbot";
 import { getBootstrapData } from "../content";
 import { HttpError, readJson } from "../http";
-import { clientIp, rateLimit } from "../rate-limit";
+import { clientIp, rateLimit, rateLimitResponse } from "../rate-limit";
 import {
-  assertRecord,
-  assertString,
-  optionalVisitorId,
-  parseId,
-} from "../validators";
+  chatSchema,
+  favoriteSchema,
+  parseWith,
+  slugSchema,
+  visitorIdSchema,
+} from "../schemas";
+import { optionalVisitorId, parseId } from "../validators";
 import { supabaseAdmin } from "../supabase-admin";
 
 export async function getBootstrapHandler(request: NextRequest) {
@@ -38,33 +38,17 @@ export async function getBootstrapHandler(request: NextRequest) {
 }
 
 export async function postChatHandler(request: NextRequest) {
-  const limit = rateLimit(`chat:${clientIp(request)}`);
+  const limit = rateLimit(`chat:${clientIp(request)}`, 30, 60_000);
   if (limit.limited) {
-    return NextResponse.json(
-      {
-        error: {
-          code: "RATE_LIMITED",
-          message: "Terlalu banyak pertanyaan. Coba lagi sebentar lagi.",
-        },
-      },
-      {
-        status: 429,
-        headers: { "Retry-After": String(limit.retryAfter) },
-      },
+    return rateLimitResponse(
+      limit.retryAfter,
+      "Terlalu banyak pertanyaan. Coba lagi sebentar lagi.",
     );
   }
 
-  const body = assertRecord(await readJson(request), "Body");
-  const question = assertString(body.pertanyaan, "Pertanyaan");
-  if (question.length > 300) {
-    throw new HttpError(
-      400,
-      "Pertanyaan maksimal 300 karakter.",
-      "VALIDATION_ERROR",
-    );
-  }
+  const { pertanyaan } = parseWith(chatSchema, await readJson(request));
 
-  const aiReply = await requestChatbotReply(question);
+  const aiReply = await requestChatbotReply(pertanyaan);
   if (aiReply) {
     const { reply, suggestions } = aiReply;
     return NextResponse.json({
@@ -93,7 +77,7 @@ export async function postChatHandler(request: NextRequest) {
   }
 
   return NextResponse.json({
-    jawaban: getChatbotReply(question, menuItems),
+    jawaban: getChatbotReply(pertanyaan, menuItems),
     suggestions: [...CHATBOT_FALLBACK_SUGGESTIONS],
     source: "local",
   });
@@ -111,7 +95,7 @@ export async function getNewsHandler() {
 export async function getNewsBySlugHandler(slug: string) {
   const item = await loadPublishedNewsBySlug(
     supabaseAdmin,
-    assertString(slug, "Slug"),
+    parseWith(slugSchema, slug),
   );
   if (!item) {
     throw new HttpError(404, "Berita tidak ditemukan.", "NOT_FOUND");
@@ -141,43 +125,44 @@ export async function getStoryStepsHandler() {
   return NextResponse.json({ items: await loadStorySteps(supabaseAdmin) });
 }
 
-export async function getActivityHandler() {
-  return NextResponse.json({ items: await loadActivityLogs(supabaseAdmin) });
-}
-
-export async function getAiArchiveHandler() {
-  return NextResponse.json({ items: await loadAiArchive(supabaseAdmin) });
-}
-
 export async function getFavoritesHandler(visitorIdParam: string) {
-  const visitorId = optionalVisitorId(visitorIdParam);
-  if (!visitorId) {
-    throw new HttpError(400, "visitorId tidak valid.", "VALIDATION_ERROR");
-  }
+  const visitorId = parseWith(visitorIdSchema, visitorIdParam);
   return NextResponse.json({
     favorites: await loadFavorites(supabaseAdmin, visitorId),
   });
 }
 
 export async function postFavoriteHandler(request: NextRequest) {
-  const body = assertRecord(await readJson(request), "Body");
-  const visitorId = optionalVisitorId(body.visitorId);
-  if (!visitorId) {
-    throw new HttpError(400, "visitorId tidak valid.", "VALIDATION_ERROR");
+  const limit = rateLimit(`favorite:${clientIp(request)}`, 60, 60_000);
+  if (limit.limited) {
+    return rateLimitResponse(
+      limit.retryAfter,
+      "Terlalu banyak perubahan favorit. Coba lagi sebentar lagi.",
+    );
   }
-  const menuId = parseId(String(body.menuId ?? ""));
+
+  const { visitorId, menuId } = parseWith(
+    favoriteSchema,
+    await readJson(request),
+  );
   await addFavorite(supabaseAdmin, visitorId, menuId);
   return NextResponse.json({ ok: true }, { status: 201 });
 }
 
 export async function deleteFavoriteHandler(
+  request: NextRequest,
   visitorIdParam: string,
   menuIdParam: string,
 ) {
-  const visitorId = optionalVisitorId(visitorIdParam);
-  if (!visitorId) {
-    throw new HttpError(400, "visitorId tidak valid.", "VALIDATION_ERROR");
+  const limit = rateLimit(`favorite:${clientIp(request)}`, 60, 60_000);
+  if (limit.limited) {
+    return rateLimitResponse(
+      limit.retryAfter,
+      "Terlalu banyak perubahan favorit. Coba lagi sebentar lagi.",
+    );
   }
+
+  const visitorId = parseWith(visitorIdSchema, visitorIdParam);
   await removeFavorite(supabaseAdmin, visitorId, parseId(menuIdParam));
   return new NextResponse(null, { status: 204 });
 }

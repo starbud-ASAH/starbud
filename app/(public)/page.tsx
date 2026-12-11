@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ScrollSmoother } from "gsap/ScrollSmoother";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { NewsCard } from "@/components/public/NewsCard";
 import { usePublishedNews } from "@/components/public/usePublishedNews";
@@ -68,14 +67,11 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!promoOpen) return;
-    const smoother = ScrollSmoother.get();
-    smoother?.paused(true);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setPromoOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      smoother?.paused(false);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [promoOpen]);
@@ -220,6 +216,7 @@ export default function HomePage() {
                   <span className="home-promo-pct">{promo.diskon}</span>
                 </div>
                 <button
+                  suppressHydrationWarning
                   type="button"
                   className="home-promo-btn"
                   onClick={() => setPromoOpen(true)}
@@ -289,6 +286,7 @@ export default function HomePage() {
 
             <div className="home-gallery-bento">
               <button
+                suppressHydrationWarning
                 type="button"
                 className="home-gallery-card featured"
                 onClick={() => openLightbox(galLead.src)}
@@ -308,6 +306,7 @@ export default function HomePage() {
 
               <div className="home-gallery-stack">
                 <button
+                  suppressHydrationWarning
                   type="button"
                   className="home-gallery-card"
                   onClick={() => openLightbox(galTop.src)}
@@ -317,6 +316,7 @@ export default function HomePage() {
                 </button>
 
                 <button
+                  suppressHydrationWarning
                   type="button"
                   className="home-gallery-card"
                   onClick={() => openLightbox(galBottom.src)}
@@ -357,6 +357,7 @@ export default function HomePage() {
                     {promo.badge} SPESIAL {promo.diskon}
                   </span>
                   <button
+                    suppressHydrationWarning
                     type="button"
                     className="home-promo-modal-close"
                     onClick={() => setPromoOpen(false)}
@@ -388,6 +389,7 @@ export default function HomePage() {
                     Lihat Daftar Menu →
                   </Link>
                   <button
+                    suppressHydrationWarning
                     type="button"
                     className="home-promo-modal-dismiss"
                     onClick={() => setPromoOpen(false)}

@@ -7,7 +7,7 @@ import { AdminSidebar } from "@/components/admin/AdminShell";
 import { AdminConfirmProvider } from "@/components/admin/confirm";
 import { AdminToastProvider } from "@/components/admin/toast";
 import { apiMe } from "@/lib/api/client";
-import { setAdminSession } from "@/lib/storage";
+import { setAdminSession, syncAdminData } from "@/lib/storage";
 
 const ADMIN_PAGE_LABELS: Record<string, string> = {
   "/admin/dash": "Overview",
@@ -89,6 +89,7 @@ export default function AdminPanelLayout({ children }: { children: ReactNode }) 
         if (!cancelled) {
           setAdminSession(true);
           setAuthed(true);
+          void syncAdminData();
         }
       } catch {
         if (!cancelled) {

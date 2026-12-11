@@ -8,12 +8,37 @@ import {
 } from "../auth";
 import { serverEnv } from "../env";
 import { HttpError, readJson } from "../http";
-import { assertRecord, assertString } from "../validators";
+import {
+  clientIp,
+  rateLimit,
+  rateLimitResponse,
+  resetRateLimit,
+} from "../rate-limit";
+import { loginSchema, parseWith } from "../schemas";
+
+const LOGIN_WINDOW_MS = 15 * 60_000;
 
 export async function loginHandler(request: NextRequest) {
-  const body = assertRecord(await readJson(request), "Body");
-  const email = assertString(body.email, "Email");
-  const password = assertString(body.password, "Kata sandi");
+  const ip = clientIp(request);
+  const ipKey = `login:ip:${ip}`;
+  const ipLimit = rateLimit(ipKey, 30, LOGIN_WINDOW_MS);
+  if (ipLimit.limited) {
+    return rateLimitResponse(
+      ipLimit.retryAfter,
+      "Terlalu banyak percobaan masuk. Coba lagi dalam beberapa menit.",
+    );
+  }
+
+  const { email, password } = parseWith(loginSchema, await readJson(request));
+
+  const emailKey = `login:email:${email.toLowerCase()}`;
+  const emailLimit = rateLimit(emailKey, 10, LOGIN_WINDOW_MS);
+  if (emailLimit.limited) {
+    return rateLimitResponse(
+      emailLimit.retryAfter,
+      "Terlalu banyak percobaan masuk untuk akun ini. Coba lagi dalam beberapa menit.",
+    );
+  }
 
   const supabase = createClient(
     serverEnv.supabaseUrl,
@@ -27,12 +52,32 @@ export async function loginHandler(request: NextRequest) {
   });
 
   if (error || !data.session || !data.user) {
+    if (error?.status === 429) {
+      return rateLimitResponse(
+        60,
+        "Layanan masuk sedang membatasi percobaan. Coba lagi sebentar lagi.",
+      );
+    }
+    if (
+      (error?.status ?? 0) >= 500 ||
+      error?.name === "AuthRetryableFetchError" ||
+      error?.name === "AuthUnknownError"
+    ) {
+      throw new HttpError(
+        502,
+        "Layanan masuk sedang tidak tersedia. Coba lagi beberapa saat lagi.",
+        "AUTH_UNAVAILABLE",
+      );
+    }
     throw new HttpError(
       401,
-      error?.message || "Email atau kata sandi salah.",
+      "Email atau kata sandi salah.",
       "INVALID_CREDENTIALS",
     );
   }
+
+  resetRateLimit(ipKey);
+  resetRateLimit(emailKey);
 
   const response = NextResponse.json({
     admin: {

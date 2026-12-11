@@ -36,8 +36,8 @@ Tingkatkan kualitas proyek dan dapatkan nilai tambah dengan mengimplementasikan 
   - [ ] **Front-End:** Menampilkan hasil tim Data Science di aplikasi web, baik berupa dasbor, hasil prediksi, maupun rekomendasi, pada fitur yang relevan dan mudah dipahami pelaku UMKM.
 
 ### Keandalan
-- [ ] Menerapkan validasi data menggunakan *Schema Validation* (seperti Joi) untuk menjaga kualitas data yang diterima.
-- [ ] Menangani kegagalan yang terjadi, baik dari aplikasi sendiri (seperti server tidak merespons, koneksi terputus, atau data gagal dimuat) maupun dari layanan tim Gen AI dan Data Science, dengan pesan yang jelas sehingga aplikasi tetap bisa dipakai.
+- [x] Menerapkan validasi data menggunakan *Schema Validation* (seperti Joi) untuk menjaga kualitas data yang diterima.
+- [x] Menangani kegagalan yang terjadi, baik dari aplikasi sendiri (seperti server tidak merespons, koneksi terputus, atau data gagal dimuat) maupun dari layanan tim Gen AI dan Data Science, dengan pesan yang jelas sehingga aplikasi tetap bisa dipakai.
 
 ### Pengalaman Pengguna
 - [ ] Membuat *App Mockup* sebagai representasi visual desain sebelum memulai pengembangan.

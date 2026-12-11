@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { apiLogout } from "@/lib/api/client";
 import { setAdminSession } from "@/lib/storage";
 
 const ADMIN_NAV = [
@@ -85,9 +86,15 @@ export function AdminSidebar({
   const pathname = usePathname();
   const router = useRouter();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await apiLogout();
+    } catch {
+      /* sesi lokal tetap dibersihkan meski permintaan gagal */
+    }
     setAdminSession(false);
     router.push("/admin");
+    router.refresh();
   };
 
   return (

@@ -59,7 +59,11 @@ const fallbackSlides: HeroSlideRecord[] = HERO_SLIDES.map((slide, index) => ({
   aktif: true,
 }));
 
-export async function getBootstrapData(visitorId?: string): Promise<AppData> {
+export async function getBootstrapData(
+  visitorId?: string,
+  options: { includePrivate?: boolean } = {},
+): Promise<AppData> {
+  const includePrivate = options.includePrivate ?? false;
   const [
     menuData,
     settings,
@@ -78,8 +82,12 @@ export async function getBootstrapData(visitorId?: string): Promise<AppData> {
     }),
     safely("pengaturan", () => loadSiteSettings(supabaseAdmin), {}),
     safely("galeri", () => loadGallery(supabaseAdmin), []),
-    safely("arsip ide", () => loadAiArchive(supabaseAdmin), []),
-    safely("log aktivitas", () => loadActivityLogs(supabaseAdmin), []),
+    includePrivate
+      ? safely("arsip ide", () => loadAiArchive(supabaseAdmin), [])
+      : Promise.resolve([]),
+    includePrivate
+      ? safely("log aktivitas", () => loadActivityLogs(supabaseAdmin), [])
+      : Promise.resolve([]),
     safely("promo", () => loadPromo(supabaseAdmin), DEFAULT_PROMO),
     safely("slide hero", () => loadHeroSlides(supabaseAdmin), fallbackSlides),
     safely("langkah cerita", () => loadStorySteps(supabaseAdmin), []),

@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { ScrollSmoother } from "gsap/ScrollSmoother";
 import { scrollSmoothTo } from "@/components/public/PublicSmoothScroll";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { GALLERY_ITEMS, IMAGES } from "@/lib/data";
@@ -22,6 +21,18 @@ const FALLBACK_GALLERY: GalleryRecord[] = GALLERY_ITEMS.map((item) => ({
 
 const MASONRY_ASPECTS = ["4/3", "3/4", "1/1", "3/4", "4/3", "5/4"] as const;
 const GALLERY_PAGE_SIZE = 7;
+
+const subscribeMounted = () => () => {};
+const getMountedSnapshot = () => true;
+const getMountedServerSnapshot = () => false;
+
+function useMounted() {
+  return useSyncExternalStore(
+    subscribeMounted,
+    getMountedSnapshot,
+    getMountedServerSnapshot,
+  );
+}
 
 export default function GaleriPage() {
   usePublicScrollAnimations();
@@ -44,6 +55,7 @@ export default function GaleriPage() {
     () => new Set(),
   );
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const mounted = useMounted();
   const gridRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const triggerButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -107,8 +119,6 @@ export default function GaleriPage() {
       return;
     }
 
-    const smoother = ScrollSmoother.get();
-    smoother?.paused(true);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeButtonRef.current?.focus();
@@ -135,7 +145,6 @@ export default function GaleriPage() {
 
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      smoother?.paused(false);
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
     };
@@ -272,7 +281,7 @@ export default function GaleriPage() {
         ) : null}
       </section>
 
-      {typeof document !== "undefined"
+      {mounted
         ? createPortal(
             <div
               className={`gallery-lightbox${selectedItem ? " is-open" : ""}`}

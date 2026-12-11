@@ -1,5 +1,5 @@
 import "server-only";
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 interface Bucket {
   count: number;
@@ -9,9 +9,18 @@ interface Bucket {
 const buckets = new Map<string, Bucket>();
 
 export function clientIp(request: NextRequest): string {
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0]!.trim();
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
+  return "unknown";
+}
+
+function cleanup(now: number) {
+  if (buckets.size <= 5_000) return;
+  for (const [key, bucket] of buckets) {
+    if (bucket.resetAt <= now) buckets.delete(key);
+  }
 }
 
 export function rateLimit(
@@ -20,12 +29,7 @@ export function rateLimit(
   windowMs = 60_000,
 ): { limited: false } | { limited: true; retryAfter: number } {
   const now = Date.now();
-
-  if (buckets.size > 5_000) {
-    for (const [bucketKey, bucket] of buckets) {
-      if (bucket.resetAt <= now) buckets.delete(bucketKey);
-    }
-  }
+  cleanup(now);
 
   const current = buckets.get(key);
   if (!current || current.resetAt <= now) {
@@ -42,4 +46,18 @@ export function rateLimit(
 
   current.count += 1;
   return { limited: false };
+}
+
+export function resetRateLimit(key: string): void {
+  buckets.delete(key);
+}
+
+export function rateLimitResponse(retryAfter: number, message: string) {
+  return NextResponse.json(
+    { error: { code: "RATE_LIMITED", message } },
+    {
+      status: 429,
+      headers: { "Retry-After": String(retryAfter) },
+    },
+  );
 }

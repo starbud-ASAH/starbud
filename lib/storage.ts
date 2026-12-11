@@ -5,7 +5,6 @@ import {
   CATEGORIES,
   DEFAULT_LOGS,
   DEFAULT_PROMO,
-  DEFAULT_SITE_SETTINGS,
   INITIAL_MENU,
   type MenuItem,
   type PromoBeranda,
@@ -15,8 +14,7 @@ import {
   addFavoriteItem,
   createGalleryItemApi,
   deleteGalleryItemApi,
-  fetchAiArchive,
-  fetchActivityLogs,
+  fetchAdminBootstrap,
   fetchBootstrap,
   fetchFavorites,
   fetchGalleryItems,
@@ -35,7 +33,6 @@ import {
 } from "./api/client";
 import { imageFileToPublicUrl } from "./supabaseStorage";
 import type { GalleryRecord } from "./repositories/gallery";
-import type { AiArchiveRow } from "./repositories/ai";
 import type { StoryStepRecord } from "./repositories/settings";
 import type { HeroSlideRecord } from "./repositories/content";
 
@@ -206,9 +203,6 @@ async function bootstrap() {
     state.categories = categories;
     state.settings = (data.settings as SiteSettings) ?? state.settings;
     state.gallery = Array.isArray(data.gallery) ? (data.gallery as GalleryRecord[]) : state.gallery;
-    state.ai = Array.isArray(data.ai) ? (data.ai as AiArchiveItem[]) : state.ai;
-    state.logs = Array.isArray(data.logs) ? combineLogs(data.logs as string[]) : state.logs;
-    customLogs = Array.isArray(data.logs) ? (data.logs as string[]) : customLogs;
     state.promo = (data.promo as PromoBeranda) ?? state.promo;
     state.heroSlides = Array.isArray(data.heroSlides) ? (data.heroSlides as HeroSlideRecord[]) : state.heroSlides;
     state.storySteps = Array.isArray(data.storySteps) ? (data.storySteps as StoryStepRecord[]) : state.storySteps;
@@ -217,8 +211,6 @@ async function bootstrap() {
     writeCache(CACHE_KEYS.categories, state.categories);
     writeCache(CACHE_KEYS.settings, state.settings);
     writeCache(CACHE_KEYS.gallery, state.gallery);
-    writeCache(CACHE_KEYS.ai, state.ai);
-    writeCache(CACHE_KEYS.logs, customLogs);
     writeCache(CACHE_KEYS.promo, state.promo);
     writeCache(CACHE_KEYS.heroSlides, state.heroSlides);
     writeCache(CACHE_KEYS.storySteps, state.storySteps);
@@ -266,19 +258,26 @@ async function bootstrap() {
         writeCache(CACHE_KEYS.favorites, state.favorites);
       } catch {}
     }
-    try {
-      const ai = await fetchAiArchive();
-      state.ai = ai.items as AiArchiveItem[];
-      writeCache(CACHE_KEYS.ai, state.ai);
-    } catch {}
-    try {
-      const logs = await fetchActivityLogs();
-      customLogs = logs.items;
-      state.logs = combineLogs(customLogs);
-      writeCache(CACHE_KEYS.logs, customLogs);
-    } catch {}
   }
   emit();
+}
+
+export async function syncAdminData(): Promise<void> {
+  try {
+    const data = await fetchAdminBootstrap();
+    if (Array.isArray(data.ai)) {
+      state.ai = data.ai as AiArchiveItem[];
+      writeCache(CACHE_KEYS.ai, state.ai);
+    }
+    if (Array.isArray(data.logs)) {
+      customLogs = data.logs as string[];
+      state.logs = combineLogs(customLogs);
+      writeCache(CACHE_KEYS.logs, customLogs);
+    }
+    emit();
+  } catch {
+    /* data khusus admin dimuat ulang saat halaman dibuka */
+  }
 }
 
 function useStore<T>(selector: (snapshot: AppState) => T, serverSnapshot: T) {
@@ -509,8 +508,16 @@ export function useAdminSession(): boolean {
 export function setAdminSession(active: boolean) {
   if (typeof window === "undefined") return;
   try {
-    if (active) window.sessionStorage.setItem("adm", "1");
-    else window.sessionStorage.removeItem("adm");
+    if (active) {
+      window.sessionStorage.setItem("adm", "1");
+    } else {
+      window.sessionStorage.removeItem("adm");
+      window.localStorage.removeItem(CACHE_KEYS.ai);
+      window.localStorage.removeItem(CACHE_KEYS.logs);
+      state.ai = EMPTY_AI;
+      customLogs = [];
+      state.logs = combineLogs(customLogs);
+    }
     emit();
   } catch {}
 }
