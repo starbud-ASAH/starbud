@@ -1,10 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-gsap.registerPlugin(ScrollTrigger);
 
 const REVEAL_SELECTORS = [
   ".home-story-grid",
@@ -33,12 +29,35 @@ const STAGGER_GROUPS = [
 export function usePublicScrollAnimations() {
   useEffect(() => {
     const main = document.querySelector<HTMLElement>("main");
-    if (!main || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      !main ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      typeof IntersectionObserver === "undefined"
+    ) {
       return;
     }
 
-    const context = gsap.context(() => {
-      const introElements = gsap.utils.toArray<HTMLElement>(
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("is-scroll-visible");
+          observer.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "0px 0px -12% 0px" },
+    );
+    const targets: HTMLElement[] = [];
+
+    const reveal = (element: HTMLElement, delay = 0) => {
+      element.classList.add("scroll-reveal");
+      if (delay) element.style.setProperty("--scroll-reveal-delay", `${delay}ms`);
+      targets.push(element);
+      observer.observe(element);
+    };
+
+    main
+      .querySelectorAll<HTMLElement>(
         [
           ".home-hero-title",
           ".home-hero-lead",
@@ -50,89 +69,27 @@ export function usePublicScrollAnimations() {
           ".faq-intro",
           ".cer-hero-content",
         ].join(","),
-        main,
-      );
+      )
+      .forEach((element, index) => reveal(element, index * 60));
 
-      if (introElements.length) {
-        gsap.fromTo(
-          introElements,
-          { autoAlpha: 0, y: 16 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.65,
-            stagger: 0.06,
-            ease: "power2.out",
-            clearProps: "transform",
-          },
-        );
-      }
+    main
+      .querySelectorAll<HTMLElement>(REVEAL_SELECTORS.join(","))
+      .forEach((element) => reveal(element));
 
-      const revealElements = gsap.utils.toArray<HTMLElement>(
-        REVEAL_SELECTORS.join(","),
-        main,
-      );
-
-      revealElements.forEach((element) => {
-        gsap.fromTo(
-          element,
-          { autoAlpha: 0, y: 18 },
-          {
-            autoAlpha: 1,
-            y: 0,
-            duration: 0.6,
-            ease: "power2.out",
-            clearProps: "transform",
-            scrollTrigger: {
-              trigger: element,
-              start: "top 88%",
-              once: true,
-            },
-          },
-        );
+    STAGGER_GROUPS.forEach(({ container: containerSelector, items }) => {
+      main.querySelectorAll<HTMLElement>(containerSelector).forEach((container) => {
+        container
+          .querySelectorAll<HTMLElement>(items)
+          .forEach((element, index) => reveal(element, index * 60));
       });
-
-      STAGGER_GROUPS.forEach(({ container: containerSelector, items }) => {
-        const containers = gsap.utils.toArray<HTMLElement>(
-          containerSelector,
-          main,
-        );
-
-        containers.forEach((container) => {
-          const children = container.querySelectorAll<HTMLElement>(items);
-          if (!children.length) return;
-
-          gsap.fromTo(
-            children,
-            { autoAlpha: 0, y: 14 },
-            {
-              autoAlpha: 1,
-              y: 0,
-              duration: 0.48,
-              stagger: 0.06,
-              ease: "power2.out",
-              clearProps: "transform",
-              scrollTrigger: {
-                trigger: container,
-                start: "top 90%",
-                once: true,
-              },
-            },
-          );
-        });
-      });
-    }, main);
-
-    const refreshFrame = window.requestAnimationFrame(() => {
-      ScrollTrigger.refresh();
     });
-    const refreshAfterLoad = () => ScrollTrigger.refresh();
-    window.addEventListener("load", refreshAfterLoad, { once: true });
 
     return () => {
-      window.cancelAnimationFrame(refreshFrame);
-      window.removeEventListener("load", refreshAfterLoad);
-      context.revert();
+      observer.disconnect();
+      targets.forEach((element) => {
+        element.classList.remove("scroll-reveal", "is-scroll-visible");
+        element.style.removeProperty("--scroll-reveal-delay");
+      });
     };
   }, []);
 }

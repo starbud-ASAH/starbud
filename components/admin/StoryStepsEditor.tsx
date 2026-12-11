@@ -133,7 +133,7 @@ export function StoryStepsEditor({
         {items.map((step, index) => (
           <details className="story-step-row" key={step.id}>
             <summary className="story-step-summary">
-              <img src={step.mediaUrl} alt="" />
+              <img src={step.mediaUrl} alt="" loading="lazy" decoding="async" />
               <span className="story-step-summary-copy">
                 <b>{step.title || `Tahap ${index + 1}`}</b>
                 <small>{step.subtitle}</small>
@@ -228,7 +228,7 @@ export function StoryStepsEditor({
               </div>
 
                 <div className="story-step-image-field">
-                  <img src={step.mediaUrl} alt={step.title} />
+                  <img src={step.mediaUrl} alt={step.title} loading="lazy" decoding="async" />
                   <AdminFilePicker
                     id={`story-image-${step.id}`}
                     label="Ganti foto"

@@ -505,6 +505,8 @@ function MenuFormFields({
             className="ad-image-preview"
             src={getMenuImageSrc({ i: imageKey, image: uploadedImage || undefined })}
             alt={name || "Pratinjau foto menu"}
+            loading="lazy"
+            decoding="async"
           />
           <AdminFilePicker
             id="m-image"

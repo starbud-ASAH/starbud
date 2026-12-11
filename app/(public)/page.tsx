@@ -88,7 +88,9 @@ export default function HomePage() {
   const h7 = noEmDash(settings.h7 ?? DEFAULT_SITE_SETTINGS.h7);
   const h8 = noEmDash(settings.h8 ?? DEFAULT_SITE_SETTINGS.h8);
   const h9 =
-    settings.h9 && settings.h9 !== "/images/hero-bg.jpg"
+    settings.h9 &&
+    settings.h9 !== "/images/hero-bg.jpg" &&
+    settings.h9 !== "/images/hero-bg.webp"
       ? settings.h9
       : IMAGES.heroSplash;
   const h10 = settings.h10 ?? DEFAULT_SITE_SETTINGS.h10;
@@ -133,6 +135,8 @@ export default function HomePage() {
               src={h9}
               alt="Secangkir kopi Starbud dengan percikan kopi dan biji kopi melayang"
               className="home-hero-img"
+              fetchPriority="high"
+              decoding="async"
             />
           </div>
 
@@ -169,6 +173,8 @@ export default function HomePage() {
                 src={h10}
                 alt="Proses sangrai kopi di wajan kayu bakar Starbud"
                 className="home-story-img"
+                loading="lazy"
+                decoding="async"
               />
             </div>
           </div>
@@ -189,7 +195,7 @@ export default function HomePage() {
                 return (
                   <article key={m.id} className="home-mc">
                     <div className="home-mc-thumb">
-                      <img src={getMenuImageSrc(m)} alt={m.n} />
+                      <img src={getMenuImageSrc(m)} alt={m.n} loading="lazy" decoding="async" />
                     </div>
                     <h3 className="home-mc-name">{m.n}</h3>
                     <p className="home-mc-desc">{m.d}</p>
@@ -243,9 +249,6 @@ export default function HomePage() {
               <h2 className="home-news-title" id="home-news-title">
                 Berita Starbud
               </h2>
-              <Link className="home-news-all" href="/berita">
-                Semua berita <span aria-hidden="true">→</span>
-              </Link>
             </div>
 
             {newsHasError ? (
@@ -298,6 +301,8 @@ export default function HomePage() {
                 <img
                   src={galLead.src}
                   alt={galLead.title || "Meja Panjang & Sudut Kehangatan"}
+                  loading="lazy"
+                  decoding="async"
                 />
                 <div className="home-gallery-overlay">
                   <span className="home-gallery-tag">SUASANA KEDAI</span>
@@ -315,7 +320,7 @@ export default function HomePage() {
                   onClick={() => openLightbox(galTop.src)}
                   aria-label={`Perbesar foto ${galTop.title}`}
                 >
-                  <img src={galTop.src} alt={galTop.title} />
+                  <img src={galTop.src} alt={galTop.title} loading="lazy" decoding="async" />
                 </button>
 
                 <button
@@ -325,7 +330,7 @@ export default function HomePage() {
                   onClick={() => openLightbox(galBottom.src)}
                   aria-label={`Perbesar foto ${galBottom.title}`}
                 >
-                  <img src={galBottom.src} alt={galBottom.title} />
+                  <img src={galBottom.src} alt={galBottom.title} loading="lazy" decoding="async" />
                   <div className="home-gallery-overlay compact">
                     <span className="home-gallery-cap-sm">
                       {galBottom.title || "Ruang Pertemuan & Obrolan Tanpa Sekat"}

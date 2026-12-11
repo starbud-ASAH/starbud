@@ -1,3 +1,4 @@
+import type { MenuItem } from "@/lib/data";
 import type { NewsArticle, NewsInput } from "@/lib/repositories/news";
 
 function apiUrl(path: string): string {
@@ -82,7 +83,9 @@ export async function fetchAdminBootstrap() {
 }
 
 export async function fetchBootstrap(visitorId?: string) { return request<Record<string, unknown>>(`/api/public/bootstrap${visitorId ? `?visitorId=${encodeURIComponent(visitorId)}` : ""}`); }
-export async function fetchMenuData() { return request<{ items: unknown[]; categories: string[] }>("/api/public/menu"); }
+export async function fetchMenuData() {
+  return request<{ items: MenuItem[]; categories: string[] }>("/api/public/menu");
+}
 export async function fetchSiteSettings() { return request<{ settings: Record<string, string> }>("/api/public/settings"); }
 export async function fetchGalleryItems() { return request<{ items: unknown[] }>("/api/public/gallery"); }
 export async function fetchPromoData() { return request<{ promo: Record<string, unknown> }>("/api/public/promo"); }

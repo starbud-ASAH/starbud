@@ -10,14 +10,14 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
-import { askChatbot } from "@/lib/api/client";
+import { askChatbot, fetchMenuData } from "@/lib/api/client";
 import {
   CHATBOT_FALLBACK_SUGGESTIONS,
   CHATBOT_GREETING,
   CHATBOT_STARTERS,
   getChatbotReply,
 } from "@/lib/chatbot";
-import { useMenuItems } from "@/lib/storage";
+import { INITIAL_MENU, type MenuItem } from "@/lib/data";
 
 interface ChatMessage {
   id: number;
@@ -64,7 +64,6 @@ function BotIcon({ size = 18 }: { size?: number }) {
 }
 
 export function PublicShellProvider({ children }: { children: ReactNode }) {
-  const menu = useMenuItems();
   const [botOpen, setBotOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState("");
@@ -73,6 +72,7 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const msgBoxRef = useRef<HTMLDivElement>(null);
   const nextIdRef = useRef(1);
+  const fallbackMenuRef = useRef<MenuItem[] | null>(null);
 
   const ensureGreeting = useCallback((current: ChatMessage[]) => {
     if (current.length > 0) return current;
@@ -98,6 +98,17 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
     },
     [ensureGreeting],
   );
+
+  const getFallbackMenu = useCallback(async () => {
+    if (fallbackMenuRef.current) return fallbackMenuRef.current;
+    try {
+      fallbackMenuRef.current = (await fetchMenuData()).items;
+    } catch (error) {
+      console.error("[api] gagal memuat menu untuk fallback chatbot:", error);
+      fallbackMenuRef.current = INITIAL_MENU;
+    }
+    return fallbackMenuRef.current;
+  }, []);
 
   const askBot = useCallback(
     (question: string) => {
@@ -128,8 +139,9 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
           ]);
         } catch {
           setChatError(
-            "Asisten AI sedang tidak terhubung. Jawaban berikut memakai data bawaan.",
+            "Asisten AI sedang tidak terhubung. Jawaban berikut memakai data menu yang tersedia.",
           );
+          const menu = await getFallbackMenu();
           setMessages((curr) => [
             ...curr,
             {
@@ -144,7 +156,7 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
         }
       })();
     },
-    [ensureGreeting, menu, sending],
+    [ensureGreeting, getFallbackMenu, sending],
   );
 
   const openLightbox = useCallback((src: string) => {
@@ -195,7 +207,7 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
         aria-modal="true"
         aria-label="Pratinjau foto galeri"
       >
-        {lightboxSrc ? <img id="lbi" src={lightboxSrc} alt="Foto suasana Warkop Starbud" /> : null}
+        {lightboxSrc ? <img id="lbi" src={lightboxSrc} alt="Foto suasana Warkop Starbud" loading="lazy" decoding="async" /> : null}
       </div>
 
       {/* Widget Tanya Kopi AI */}

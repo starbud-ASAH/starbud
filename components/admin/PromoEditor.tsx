@@ -131,6 +131,8 @@ export function PromoEditor() {
         src={value.bannerUrl}
         alt="Pratinjau banner promo"
         className="ad-image-preview"
+        loading="lazy"
+        decoding="async"
       />
       <AdminFilePicker
         id="promo-banner"

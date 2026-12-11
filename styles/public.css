@@ -2269,6 +2269,11 @@ html[data-theme="light"] .loc-reservation-copy {
 }
 
 /* 2. Proses Pengolahan Kopi: Alternating / Zigzag Timeline */
+.cer-story-flow {
+  position: relative;
+  overflow-x: clip;
+}
+
 .cer-timeline-sec {
   position: relative;
   overflow-x: clip;
@@ -2278,6 +2283,8 @@ html[data-theme="light"] .loc-reservation-copy {
 }
 
 .cer-timeline-head {
+  position: relative;
+  z-index: 2;
   margin: 0 auto 72px;
   max-width: 620px;
   text-align: center;
@@ -2322,6 +2329,7 @@ html[data-theme="light"] .loc-reservation-copy {
 
 .cer-timeline-wrap {
   position: relative;
+  z-index: 2;
   max-width: 1020px;
   margin: 0 auto;
 }
@@ -2551,6 +2559,8 @@ html[data-theme="light"] .loc-reservation-copy {
 }
 
 .cer-cta-container {
+  position: relative;
+  z-index: 2;
   max-width: 620px;
   margin: 0 auto;
 }
@@ -4321,22 +4331,6 @@ html[data-theme="light"] {
   outline-offset: 3px;
 }
 
-.home-news-all {
-  flex: 0 0 auto;
-  padding-bottom: 2px;
-  color: #1f1b18;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.16s ease;
-}
-
-.home-news-all:hover {
-  border-color: currentColor;
-}
-
 .news-state-message {
   margin: 24px 0;
   color: var(--sec-mu);
@@ -4374,15 +4368,6 @@ html[data-theme="light"] {
 .news-detail {
   max-width: 860px;
   margin: 0 auto;
-}
-
-.news-detail-back {
-  display: block;
-  width: fit-content;
-  margin-bottom: 28px;
-  color: #d6b48f;
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .news-detail > h1 {
@@ -4445,7 +4430,7 @@ html[data-theme="light"] {
 .home-news-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  justify-content: center;
+  justify-content: start;
   gap: 18px;
 }
 
@@ -4560,17 +4545,15 @@ html[data-theme="light"] {
 .home-news-read-more {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   margin-top: auto;
   padding-top: 16px;
   color: #e3c8a8;
   font-size: 12px;
   font-weight: 600;
-  transition: gap 160ms ease, color 160ms ease;
+  transition: color 160ms ease;
 }
 
 .home-news-read-more:hover {
-  gap: 12px;
   color: #f6f4f1;
 }
 
@@ -4630,15 +4613,6 @@ html[data-theme="light"] .home-news-read-more {
   color: #6f4f33;
 }
 
-html[data-theme="light"] .home-news-all,
-html[data-theme="light"] .news-detail-back {
-  color: #6f4f33;
-}
-
-html[data-theme="light"] .home-news-all:hover {
-  color: #3e2d20;
-}
-
 html[data-theme="light"] .home-news-read-more:hover {
   color: #3e2d20;
 }
@@ -4684,11 +4658,6 @@ html[data-theme="light"] .home-news-read-more:hover {
     font-size: 32px;
   }
 
-  .home-news-all {
-    padding-bottom: 4px;
-    font-size: 11px;
-  }
-
   .home-news-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
@@ -4727,10 +4696,6 @@ html[data-theme="light"] .home-news-read-more:hover {
 
   .news-index-heading {
     margin-bottom: 24px;
-  }
-
-  .news-detail-back {
-    margin-bottom: 20px;
   }
 
   .news-detail-summary {
@@ -4851,6 +4816,33 @@ html[data-theme="light"] .home-news-read-more:hover {
 
 .home-gallery-card:hover img {
   transform: scale(1.03);
+}
+
+.scroll-reveal {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0.6s;
+  transition-delay: var(--scroll-reveal-delay, 0ms);
+}
+
+.scroll-reveal.is-scroll-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-reveal,
+  .scroll-reveal.is-scroll-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: none;
+  }
 }
 
 .home-gallery-overlay {
@@ -5076,7 +5068,7 @@ html[data-theme="light"] .home-news-read-more:hover {
 }
 
 .loc-ledger {
-  flex: 1;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   background: #191614;
@@ -5157,16 +5149,6 @@ html[data-theme="light"] .home-news-read-more:hover {
   color: #f6f4f1;
 }
 
-.loc-res-title {
-  margin: 8px 0 16px;
-  font-size: 20px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-  color: #f6f4f1;
-}
-
 .loc-res-desc {
   margin: 0 0 18px;
   font-size: 13.5px;
@@ -5195,8 +5177,7 @@ html[data-theme="light"] .loc-res-desc {
 html[data-theme="light"] .loc-title,
 html[data-theme="light"] .loc-address-text,
 html[data-theme="light"] .loc-hours-val,
-html[data-theme="light"] .loc-fac-label,
-html[data-theme="light"] .loc-res-title {
+html[data-theme="light"] .loc-fac-label {
   color: #1f1b18;
 }
 
@@ -5439,13 +5420,11 @@ html[data-theme="dark"] .home-story-img {
 html[data-theme="dark"] .home-eyebrow-line,
 html[data-theme="dark"] .home-menu-kicker,
 html[data-theme="dark"] .home-menu-all,
-html[data-theme="dark"] .home-news-all,
 html[data-theme="dark"] .home-gallery-desc {
   color: #a8a29e;
 }
 
-html[data-theme="dark"] .home-menu-all:hover,
-html[data-theme="dark"] .home-news-all:hover {
+html[data-theme="dark"] .home-menu-all:hover {
   color: #f6f4f1;
 }
 

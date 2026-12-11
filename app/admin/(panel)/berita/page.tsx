@@ -246,7 +246,6 @@ function NewsEditorModal({
                   alt="Pratinjau gambar berita"
                   width={720}
                   height={405}
-                  unoptimized
                 />
               ) : (
                 <div className="news-form-image-empty">Belum ada gambar dipilih</div>
@@ -464,7 +463,7 @@ export default function AdminNewsPage() {
                       alt=""
                       width={64}
                       height={48}
-                      unoptimized
+                      sizes="64px"
                     />
                   </td>
                   <td className="news-table-title">

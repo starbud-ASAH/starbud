@@ -202,7 +202,7 @@ export default function GaleriPage() {
                   setSelectedIndex(galleryIndex);
                 }}
               >
-                <img src={g.src} alt={title} />
+                <img src={g.src} alt={title} loading="lazy" decoding="async" />
               </button>
             );
           })}
@@ -343,6 +343,8 @@ export default function GaleriPage() {
                       className="gallery-lightbox-image"
                       src={selectedItem.src}
                       alt={selectedItem.title || "Dokumentasi Starbud"}
+                      loading="lazy"
+                      decoding="async"
                     />
                     <div className="gallery-lightbox-caption">
                       <span>{selectedItem.title || "Dokumentasi Starbud"}</span>

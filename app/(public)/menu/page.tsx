@@ -177,6 +177,8 @@ export default function MenuPage() {
                 <img
                   src={getMenuImageSrc(featuredItem)}
                   alt={featuredItem.n}
+                  loading="lazy"
+                  decoding="async"
                 />
               </figure>
 
@@ -259,7 +261,7 @@ export default function MenuPage() {
                             <span className="menu-featured-list-index">
                               {padNumber(index + 1)}
                             </span>
-                            <img src={getMenuImageSrc(item)} alt="" />
+                            <img src={getMenuImageSrc(item)} alt="" loading="lazy" decoding="async" />
                             <span className="menu-featured-list-name">
                               {item.n}
                             </span>
@@ -373,6 +375,8 @@ export default function MenuPage() {
                           className="menu-card-photo"
                           src={getMenuImageSrc(item)}
                           alt={item.n}
+                          loading="lazy"
+                          decoding="async"
                         />
                         <div className="menu-card-body">
                           <div className="menu-card-title">
@@ -480,7 +484,6 @@ export default function MenuPage() {
                 alt=""
                 width={104}
                 height={104}
-                unoptimized
               />
               <div className="menu-dialog-desc">
                 <p className="menu-meta">Deskripsi</p>

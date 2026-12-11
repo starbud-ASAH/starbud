@@ -255,7 +255,7 @@ async function bootstrap() {
     console.error("[api] gagal memuat bootstrap:", error);
     try {
       const menuData = await fetchMenuData();
-      state.menu = normalizeMenuItems(menuData.items as MenuItem[]);
+      state.menu = normalizeMenuItems(menuData.items);
       state.categories = menuData.categories.length ? menuData.categories : DEFAULT_CATEGORIES;
       menuLoaded = true;
       writeCache(CACHE_KEYS.menu, state.menu);

@@ -1,7 +1,23 @@
 import type { NextConfig } from "next";
 
+const supabaseUrl =
+  process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
+const supabaseImageRemotePattern = supabaseUrl
+  ? new URL(
+      `${supabaseUrl.replace(/\/+$/, "")}/storage/v1/object/public/**`,
+    )
+  : undefined;
+const publicNewsCacheControl =
+  "public, max-age=0, s-maxage=30, stale-while-revalidate=60";
+
 const nextConfig: NextConfig = {
   /* config options here */
+  images: {
+    remotePatterns: supabaseImageRemotePattern
+      ? [supabaseImageRemotePattern]
+      : [],
+    formats: ["image/webp"],
+  },
   experimental: {
     agentFeedback: true,
     instantInsights: {
@@ -20,6 +36,14 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      {
+        source: "/api/public/news",
+        headers: [{ key: "Cache-Control", value: publicNewsCacheControl }],
+      },
+      {
+        source: "/api/public/news/:slug",
+        headers: [{ key: "Cache-Control", value: publicNewsCacheControl }],
+      },
       {
         source: "/:path*",
         headers: [

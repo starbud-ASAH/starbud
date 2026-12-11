@@ -242,6 +242,8 @@ export default function AdminMenuPage() {
                       className="menu-item-image"
                       src={getMenuImageSrc(item)}
                       alt={item.n}
+                      loading="lazy"
+                      decoding="async"
                     />
                   </td>
                   <td className="menu-item-name">

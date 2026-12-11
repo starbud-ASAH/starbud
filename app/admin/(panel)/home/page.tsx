@@ -79,7 +79,7 @@ function FeaturedMenuPreview() {
         <div className="home-menu-preview-grid">
           {featured.map((item) => (
             <article className="home-menu-preview-card" key={item.id}>
-              <img src={getMenuImageSrc(item)} alt={item.n} />
+              <img src={getMenuImageSrc(item)} alt={item.n} loading="lazy" decoding="async" />
               <div>
                 <b>{item.n}</b>
                 <span>
@@ -121,7 +121,7 @@ function GalleryPreview() {
         <div className="home-gallery-preview-grid">
           {photos.map((photo) => (
             <figure className="home-gallery-preview-card" key={photo.id}>
-              <img src={photo.src} alt={photo.title || "Foto Galeri Starbud"} />
+              <img src={photo.src} alt={photo.title || "Foto Galeri Starbud"} loading="lazy" decoding="async" />
               <figcaption>{photo.title || "Galeri Starbud"}</figcaption>
             </figure>
           ))}

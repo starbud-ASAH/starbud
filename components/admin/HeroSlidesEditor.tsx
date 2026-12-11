@@ -175,7 +175,7 @@ export function HeroSlidesEditor({
               className={`story-slide-thumb${slide.aktif ? "" : " is-off"}`}
               key={slide.id}
             >
-              <img src={slide.src} alt={slide.alt} />
+              <img src={slide.src} alt={slide.alt} loading="lazy" decoding="async" />
               <span className="story-slide-thumb-index">{index + 1}</span>
               {!slide.aktif ? (
                 <span className="story-slide-thumb-off">Nonaktif</span>
@@ -248,7 +248,7 @@ export function HeroSlidesEditor({
 
             <div className="story-slide-modal-main">
               <div className="story-slide-modal-preview">
-                <img src={editingSlide.src} alt={editingSlide.alt} />
+                <img src={editingSlide.src} alt={editingSlide.alt} loading="lazy" decoding="async" />
               </div>
 
               <div className="story-slide-modal-body">

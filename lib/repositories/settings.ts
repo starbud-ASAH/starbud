@@ -12,6 +12,8 @@ const LEGACY_STORY_QUOTE =
   "Proses sederhana dan cara tradisional menjadi bagian dari setiap sajian kopi Starbud.";
 const LEGACY_STORY_CONTENT =
   "Starbud menghadirkan sajian kopi dengan cara tradisional yang tetap dipertahankan. Dari proses sangrai menggunakan kayu bakar hingga kopi diracik saat dipesan, setiap tahap menjadi bagian dari karakter kopi yang disajikan.";
+const LEGACY_STORY_CLOSING =
+  "Setiap tahap pengolahan menjadi bagian dari cara Starbud mempertahankan tradisi dalam menyajikan kopi, dari proses sangrai hingga sampai ke meja pelanggan.";
 
 const INFO_ID = 1;
 const HERO_ID = 1;
@@ -395,7 +397,10 @@ export async function loadSiteSettings(
     s3: intro?.isi === LEGACY_STORY_CONTENT ? d.s3 : intro?.isi ?? d.s3,
     s4,
     s5: penutup?.judul ?? d.s5,
-    s6: penutup?.isi ?? d.s6,
+    s6:
+      penutup?.isi === LEGACY_STORY_CLOSING
+        ? d.s6
+        : penutup?.isi ?? d.s6,
     s7: penutup?.media_url ?? d.s7,
     l1: info?.alamat ?? d.l1,
     l2: info?.patokan ?? d.l2,

@@ -134,6 +134,8 @@ export function SettingsFormPage({
       <img
         src={getValue(field) || field.defaultValue}
         alt={`Pratinjau ${field.label}`}
+        loading="lazy"
+        decoding="async"
       />
       {imagePickerInHeader ? null : renderImagePicker(field)}
       {field.key === "h10" && draft[field.key] !== undefined ? (
@@ -285,13 +287,15 @@ export function SettingsFormPage({
                         ) : section.previewImages?.length ? (
                           <div className="home-editor-preview-collage">
                             {section.previewImages.map((src, index) => (
-                              <img key={`${src}-${index}`} src={src} alt="" />
+                              <img key={`${src}-${index}`} src={src} alt="" loading="lazy" decoding="async" />
                             ))}
                           </div>
                         ) : section.previewImage ? (
                           <img
                             src={section.previewImage}
                             alt={section.previewAlt ?? ""}
+                            loading="lazy"
+                            decoding="async"
                           />
                         ) : null}
                       </div>

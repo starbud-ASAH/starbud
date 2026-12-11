@@ -75,7 +75,7 @@ function GalleryCard({ item }: { item: GalleryRecord }) {
 
   return (
     <article className="pn gal-card">
-      <img src={item.src} alt={item.title || "Foto galeri"} />
+      <img src={item.src} alt={item.title || "Foto galeri"} loading="lazy" decoding="async" />
       <div className="gal-card-body">
         <span className="gal-card-meta">Foto {String(item.urutan).padStart(2, "0")}</span>
         <div className="gal-card-actions">

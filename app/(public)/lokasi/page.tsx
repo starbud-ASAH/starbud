@@ -188,10 +188,6 @@ export default function LokasiPage() {
   const brand = settings.g1 ?? DEFAULT_SITE_SETTINGS.g1;
   const address = settings.l1 ?? DEFAULT_SITE_SETTINGS.l1;
   const coords = settings.l3 ?? DEFAULT_SITE_SETTINGS.l3;
-  const hoursSummary = settings.h4 ?? DEFAULT_SITE_SETTINGS.h4;
-  const monThu = settings.l4 ?? DEFAULT_SITE_SETTINGS.l4;
-  const fri = settings.l5 ?? DEFAULT_SITE_SETTINGS.l5;
-  const weekend = settings.l6 ?? DEFAULT_SITE_SETTINGS.l6;
   const phone = settings.l7 ?? DEFAULT_SITE_SETTINGS.l7;
   const facilitiesRaw = settings.l8 ?? DEFAULT_SITE_SETTINGS.l8;
   const mapsUrl = settings.g7 ?? DEFAULT_SITE_SETTINGS.g7;
@@ -220,15 +216,9 @@ export default function LokasiPage() {
     mapsQuery,
   )}&output=embed`;
 
-  const cleanDash = (v: string) => v.replace(/\s*—\s*/g, " - ");
-  const unifiedHours = monThu === fri && fri === weekend;
-  const scheduleRows = unifiedHours
-    ? [{ label: "Setiap Hari", value: cleanDash(hoursSummary.trim() || monThu) }]
-    : [
-        { label: "Senin - Kamis", value: cleanDash(monThu) },
-        { label: "Jumat", value: cleanDash(fri) },
-        { label: "Sabtu - Minggu", value: cleanDash(weekend) },
-      ];
+  const scheduleRows = [
+    { label: "Senin - Minggu", value: "06.00 - 17.00 WITA" },
+  ];
 
   return (
     <div className="loc-page">
@@ -301,10 +291,9 @@ export default function LokasiPage() {
               </section>
 
               <section className="loc-ledger-block loc-res-block" aria-labelledby="loc-res-heading">
-                <span className="loc-section-kicker">Reservasi Rombongan</span>
-                <h2 id="loc-res-heading" className="loc-res-title">
-                  {phone}
-                </h2>
+                <span id="loc-res-heading" className="loc-section-kicker">
+                  Reservasi Rombongan
+                </span>
                 <a
                   className="loc-primary-btn full"
                   href={waHref(phone)}

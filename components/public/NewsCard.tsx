@@ -31,7 +31,6 @@ export function NewsCard({ article }: { article: NewsArticle }) {
           width={1600}
           height={900}
           sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 540px"
-          unoptimized
         />
       </div>
       <div className="home-news-content">
@@ -50,7 +49,7 @@ export function NewsCard({ article }: { article: NewsArticle }) {
         <h2 className="home-news-article-title">{article.title}</h2>
         <p className="home-news-description">{article.summary}</p>
         <Link className="home-news-read-more" href={`/berita/${article.slug}`}>
-          Baca Selengkapnya <span aria-hidden="true">→</span>
+          Baca Selengkapnya
         </Link>
       </div>
     </article>

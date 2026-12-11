@@ -116,6 +116,7 @@ export default function CeritaPage() {
   // Refs for dynamic continuous dashed connecting curve
   const containerRef = useRef<HTMLDivElement>(null);
   const circleRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const closingCircleRef = useRef<HTMLDivElement>(null);
   const rowRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [svgData, setSvgData] = useState<{
     d: string;
@@ -140,6 +141,15 @@ export default function CeritaPage() {
       const el = circleRefs.current[i];
       if (!el) continue;
       const r = el.getBoundingClientRect();
+      pts.push({
+        x: r.left + r.width / 2 - cRect.left,
+        y: r.top + r.height / 2 - cRect.top,
+      });
+    }
+
+    const closingCircle = closingCircleRef.current;
+    if (closingCircle) {
+      const r = closingCircle.getBoundingClientRect();
       pts.push({
         x: r.left + r.width / 2 - cRect.left,
         y: r.top + r.height / 2 - cRect.top,
@@ -324,7 +334,7 @@ export default function CeritaPage() {
                   onClick={() => setActiveDeckIndex(imgIdx)}
                   aria-label={`Tampilkan foto: ${item.alt}`}
                 >
-                  <img src={item.src} alt={item.alt} />
+                  <img src={item.src} alt={item.alt} loading="lazy" decoding="async" />
                 </button>
               );
             })}
@@ -335,123 +345,126 @@ export default function CeritaPage() {
       {/* ══════════════════════════════════════════
           2. PROSES PENGOLAHAN KOPI (Alternating Timeline)
       ══════════════════════════════════════════ */}
-      <section className="cer-timeline-sec">
-        <div className="cer-timeline-head">
-          <div className="cer-timeline-eyebrow">
-            Alur perjalanan rasa
+      <div className="cer-story-flow" ref={containerRef}>
+        {/* Continuous dashed connector runs through the timeline and into the closing circle. */}
+        <svg
+          className="cer-connector-svg"
+          viewBox={
+            svgData.width > 0 && svgData.height > 0
+              ? `0 0 ${svgData.width} ${svgData.height}`
+              : undefined
+          }
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          {svgData.d ? (
+            <path
+              className="cer-connector-path"
+              d={svgData.d}
+              fill="none"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          ) : null}
+        </svg>
+
+        <section className="cer-timeline-sec">
+          <div className="cer-timeline-head">
+            <div className="cer-timeline-eyebrow">
+              Alur perjalanan rasa
+            </div>
+            <h2 className="cer-timeline-title">
+              Proses Pengolahan Kopi
+            </h2>
+            <p className="cer-timeline-subtitle">
+              Lima tahapan yang dilalui setiap biji kopi sebelum diseduh menjadi
+              sajian hangat di meja kedai.
+            </p>
           </div>
-          <h2 className="cer-timeline-title">
-            Proses Pengolahan Kopi
-          </h2>
-          <p className="cer-timeline-subtitle">
-            Lima tahapan yang dilalui setiap biji kopi sebelum diseduh menjadi
-            sajian hangat di meja kedai.
-          </p>
-        </div>
 
-        <div className="cer-timeline-wrap" ref={containerRef}>
-          {/* Continuous single-path dashed curved connector */}
-          <svg
-            className="cer-connector-svg"
-            viewBox={
-              svgData.width > 0 && svgData.height > 0
-                ? `0 0 ${svgData.width} ${svgData.height}`
-                : undefined
-            }
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            {svgData.d ? (
-              <path
-                className="cer-connector-path"
-                d={svgData.d}
-                fill="none"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-            ) : null}
-          </svg>
-
-          {/* 5 Tahapan Kopi */}
-          {steps.map((step, i) => {
-            return (
-              <div
-                key={step.id}
-                data-step-idx={i}
-                ref={(el) => {
-                  rowRefs.current[i] = el;
-                }}
-                className={`${getStepClass(i)} ${visibleRows[i] ? "is-visible" : ""}`}
-              >
+          <div className="cer-timeline-wrap">
+            {/* 5 Tahapan Kopi */}
+            {steps.map((step, i) => {
+              return (
                 <div
-                  className="cer-circle-col"
+                  key={step.id}
+                  data-step-idx={i}
                   ref={(el) => {
-                    circleRefs.current[i] = el;
+                    rowRefs.current[i] = el;
                   }}
+                  className={`${getStepClass(i)} ${visibleRows[i] ? "is-visible" : ""}`}
                 >
-                  <div className="cer-circle-anim">
-                    <span className="cer-badge" aria-hidden="true">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <div className="cer-circle-frame">
-                      <img
-                        src={step.mediaUrl}
-                        alt={step.title}
-                        className="cer-circle-img"
-                      />
+                  <div
+                    className="cer-circle-col"
+                    ref={(el) => {
+                      circleRefs.current[i] = el;
+                    }}
+                  >
+                    <div className="cer-circle-anim">
+                      <span className="cer-badge" aria-hidden="true">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <div className="cer-circle-frame">
+                        <img
+                          src={step.mediaUrl}
+                          alt={step.title}
+                          className="cer-circle-img"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="cer-card">
-                  <div className="cer-card-tag">
-                    {step.subtitle}
+                  <div className="cer-card">
+                    <div className="cer-card-tag">
+                      {step.subtitle}
+                    </div>
+                    <h3 className="cer-card-title">{step.title}</h3>
+                    <p className="cer-card-desc">{step.description}</p>
                   </div>
-                  <h3 className="cer-card-title">{step.title}</h3>
-                  <p className="cer-card-desc">{step.description}</p>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+              );
+            })}
+          </div>
+        </section>
 
-      {/* ══════════════════════════════════════════
-          3. SECTION PENUTUP CERITA (Centered Dark)
-      ══════════════════════════════════════════ */}
-      <section className="cer-cta-sec">
-        <div className="cer-cta-container">
-          <div className="cer-cta-avatar">
-            <img
-              src={s7}
-              alt="Foto penutup cerita Starbud"
-            />
+        {/* ══════════════════════════════════════════
+            3. SECTION PENUTUP CERITA (Centered Dark)
+        ══════════════════════════════════════════ */}
+        <section className="cer-cta-sec">
+          <div className="cer-cta-container">
+            <div className="cer-cta-avatar" ref={closingCircleRef}>
+              <img
+                src={s7}
+                alt="Foto penutup cerita Starbud"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
+            <h2 className="cer-cta-title">
+              {s5}
+            </h2>
+            <p className="cer-cta-desc">
+              {s6}
+            </p>
+            <div className="cer-cta-btns">
+              <Link
+                className="menu-btn menu-btn-primary"
+                href="/menu"
+              >
+                Jelajahi menu
+              </Link>
+              <Link
+                className="menu-btn menu-btn-secondary"
+                href="/galeri"
+              >
+                Galeri suasana
+              </Link>
+            </div>
           </div>
-          <div className="cer-cta-tag">
-            Falsafah cerita
-          </div>
-          <h2 className="cer-cta-title">
-            {s5}
-          </h2>
-          <p className="cer-cta-desc">
-            {s6}
-          </p>
-          <div className="cer-cta-btns">
-            <Link
-              className="menu-btn menu-btn-primary"
-              href="/menu"
-            >
-              Jelajahi menu
-            </Link>
-            <Link
-              className="menu-btn menu-btn-secondary"
-              href="/galeri"
-            >
-              Galeri suasana
-            </Link>
-          </div>
-        </div>
-      </section>
+        </section>
+      </div>
     </>
   );
 }

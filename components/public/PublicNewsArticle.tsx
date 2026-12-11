@@ -73,9 +73,6 @@ export function PublicNewsArticle({ slug }: { slug: string }) {
           </div>
         ) : (
           <article className="news-detail">
-            <Link className="news-detail-back" href="/berita">
-              ← Semua berita
-            </Link>
             <span className="home-news-badge">{view.article.category}</span>
             <h1>{view.article.title}</h1>
             <p className="news-detail-date">
@@ -87,8 +84,8 @@ export function PublicNewsArticle({ slug }: { slug: string }) {
               alt={view.article.title}
               width={1600}
               height={900}
+              sizes="(max-width: 900px) 100vw, 900px"
               priority
-              unoptimized
             />
             <p className="news-detail-summary">{view.article.summary}</p>
             <div className="news-detail-body">{view.article.body}</div>
