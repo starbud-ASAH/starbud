@@ -23,6 +23,10 @@ const HERO_DECK_SLOTS = [
 export default function CeritaPage() {
   usePublicScrollAnimations();
 
+  useEffect(() => {
+    document.title = "Cerita · Warkop Starbud";
+  }, []);
+
   const settings = useSiteSettings();
   const savedSlides = useHeroSlides();
   const savedSteps = useStorySteps();

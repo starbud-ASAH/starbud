@@ -3,28 +3,31 @@
 import { useCallback, useEffect, useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
 import { AdminNotice } from "@/components/admin/ui";
+import { ApiRequestError, fetchDashboardTicket } from "@/lib/api/client";
 
 export default function AdminStatPage() {
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const muatTiket = useCallback(async () => {
-    setErrorMsg(null);
     try {
-      const res = await fetch("/api/dashboard-ticket", { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok || !data.url) {
-        setErrorMsg(data.error || "Gagal membuat tiket dashboard.");
-        return;
-      }
+      const data = await fetchDashboardTicket();
       setIframeUrl(data.url);
-    } catch {
-      setErrorMsg("Tidak dapat menghubungi server tiket dashboard.");
+      setErrorMsg(null);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof ApiRequestError
+          ? error.message
+          : "Tidak dapat menghubungi server tiket dashboard.",
+      );
     }
   }, []);
 
   useEffect(() => {
-    muatTiket();
+    const id = window.setTimeout(() => {
+      void muatTiket();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [muatTiket]);
 
   useEffect(() => {
@@ -57,7 +60,10 @@ export default function AdminStatPage() {
               type="button"
               className="btn o"
               style={{ marginTop: 12 }}
-              onClick={() => void muatTiket()}
+              onClick={() => {
+                setErrorMsg(null);
+                void muatTiket();
+              }}
             >
               Coba lagi
             </button>

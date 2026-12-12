@@ -79,6 +79,10 @@ function writeMenuCategory(next: number) {
 export default function MenuPage() {
   usePublicScrollAnimations();
 
+  useEffect(() => {
+    document.title = "Menu · Warkop Starbud";
+  }, []);
+
   const { openBot } = usePublicShell();
   const menu = useMenuItems();
   const categories = useMenuCategories();

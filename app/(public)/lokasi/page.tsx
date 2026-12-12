@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/data";
 import { useSiteSettings } from "@/lib/storage";
@@ -182,6 +183,10 @@ function getFacilityIcon(name: string) {
 
 export default function LokasiPage() {
   usePublicScrollAnimations();
+
+  useEffect(() => {
+    document.title = "Lokasi & Info · Warkop Starbud";
+  }, []);
 
   const settings = useSiteSettings();
 

@@ -2,7 +2,9 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import {
+  ADMIN_ROLE,
   clearAuthCookie,
+  hasAdminRole,
   requireAdmin,
   setAuthCookie,
 } from "../auth";
@@ -76,6 +78,14 @@ export async function loginHandler(request: NextRequest) {
     );
   }
 
+  if (!hasAdminRole(data.user.app_metadata)) {
+    throw new HttpError(
+      403,
+      "Akun ini tidak memiliki akses admin. Minta pengelola memberi role admin pada akun Anda.",
+      "FORBIDDEN",
+    );
+  }
+
   resetRateLimit(ipKey);
   resetRateLimit(emailKey);
 
@@ -83,7 +93,7 @@ export async function loginHandler(request: NextRequest) {
     admin: {
       sub: data.user.id,
       email: data.user.email ?? email,
-      role: "admin" as const,
+      role: ADMIN_ROLE,
     },
   });
   setAuthCookie(response, data.session.access_token);

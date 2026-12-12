@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { usePublicShell } from "@/components/public/PublicShellContext";
 import { DEFAULT_SITE_SETTINGS, FAQ_ITEMS } from "@/lib/data";
@@ -9,6 +9,10 @@ import { waHref } from "@/lib/utils";
 
 export default function FaqPage() {
   usePublicScrollAnimations();
+
+  useEffect(() => {
+    document.title = "FAQ · Warkop Starbud";
+  }, []);
 
   const { openBot } = usePublicShell();
   const settings = useSiteSettings();

@@ -62,7 +62,7 @@ export function Navbar() {
             }
             title={theme === "dark" ? "Tema Terang" : "Tema Gelap"}
           >
-            <span className={`theme-opt ${theme === "light" ? "on" : ""}`}>
+            <span className="theme-opt theme-opt-sun">
               <svg
                 width="13"
                 height="13"
@@ -78,7 +78,7 @@ export function Navbar() {
                 <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m14.14-14.14-1.41 1.41" />
               </svg>
             </span>
-            <span className={`theme-opt ${theme === "dark" ? "on" : ""}`}>
+            <span className="theme-opt theme-opt-moon">
               <svg
                 width="13"
                 height="13"

@@ -59,7 +59,7 @@ const ADMIN_NAV = [
   {
     href: "/admin/stat",
     key: "stat",
-    label: "Analisis Website",
+    label: "Analisis Produk",
     icon: "M3 3v18h18M7 14l4-4 3 3 6-7",
   },
   {

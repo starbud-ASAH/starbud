@@ -11,12 +11,68 @@ const hankenGrotesk = Hanken_Grotesk({
   weight: ["300", "400", "500", "600", "700"],
 });
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000");
+
+const siteName = "Warkop Starbud";
+const siteDescription =
+  "Warung kopi tradisional dengan aroma asap kayu pilihan dan biji kopi lokal yang disangrai dengan tangan di Citra Niaga, Samarinda.";
+
 export const metadata: Metadata = {
-  title: "Warkop Starbud — Kopi Kayu Bakar Citra Niaga",
-  description:
-    "Warung kopi tradisional dengan aroma asap kayu pilihan dan biji kopi lokal yang disangrai dengan tangan.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Warkop Starbud — Kopi Kayu Bakar Citra Niaga",
+    template: "%s · Warkop Starbud",
+  },
+  description: siteDescription,
+  applicationName: siteName,
+  keywords: [
+    "Warkop Starbud",
+    "warkop Samarinda",
+    "kopi kayu bakar",
+    "kedai kopi Citra Niaga",
+    "kopi Samarinda",
+    "kuliner Samarinda",
+  ],
+  authors: [{ name: siteName }],
+  creator: siteName,
+  publisher: siteName,
   icons: {
-    icon: "/images/logo.jpg",
+    icon: [{ url: "/images/logo.webp", type: "image/webp" }],
+    shortcut: "/images/logo.jpg",
+    apple: "/images/logo.webp",
+  },
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    siteName,
+    title: "Warkop Starbud — Kopi Kayu Bakar Citra Niaga",
+    description: siteDescription,
+    images: [
+      {
+        url: "/images/logo.webp",
+        alt: "Logo Warkop Starbud",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Warkop Starbud — Kopi Kayu Bakar Citra Niaga",
+    description: siteDescription,
+    images: ["/images/logo.webp"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+    },
   },
 };
 

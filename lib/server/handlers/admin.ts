@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { SignJWT } from "jose";
+import { revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import {
   loadActivityLogs,
@@ -58,7 +59,7 @@ import { parseId } from "../validators";
 import { supabaseAdmin } from "../supabase-admin";
 
 const DASHBOARD_BASE_URL =
-  "https://dashboard-starbud-capstone-a26.streamlit.app/?embed=true";
+  "https://dashboard-starbud-capstone-a26-cs029.streamlit.app/?embed=true";
 
 async function withNewsErrors<T>(operation: () => Promise<T>): Promise<T> {
   try {
@@ -109,6 +110,7 @@ export async function postNewsHandler(request: NextRequest) {
   await requireAdmin(request);
   const input = parseWith(newsSchema, await readJson(request));
   const item = await withNewsErrors(() => createNews(supabaseAdmin, input));
+  revalidateTag("news-articles", "max");
   return NextResponse.json({ item }, { status: 201 });
 }
 
@@ -117,6 +119,7 @@ export async function patchNewsHandler(request: NextRequest, idParam: string) {
   const id = parseId(idParam);
   const input = parseWith(newsSchema, await readJson(request));
   const item = await withNewsErrors(() => updateNews(supabaseAdmin, id, input));
+  revalidateTag("news-articles", "max");
   return NextResponse.json({ item });
 }
 
@@ -124,6 +127,7 @@ export async function deleteNewsHandler(request: NextRequest, idParam: string) {
   await requireAdmin(request);
   const id = parseId(idParam);
   await withNewsErrors(() => deleteNewsRecord(supabaseAdmin, id));
+  revalidateTag("news-articles", "max");
   return new NextResponse(null, { status: 204 });
 }
 
@@ -389,14 +393,14 @@ export async function getDashboardTicketHandler(request: NextRequest) {
   }
 
   const key = new TextEncoder().encode(secret);
-  const ticket = await new SignJWT({ role: "admin" })
-    .setProtectedHeader({ alg: "HS256" })
+  const ticket = await new SignJWT({ role: "admin", email: admin.email })
+    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setSubject(admin.sub)
     .setIssuer("starbud-website")
     .setAudience("starbud-dashboard")
     .setJti(randomUUID())
     .setIssuedAt()
-    .setExpirationTime("90s")
+    .setExpirationTime("120s")
     .sign(key);
 
   return NextResponse.json({

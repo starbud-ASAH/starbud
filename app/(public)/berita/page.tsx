@@ -1,44 +1,35 @@
-"use client";
+import type { Metadata } from "next";
+import { NewsIndexClient } from "@/components/public/NewsIndexClient";
+import { getPublishedNews } from "@/lib/server/public-news";
 
-import Link from "next/link";
-import { NewsCard } from "@/components/public/NewsCard";
-import { usePublishedNews } from "@/components/public/usePublishedNews";
-import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
+export const metadata: Metadata = {
+  title: "Berita",
+  description:
+    "Kabar terbaru, promo, kegiatan, dan cerita dari Warkop Starbud Citra Niaga.",
+  alternates: {
+    canonical: "/berita",
+  },
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    url: "/berita",
+    siteName: "Warkop Starbud",
+    title: "Berita Warkop Starbud",
+    description:
+      "Kabar terbaru, promo, kegiatan, dan cerita dari Warkop Starbud Citra Niaga.",
+    images: [
+      {
+        url: "/images/logo.webp",
+        alt: "Logo Warkop Starbud",
+      },
+    ],
+  },
+};
 
-export default function NewsIndexPage() {
-  usePublicScrollAnimations();
-  const { items, loading, hasError } = usePublishedNews();
-
-  return (
-    <section className="news-index-page">
-      <div className="w">
-        <header className="news-index-heading">
-          <p>WARKOP STARBUD · CITRA NIAGA</p>
-          <h1 className="home-news-title">Berita Starbud</h1>
-          <span>Kabar terbaru, cerita, dan informasi dari Starbud.</span>
-        </header>
-
-        {hasError ? (
-          <p className="news-state-message" role="alert">
-            Berita belum dapat dimuat. Silakan coba lagi nanti.
-          </p>
-        ) : loading && items.length === 0 ? (
-          <p className="news-state-message" role="status">
-            Memuat berita…
-          </p>
-        ) : items.length ? (
-          <div className="home-news-grid">
-            {items.map((article) => (
-              <NewsCard key={article.id} article={article} />
-            ))}
-          </div>
-        ) : (
-          <div className="news-state-message">
-            <p>Belum ada berita yang dipublikasikan.</p>
-            <Link href="/">Kembali ke beranda</Link>
-          </div>
-        )}
-      </div>
-    </section>
-  );
+export default async function NewsIndexPage() {
+  const result = await getPublishedNews();
+  if (result.status === "error") {
+    return <NewsIndexClient initialItems={[]} hasError />;
+  }
+  return <NewsIndexClient initialItems={result.items} />;
 }

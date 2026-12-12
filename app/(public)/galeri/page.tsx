@@ -37,6 +37,10 @@ function useMounted() {
 export default function GaleriPage() {
   usePublicScrollAnimations();
 
+  useEffect(() => {
+    document.title = "Galeri · Warkop Starbud";
+  }, []);
+
   const galleryItems = useGalleryItems();
   const items = galleryItems.length ? galleryItems : FALLBACK_GALLERY;
   const visibleItems = useMemo(

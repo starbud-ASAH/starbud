@@ -2,16 +2,18 @@ import Image from "next/image";
 import Link from "next/link";
 import type { NewsArticle } from "@/lib/repositories/news";
 
+const NEWS_DATE_FORMATTER = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Asia/Makassar",
+});
+
 export function formatNewsDate(value: string | null): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Makassar",
-  }).format(date);
+  return NEWS_DATE_FORMATTER.format(date);
 }
 
 export function NewsCard({ article }: { article: NewsArticle }) {
