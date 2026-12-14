@@ -65,6 +65,13 @@ npm run dev:all
 - `POST /api/v1/chat` body `{ "pertanyaan": "..." }`
 - `POST /api/v1/intent` body `{ "text": "..." }`
 - `POST /api/v1/sentiment` body `{ "text": "..." }`
+- `GET /api/v1/content-ideas/health`
+- `POST /api/v1/content-ideas/generate` (`multipart/form-data`: `image`, opsional `brief`)
+
+Fitur Ide Konten memakai Gemini dan membutuhkan `GEMINI_API_KEY` di
+`ai-service/.env` (lihat `.env.example`). Panel admin mengakses endpoint ini
+lewat route server `/api/admin/ai/generate`, sehingga API key tidak pernah
+dikirim ke browser.
 
 Jika `STARBUD_SERVICE_TOKEN` diisi, endpoint selain `/health` membutuhkan
 header `X-Chatbot-Token`.

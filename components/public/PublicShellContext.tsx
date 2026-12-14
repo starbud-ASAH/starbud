@@ -72,6 +72,7 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
   const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
   const msgBoxRef = useRef<HTMLDivElement>(null);
   const nextIdRef = useRef(1);
+  const requestSeqRef = useRef(0);
   const fallbackMenuRef = useRef<MenuItem[] | null>(null);
 
   const ensureGreeting = useCallback((current: ChatMessage[]) => {
@@ -115,6 +116,9 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
       const trimmed = question.trim();
       if (!trimmed || sending) return;
 
+      const requestId = requestSeqRef.current + 1;
+      requestSeqRef.current = requestId;
+
       setBotOpen(true);
       setChatError(null);
       setSending(true);
@@ -126,6 +130,7 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
       void (async () => {
         try {
           const reply = await askChatbot(trimmed);
+          if (requestId !== requestSeqRef.current) return;
           setMessages((curr) => [
             ...curr,
             {
@@ -138,10 +143,12 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
             },
           ]);
         } catch {
+          if (requestId !== requestSeqRef.current) return;
           setChatError(
             "Asisten AI sedang tidak terhubung. Jawaban berikut memakai data menu yang tersedia.",
           );
           const menu = await getFallbackMenu();
+          if (requestId !== requestSeqRef.current) return;
           setMessages((curr) => [
             ...curr,
             {
@@ -152,12 +159,20 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
             },
           ]);
         } finally {
-          setSending(false);
+          if (requestId === requestSeqRef.current) setSending(false);
         }
       })();
     },
     [ensureGreeting, getFallbackMenu, sending],
   );
+
+  const resetChat = useCallback(() => {
+    requestSeqRef.current += 1;
+    setSending(false);
+    setChatError(null);
+    setInputValue("");
+    setMessages(ensureGreeting([]));
+  }, [ensureGreeting]);
 
   const openLightbox = useCallback((src: string) => {
     setLightboxSrc(src);
@@ -236,14 +251,38 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
               <span className="bot-status">Asisten Starbud</span>
             </div>
           </div>
-          <button
-            type="button"
-            className="bot-close"
-            onClick={() => setBotOpen(false)}
-            aria-label="Tutup chatbot"
-          >
-            ✕
-          </button>
+          <div className="bot-head-actions">
+            <button
+              type="button"
+              className="bot-refresh"
+              onClick={resetChat}
+              aria-label="Mulai percakapan baru"
+              title="Mulai percakapan baru"
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 11a8 8 0 1 0-2.34 6.34" />
+                <path d="M20 4v7h-7" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="bot-close"
+              onClick={() => setBotOpen(false)}
+              aria-label="Tutup chatbot"
+            >
+              ✕
+            </button>
+          </div>
         </header>
 
         <div id="bm" ref={msgBoxRef} role="log" aria-live="polite">

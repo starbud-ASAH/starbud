@@ -156,4 +156,13 @@ export async function uploadMediaFile(file: File, folder: string) {
   form.append("folder", folder);
   return request<{ url: string; path: string }>("/api/admin/uploads", { method: "POST", body: form });
 }
+export async function generateContentIdea(file: File, brief: string) {
+  const form = new FormData();
+  form.append("image", file);
+  form.append("brief", brief);
+  return request<{ caption: string; model: string | null }>("/api/admin/ai/generate", {
+    method: "POST",
+    body: form,
+  });
+}
 export async function fetchDashboardTicket() { return request<{ url: string; tiket: string }>("/api/admin/dashboard-ticket"); }

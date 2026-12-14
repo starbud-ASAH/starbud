@@ -37,6 +37,7 @@ import {
   type StoryStepRecord,
 } from "@/lib/repositories/settings";
 import { requireAdmin } from "../auth";
+import { requestContentIdea } from "../ai-content";
 import { getBootstrapData } from "../content";
 import { serverEnv } from "../env";
 import { HttpError, readJson } from "../http";
@@ -281,6 +282,99 @@ export async function postAiArchiveHandler(request: NextRequest) {
   await persistAiArchive(supabaseAdmin, item);
   return NextResponse.json({ ok: true, item }, { status: 201 });
 }
+
+export async function postAiContentIdeaHandler(request: NextRequest) {
+  await requireAdmin(request);
+
+  const ip = clientIp(request);
+  const limit = rateLimit(`ai-content:${ip}`, 8, 60_000);
+  if (limit.limited) {
+    return rateLimitResponse(
+      limit.retryAfter,
+      "Terlalu banyak permintaan ide konten. Coba lagi sebentar lagi.",
+    );
+  }
+
+  const contentLength = Number(request.headers.get("content-length") ?? "0");
+  if (contentLength > mediaConfig.maxRequestBytes) {
+    throw new HttpError(
+      413,
+      "Ukuran file maksimal 10 MB.",
+      "FILE_TOO_LARGE",
+    );
+  }
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    throw new HttpError(
+      400,
+      "Data unggahan tidak dapat dibaca. Coba unggah ulang.",
+      "INVALID_FORM_DATA",
+    );
+  }
+
+  const image = form.get("image");
+  if (!(image instanceof File)) {
+    throw new HttpError(400, "File gambar wajib dikirim.", "FILE_REQUIRED");
+  }
+
+  if (image.size > mediaConfig.maxFileSizeBytes) {
+    throw new HttpError(
+      413,
+      "Ukuran file maksimal 10 MB.",
+      "FILE_TOO_LARGE",
+    );
+  }
+
+  const buffer = await image.arrayBuffer();
+  if (buffer.byteLength > mediaConfig.maxFileSizeBytes) {
+    throw new HttpError(
+      413,
+      "Ukuran file maksimal 10 MB.",
+      "FILE_TOO_LARGE",
+    );
+  }
+
+  const detectedMime = detectImageMime(new Uint8Array(buffer));
+  const supportedMime =
+    detectedMime === "image/jpeg" ||
+    detectedMime === "image/png" ||
+    detectedMime === "image/webp" ||
+    detectedMime === "image/gif";
+  if (!detectedMime || !supportedMime) {
+    throw new HttpError(
+      400,
+      "Gunakan gambar JPG, PNG, WEBP, atau GIF yang valid.",
+      "INVALID_FILE",
+    );
+  }
+
+  const declaredMime =
+    image.type === "image/jpg" ? "image/jpeg" : image.type.toLowerCase();
+  if (declaredMime && declaredMime !== detectedMime) {
+    throw new HttpError(
+      400,
+      "Format file tidak sesuai dengan isi gambarnya.",
+      "INVALID_FILE",
+    );
+  }
+
+  const briefValue = form.get("brief");
+  const brief = typeof briefValue === "string" ? briefValue.trim() : "";
+  if (brief.length > 1000) {
+    throw new HttpError(
+      422,
+      "Brief promosi maksimal 1000 karakter.",
+      "VALIDATION_ERROR",
+    );
+  }
+
+  const result = await requestContentIdea(buffer, detectedMime, brief);
+  return NextResponse.json(result);
+}
+
 
 export async function postUploadHandler(request: NextRequest) {
   await requireAdmin(request);

@@ -3,12 +3,15 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from chatbot_engine import FAQ_STARTER_TEMPLATES, StarbudChatbotEngine
+from content_ideas_api import router as content_ideas_router
 
 app = FastAPI(
     title="Starbud AI - Local Gen-AI Chatbot, Intent & Sentiment API",
     description="REST API UMKM Kedai Kopi Starbud Samarinda berbasis Hybrid FAISS RAG + Local Open-Source LLM",
     version="2.0.0",
 )
+
+app.include_router(content_ideas_router)
 
 app.add_middleware(
     CORSMiddleware,

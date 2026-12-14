@@ -24,6 +24,14 @@ const envSchema = z
       .min(500)
       .max(30_000)
       .default(12_000),
+    AI_CONTENT_SERVICE_URL: z.string().url().optional(),
+    AI_CONTENT_SERVICE_TOKEN: z.string().min(1).optional(),
+    AI_CONTENT_TIMEOUT_MS: z.coerce
+      .number()
+      .int()
+      .min(1_000)
+      .max(120_000)
+      .default(60_000),
   })
   .superRefine((value, ctx) => {
     if (!value.SUPABASE_URL && !value.NEXT_PUBLIC_SUPABASE_URL) {
@@ -45,6 +53,9 @@ const parsed = envSchema.safeParse({
   CHATBOT_SERVICE_URL: cleanEnv(process.env.CHATBOT_SERVICE_URL),
   CHATBOT_SERVICE_TOKEN: cleanEnv(process.env.CHATBOT_SERVICE_TOKEN),
   CHATBOT_TIMEOUT_MS: cleanEnv(process.env.CHATBOT_TIMEOUT_MS),
+  AI_CONTENT_SERVICE_URL: cleanEnv(process.env.AI_CONTENT_SERVICE_URL),
+  AI_CONTENT_SERVICE_TOKEN: cleanEnv(process.env.AI_CONTENT_SERVICE_TOKEN),
+  AI_CONTENT_TIMEOUT_MS: cleanEnv(process.env.AI_CONTENT_TIMEOUT_MS),
 });
 
 if (!parsed.success) {
@@ -68,5 +79,13 @@ export const serverEnv = {
       (env.NODE_ENV === "production" ? undefined : "http://127.0.0.1:8000"),
     serviceToken: env.CHATBOT_SERVICE_TOKEN,
     timeoutMs: env.CHATBOT_TIMEOUT_MS,
+  },
+  aiContent: {
+    serviceUrl:
+      env.AI_CONTENT_SERVICE_URL?.replace(/\/$/, "") ??
+      env.CHATBOT_SERVICE_URL?.replace(/\/$/, "") ??
+      (env.NODE_ENV === "production" ? undefined : "http://127.0.0.1:8000"),
+    serviceToken: env.AI_CONTENT_SERVICE_TOKEN ?? env.CHATBOT_SERVICE_TOKEN,
+    timeoutMs: env.AI_CONTENT_TIMEOUT_MS,
   },
 } as const;
