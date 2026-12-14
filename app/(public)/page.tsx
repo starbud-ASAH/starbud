@@ -80,8 +80,8 @@ export default function HomePage() {
 
   const noEmDash = (value: string) => value.replace(/\s*—\s*/g, " - ");
   const h1 = noEmDash(settings.h1 ?? DEFAULT_SITE_SETTINGS.h1);
-  const h2 = noEmDash(settings.h2 ?? DEFAULT_SITE_SETTINGS.h2);
-  const h3 = noEmDash(settings.h3 ?? DEFAULT_SITE_SETTINGS.h3);
+  const h2 = noEmDash(settings.h2 ?? "");
+  const h3 = noEmDash(settings.h3 ?? "");
   const h4 = noEmDash(settings.h4 ?? DEFAULT_SITE_SETTINGS.h4);
   const h5 = noEmDash(settings.h5 ?? DEFAULT_SITE_SETTINGS.h5);
   const h6 = noEmDash(settings.h6 ?? DEFAULT_SITE_SETTINGS.h6);
@@ -278,9 +278,7 @@ export default function HomePage() {
               <div className="home-gallery-head-left">
                 <h2 className="home-gallery-title">Galeri Starbud</h2>
                 <p className="home-gallery-desc">
-                  Intip suasana kedai, pengunjung setia kopi, dan berbagai
-                  aktivitas di Starbud. Mulai dari sangrai tradisional hingga
-                  penyajian kopi berkualitas.
+                  Lihat suasana dan aktivitas di Warkop Starbud.
                 </p>
               </div>
               <div className="home-gallery-head-right">
