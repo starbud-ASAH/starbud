@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { BrandLogo } from "@/components/BrandLogo";
-import { DEFAULT_SITE_SETTINGS } from "@/lib/data";
+import { DEFAULT_SITE_SETTINGS, NAV_LINKS } from "@/lib/data";
 import { useSiteSettings } from "@/lib/storage";
 import { waHref } from "@/lib/utils";
 
@@ -68,12 +68,11 @@ export function Footer() {
         <nav className="ft-nav-column" aria-label="Navigasi footer">
           <h5>Jelajahi</h5>
           <div className="ft-nav-links">
-            <Link href="/">Beranda</Link>
-            <Link href="/menu">Menu</Link>
-            <Link href="/cerita">Cerita</Link>
-            <Link href="/galeri">Galeri</Link>
-            <Link href="/lokasi">Lokasi &amp; Info</Link>
-            <Link href="/faq">FAQ</Link>
+            {NAV_LINKS.map((item) => (
+              <Link key={item.href} href={item.href}>
+                {item.label}
+              </Link>
+            ))}
           </div>
         </nav>
 

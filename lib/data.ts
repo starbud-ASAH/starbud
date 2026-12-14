@@ -442,16 +442,16 @@ export interface GalleryItem {
 }
 
 export const GALLERY_ITEMS: GalleryItem[] = [
-  { key: "g1", index: 1, title: "Pendar Lentera & Plang Kayu", time: "19.42 WITA", aspect: "4/3", rotate: "-1.5deg" },
+  { key: "g1", index: 1, title: "Pendar Lentera & Plang Kayu", time: "", aspect: "4/3", rotate: "-1.5deg" },
   { key: "g2", index: 2, title: "Seduh Kain Belacu & Uap Panas", time: "", aspect: "3/4", rotate: "1deg" },
-  { key: "g3", index: 3, title: "Perjumpaan Tanpa Sekat", time: "21.00 WITA", aspect: "4/3", rotate: "-.8deg" },
-  { key: "g4", index: 4, title: "Sangrai Biji di Wajan Besi", time: "Arang Ulin", aspect: "3/4", rotate: "1.2deg" },
-  { key: "g5", index: 5, title: "Selasar Menjelang Maghrib", time: "17.50 WITA", aspect: "4/3", rotate: "-1deg" },
-  { key: "g6", index: 6, title: "Warga & Nada Akustik", time: "23.30 WITA", aspect: "4/3", rotate: ".8deg" },
-  { key: "g7", index: 7, title: "Gerimis di Paving Arkade", time: "22.15 WITA", aspect: "4/3", rotate: "-1.2deg" },
+  { key: "g3", index: 3, title: "Perjumpaan Tanpa Sekat", time: "", aspect: "4/3", rotate: "-.8deg" },
+  { key: "g4", index: 4, title: "Sangrai Biji di Wajan Besi", time: "", aspect: "3/4", rotate: "1.2deg" },
+  { key: "g5", index: 5, title: "Suasana Selasar Starbud", time: "", aspect: "4/3", rotate: "-1deg" },
+  { key: "g6", index: 6, title: "Warga & Nada Akustik", time: "", aspect: "4/3", rotate: ".8deg" },
+  { key: "g7", index: 7, title: "Gerimis di Paving Arkade", time: "", aspect: "4/3", rotate: "-1.2deg" },
   { key: "g8", index: 8, title: "Rak Kaleng Seng & Biji Kopi", time: "", aspect: "4/3", rotate: "1deg" },
   { key: "g9", index: 9, title: "Seduhan Cangkir Kaca Buram", time: "", aspect: "4/3", rotate: "-.6deg" },
-  { key: "g10", index: 10, title: "Lentera Tembaga Larut Malam", time: "00.45 WITA", aspect: "4/3", rotate: "1deg" },
+  { key: "g10", index: 10, title: "Lentera Tembaga di Kedai", time: "", aspect: "4/3", rotate: "1deg" },
 ];
 
 export const FAQ_ITEMS: Array<[string, string]> = [

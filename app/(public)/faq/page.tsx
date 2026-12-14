@@ -31,8 +31,8 @@ export default function FaqPage() {
           Ada yang Ingin Kamu Tanyakan?
         </h1>
         <p>
-          Segala hal yang sering ditanyakan mengenai tradisi sangrai kayu bakar, jam
-          berkunjung di selasar malam Citra Niaga, hingga racikan menu kami.
+          Informasi yang sering ditanyakan tentang tradisi sangrai kayu bakar,
+          jam operasional, lokasi, dan racikan menu Warkop Starbud.
         </p>
       </header>
 

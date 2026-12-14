@@ -333,9 +333,6 @@ export default function HomePage() {
                     <span className="home-gallery-cap-sm">
                       {galBottom.title || "Ruang Pertemuan & Obrolan Tanpa Sekat"}
                     </span>
-                    <span className="home-gallery-time">
-                      {galBottom.time || "21.00 WITA"}
-                    </span>
                   </div>
                 </button>
               </div>
