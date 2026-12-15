@@ -113,11 +113,10 @@ export default function MenuPage() {
     }
   }, [selectedMenuItem]);
 
-  const openMenuVariants = (item: MenuItem) => {
-    const variants = getMenuVariantGroups(item);
-    if (!variants.length) return;
-
-    setSelectedVariantIndexes(variants.map(() => 0));
+  const openMenuDetails = (item: MenuItem) => {
+    setSelectedVariantIndexes(
+      getMenuVariantGroups(item).map(() => 0),
+    );
     setSelectedMenuItem(item);
   };
 
@@ -199,6 +198,15 @@ export default function MenuPage() {
                     {getMenuVariantGroups(featuredItem).length ? "Mulai " : ""}
                     {rp(getMenuStartingPrice(featuredItem))}
                   </p>
+                  <button
+                    className="menu-inline-link menu-detail-link"
+                    type="button"
+                    onClick={() => openMenuDetails(featuredItem)}
+                  >
+                    {getMenuVariantGroups(featuredItem).length
+                      ? "Pilih varian"
+                      : "Lihat detail"}
+                  </button>
                 </div>
 
                 <div className="menu-featured-controls">
@@ -349,31 +357,18 @@ export default function MenuPage() {
                     const variants = getMenuVariantGroups(item);
                     return (
                       <article
-                        className={`menu-card${variants.length ? " is-selectable" : ""}`}
+                        className="menu-card is-selectable"
                         key={item.id}
-                        role={variants.length ? "button" : undefined}
-                        tabIndex={variants.length ? 0 : undefined}
-                        aria-label={
-                          variants.length ? `Pilih varian ${item.n}` : undefined
-                        }
-                        onClick={
-                          variants.length
-                            ? () => openMenuVariants(item)
-                            : undefined
-                        }
-                        onKeyDown={
-                          variants.length
-                            ? (event) => {
-                                if (
-                                  event.key === "Enter" ||
-                                  event.key === " "
-                                ) {
-                                  event.preventDefault();
-                                  openMenuVariants(item);
-                                }
-                              }
-                            : undefined
-                        }
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`Lihat detail ${item.n}`}
+                        onClick={() => openMenuDetails(item)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            openMenuDetails(item);
+                          }
+                        }}
                       >
                         <img
                           className="menu-card-photo"
@@ -399,11 +394,9 @@ export default function MenuPage() {
                             ) : (
                               <span />
                             )}
-                            {variants.length ? (
-                              <span className="menu-card-action">
-                                Pilih varian
-                              </span>
-                            ) : null}
+                            <span className="menu-card-action">
+                              {variants.length ? "Pilih varian" : "Lihat detail"}
+                            </span>
                           </div>
                         </div>
                       </article>
@@ -440,7 +433,7 @@ export default function MenuPage() {
       <dialog
         className="menu-dialog"
         ref={variantDialogRef}
-        aria-labelledby="menu-variant-title"
+        aria-labelledby="menu-detail-title"
         onClose={() => setSelectedMenuItem(null)}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
@@ -454,12 +447,14 @@ export default function MenuPage() {
           }
         }}
       >
-        {selectedMenuItem && selectedMenuVariants.length ? (
+        {selectedMenuItem ? (
           <div className="menu-dialog-inner">
             <header className="menu-dialog-head">
               <div>
-                <p className="menu-meta">Pilih sajian</p>
-                <h2 id="menu-variant-title">{selectedMenuItem.n}</h2>
+                <p className="menu-meta">
+                  {selectedMenuVariants.length ? "Pilih sajian" : "Detail menu"}
+                </p>
+                <h2 id="menu-detail-title">{selectedMenuItem.n}</h2>
               </div>
               <button
                 className="menu-icon-btn menu-dialog-close"
@@ -491,7 +486,7 @@ export default function MenuPage() {
               />
               <div className="menu-dialog-desc">
                 <p className="menu-meta">Deskripsi</p>
-                <p>{selectedMenuItem.d}</p>
+                <p>{selectedMenuItem.d || "Belum ada deskripsi."}</p>
               </div>
             </div>
 
@@ -516,9 +511,6 @@ export default function MenuPage() {
                       }
                     >
                       {option.name}
-                      {option.priceAdjustment !== 0
-                        ? ` (${option.priceAdjustment > 0 ? "+" : "−"}${rp(Math.abs(option.priceAdjustment))})`
-                        : ""}
                     </button>
                   ))}
                 </div>
@@ -527,10 +519,14 @@ export default function MenuPage() {
 
             <div className="menu-dialog-summary">
               <div>
-                <span>{selectedVariantLabel || "Harga dasar"}</span>
+                <span>{selectedVariantLabel || "Harga"}</span>
                 <strong>{rp(selectedMenuPrice)}</strong>
               </div>
-              <p>Harga dasar ditambah penyesuaian dari opsi terpilih.</p>
+              <p>
+                {selectedMenuVariants.length
+                  ? "Harga akhir dihitung dari harga dasar dan opsi yang dipilih."
+                  : "Harga untuk satu porsi."}
+              </p>
             </div>
           </div>
         ) : null}

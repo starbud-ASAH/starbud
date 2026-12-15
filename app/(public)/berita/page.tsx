@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { NewsIndexClient } from "@/components/public/NewsIndexClient";
-import { getPublishedNews } from "@/lib/server/public-news";
+import { getPublishedNews } from "@/lib/public-news";
+
+export const instant = false;
 
 export const metadata: Metadata = {
   title: "Berita",

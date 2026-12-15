@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { NewsCard } from "@/components/public/NewsCard";
 import { usePublishedNews } from "@/components/public/usePublishedNews";
@@ -66,17 +66,6 @@ export default function HomePage() {
     usePublishedNews();
   const { openLightbox } = usePublicShell();
   const [promoOpen, setPromoOpen] = useState(false);
-
-  useEffect(() => {
-    if (!promoOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setPromoOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [promoOpen]);
 
   const noEmDash = (value: string) => value.replace(/\s*—\s*/g, " - ");
   const h1 = noEmDash(settings.h1 ?? DEFAULT_SITE_SETTINGS.h1);
@@ -341,70 +330,73 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ─── MODAL INFO PROMO ─── */}
-      {promoOpen && typeof document !== "undefined"
-        ? createPortal(
-            <div
-              className="home-promo-modal-backdrop"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="promo-modal-title"
-              onClick={() => setPromoOpen(false)}
-            >
-              <div
-                className="home-promo-modal"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <div className="home-promo-modal-head">
-                  <span className="home-promo-modal-kicker">
-                    {promo.badge} SPESIAL {promo.diskon}
-                  </span>
-                  <button
-                    suppressHydrationWarning
-                    type="button"
-                    className="home-promo-modal-close"
-                    onClick={() => setPromoOpen(false)}
-                    aria-label="Tutup detail promo"
-                  >
-                    ✕
-                  </button>
-                </div>
-                <h3 id="promo-modal-title" className="home-promo-modal-title">
-                  {promo.judul}
-                </h3>
-                <p className="home-promo-modal-desc">{promo.deskripsi}</p>
-                {promo.kode ? (
-                  <div className="home-promo-modal-code">
-                    <span>KODE PROMO DI KASIR</span>
-                    <b>{promo.kode}</b>
-                  </div>
-                ) : null}
-                <p className="home-promo-modal-note">
-                  {promo.catatan ||
-                    `Berlaku setiap hari selama jam operasional (${h4}). Tunjukkan tampilan ini saat memesan di kedai.`}
-                </p>
-                <div className="home-promo-modal-actions">
-                  <Link
-                    href="/menu"
-                    className="home-promo-modal-cta"
-                    onClick={() => setPromoOpen(false)}
-                  >
-                    Lihat Daftar Menu →
-                  </Link>
-                  <button
-                    suppressHydrationWarning
-                    type="button"
-                    className="home-promo-modal-dismiss"
-                    onClick={() => setPromoOpen(false)}
-                  >
-                    Tutup
-                  </button>
-                </div>
+      {/* ─── MODAL INFO PROMO (Radix UI Dialog) ─── */}
+      <Dialog.Root open={promoOpen} onOpenChange={setPromoOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="home-promo-modal-backdrop" />
+          <Dialog.Content
+            className="home-promo-modal"
+            style={{
+              position: "fixed",
+              left: "50%",
+              top: "50%",
+              transform: "translate(-50%, -50%)",
+              zIndex: 101,
+              width: "calc(100% - 40px)",
+            }}
+          >
+            <div className="home-promo-modal-head">
+              <span className="home-promo-modal-kicker">
+                {promo.badge} SPESIAL {promo.diskon}
+              </span>
+              <Dialog.Close asChild>
+                <button
+                  suppressHydrationWarning
+                  type="button"
+                  className="home-promo-modal-close"
+                  aria-label="Tutup detail promo"
+                >
+                  ✕
+                </button>
+              </Dialog.Close>
+            </div>
+            <Dialog.Title className="home-promo-modal-title">
+              {promo.judul}
+            </Dialog.Title>
+            <Dialog.Description className="home-promo-modal-desc">
+              {promo.deskripsi}
+            </Dialog.Description>
+            {promo.kode ? (
+              <div className="home-promo-modal-code">
+                <span>KODE PROMO DI KASIR</span>
+                <b>{promo.kode}</b>
               </div>
-            </div>,
-            document.body,
-          )
-        : null}
+            ) : null}
+            <p className="home-promo-modal-note">
+              {promo.catatan ||
+                `Berlaku setiap hari selama jam operasional (${h4}). Tunjukkan tampilan ini saat memesan di kedai.`}
+            </p>
+            <div className="home-promo-modal-actions">
+              <Link
+                href="/menu"
+                className="home-promo-modal-cta"
+                onClick={() => setPromoOpen(false)}
+              >
+                Lihat Daftar Menu →
+              </Link>
+              <Dialog.Close asChild>
+                <button
+                  suppressHydrationWarning
+                  type="button"
+                  className="home-promo-modal-dismiss"
+                >
+                  Tutup
+                </button>
+              </Dialog.Close>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </>
   );
 }

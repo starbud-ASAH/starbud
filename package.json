@@ -3,8 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "dev:all": "concurrently -n ai,web -c magenta,green \"npm run ai:dev\" \"next dev\"",
+    "dev": "concurrently -n backend,web -c blue,green \"npm run backend:dev\" \"next dev\"",
+    "dev:web": "next dev",
+    "backend:dev": "npm --prefix backend run dev",
+    "backend:start": "npm --prefix backend run start",
+    "dev:all": "concurrently -n backend,ai,web -c blue,magenta,green \"npm run backend:dev\" \"npm run ai:dev\" \"next dev\"",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -15,8 +18,12 @@
     "ai:check": "node scripts/ai-check.mjs"
   },
   "dependencies": {
+    "@radix-ui/react-dialog": "^1.3.4",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "axios": "^1.22.0",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
     "gsap": "^3.15.1",
     "jose": "^6.2.19",
     "next": "16.4.6",
@@ -27,6 +34,8 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

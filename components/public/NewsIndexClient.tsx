@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { NewsCard } from "@/components/public/NewsCard";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
-import type { NewsArticle } from "@/lib/repositories/news";
+import type { NewsArticle } from "@/lib/types/news";
 
 const NEWS_PAGE_SIZE = 4;
 

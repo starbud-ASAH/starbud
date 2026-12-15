@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { NewsArticle } from "@/lib/repositories/news";
+import type { NewsArticle } from "@/lib/types/news";
 
 const NEWS_DATE_FORMATTER = new Intl.DateTimeFormat("id-ID", {
   day: "numeric",

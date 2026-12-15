@@ -3,10 +3,14 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { scrollSmoothTo } from "@/components/public/PublicSmoothScroll";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { GALLERY_ITEMS, IMAGES } from "@/lib/data";
 import { useGalleryItems, type GalleryRecord } from "@/lib/storage";
+
+gsap.registerPlugin(ScrollTrigger);
 
 const FALLBACK_GALLERY: GalleryRecord[] = GALLERY_ITEMS.map((item) => ({
   id: item.index,
@@ -55,9 +59,6 @@ export default function GaleriPage() {
     () => visibleItems.slice(pageOffset, pageOffset + GALLERY_PAGE_SIZE),
     [visibleItems, pageOffset],
   );
-  const [revealedIndexes, setRevealedIndexes] = useState<Set<number>>(
-    () => new Set(),
-  );
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const mounted = useMounted();
   const gridRef = useRef<HTMLDivElement>(null);
@@ -68,39 +69,27 @@ export default function GaleriPage() {
     const grid = gridRef.current;
     if (!grid) return;
 
-    setRevealedIndexes(new Set());
-    const cards = Array.from(
-      grid.querySelectorAll<HTMLButtonElement>(".gallery-frame"),
-    );
+    const cards = gsap.utils.toArray<HTMLElement>(".gallery-frame", grid);
+    if (!cards.length) return;
 
-    if (!("IntersectionObserver" in window)) {
-      setRevealedIndexes(
-        new Set(cards.map((card) => Number(card.dataset.index))),
-      );
-      return;
-    }
+    const media = gsap.matchMedia();
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      gsap.from(cards, {
+        y: 18,
+        autoAlpha: 0,
+        duration: 0.65,
+        ease: "power3.out",
+        stagger: 0.055,
+        clearProps: "opacity,visibility,transform",
+        scrollTrigger: {
+          trigger: grid,
+          start: "top 88%",
+          once: true,
+        },
+      });
+    });
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          const index = Number(
-            (entry.target as HTMLButtonElement).dataset.index,
-          );
-          setRevealedIndexes((current) => {
-            if (current.has(index)) return current;
-            const next = new Set(current);
-            next.add(index);
-            return next;
-          });
-          observer.unobserve(entry.target);
-        });
-      },
-      { threshold: 0.08, rootMargin: "40px 0px" },
-    );
-
-    cards.forEach((card) => observer.observe(card));
-    return () => observer.disconnect();
+    return () => media.revert();
   }, [pageItems]);
 
   const effectiveSelectedIndex =
@@ -189,14 +178,13 @@ export default function GaleriPage() {
             const style = {
               "--r": g.rotate || "0deg",
               "--a": displayAspect || "4 / 3",
-              "--reveal-delay": `${(galleryIndex % 6) * 55}ms`,
             } as CSSProperties;
 
             return (
               <button
                 key={g.id}
                 type="button"
-                className={`gallery-frame${revealedIndexes.has(galleryIndex) ? " is-revealed" : ""}`}
+                className="gallery-frame"
                 data-index={galleryIndex}
                 style={style}
                 aria-label={`Buka foto: ${title}`}

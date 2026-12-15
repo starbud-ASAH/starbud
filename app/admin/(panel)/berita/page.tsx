@@ -1,22 +1,16 @@
 import { redirect } from "next/navigation";
 import { AdminNewsManager } from "@/components/admin/AdminNewsManager";
-import { loadNews, type NewsArticle } from "@/lib/repositories/news";
-import { getAdminSession } from "@/lib/server/auth";
-import { supabaseAdmin } from "@/lib/server/supabase-admin";
+import { fetchBackendSsr, getAdminSessionFromBackend } from "@/lib/backend-ssr";
+import type { NewsArticle } from "@/lib/types/news";
 
 export default async function AdminNewsPage() {
-  const admin = await getAdminSession();
+  const admin = await getAdminSessionFromBackend();
   if (!admin) redirect("/admin");
 
-  let items: NewsArticle[] = [];
-  let failed = false;
-  try {
-    items = await loadNews(supabaseAdmin);
-  } catch {
-    failed = true;
-  }
-
-  if (failed) {
+  const data = await fetchBackendSsr<{ items?: NewsArticle[] }>(
+    "/api/v1/admin/news",
+  );
+  if (!data) {
     return (
       <AdminNewsManager
         initialItems={[]}
@@ -25,5 +19,5 @@ export default async function AdminNewsPage() {
     );
   }
 
-  return <AdminNewsManager initialItems={items} />;
+  return <AdminNewsManager initialItems={data.items ?? []} />;
 }

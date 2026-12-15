@@ -14,7 +14,7 @@ import {
   updateAdminNews,
 } from "@/lib/api/client";
 import { imageFileToPublicUrl } from "@/lib/supabaseStorage";
-import type { NewsArticle, NewsInput, NewsStatus } from "@/lib/repositories/news";
+import type { NewsArticle, NewsInput, NewsStatus } from "@/lib/types/news";
 
 type NewsStatusFilter = "all" | NewsStatus;
 

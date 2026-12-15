@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { fetchPublicNewsItems } from "@/lib/api/client";
-import type { NewsArticle } from "@/lib/repositories/news";
+import type { NewsArticle } from "@/lib/types/news";
 
 export function usePublishedNews() {
   const [items, setItems] = useState<NewsArticle[]>([]);

@@ -25,7 +25,7 @@ import { rp } from "@/lib/utils";
 
 interface MenuVariantOptionDraft {
   name: string;
-  priceAdjustment: string;
+  price: string;
 }
 
 interface MenuVariantGroupDraft {
@@ -52,7 +52,7 @@ function MenuFormFields({
           name: group.name,
           options: group.options.map((option) => ({
             name: option.name,
-            priceAdjustment: String(option.priceAdjustment),
+            price: String((existing?.p ?? 0) + option.priceAdjustment),
           })),
         }))
       : [],
@@ -65,6 +65,12 @@ function MenuFormFields({
   const [uploadedImage, setUploadedImage] = useState(existing?.image ?? "");
   const [processingImage, setProcessingImage] = useState(false);
   const [saving, setSaving] = useState(false);
+  const variantPriceDefault =
+    price.trim() &&
+    Number.isSafeInteger(Number(price)) &&
+    Number(price) >= 0
+      ? price
+      : "0";
 
   const handleImageSelect = async (file: File) => {
     setProcessingImage(true);
@@ -91,8 +97,12 @@ function MenuFormFields({
       toast.error("Nama menu wajib diisi.");
       return;
     }
-    if (!Number.isSafeInteger(numericPrice) || numericPrice < 0) {
-      toast.error("Harga harus berupa bilangan bulat Rp 0 atau lebih.");
+    if (
+      !Number.isSafeInteger(numericPrice) ||
+      numericPrice < 0 ||
+      numericPrice > 1_000_000_000
+    ) {
+      toast.error("Harga harus berupa bilangan bulat Rp 0 sampai Rp 1.000.000.000.");
       return;
     }
     const parsedVariants: MenuVariantGroup[] = [];
@@ -109,7 +119,7 @@ function MenuFormFields({
       const parsedOptions: MenuVariantGroup["options"] = [];
       for (const [optionIndex, option] of group.options.entries()) {
         const optionName = option.name.trim();
-        const priceAdjustment = Number(option.priceAdjustment);
+        const optionPrice = Number(option.price);
         if (!optionName) {
           toast.error(
             `Nama opsi ke-${optionIndex + 1} pada grup "${groupName}" wajib diisi.`,
@@ -117,16 +127,19 @@ function MenuFormFields({
           return;
         }
         if (
-          !Number.isSafeInteger(priceAdjustment) ||
-          priceAdjustment < -1_000_000_000 ||
-          priceAdjustment > 1_000_000_000
+          !Number.isSafeInteger(optionPrice) ||
+          optionPrice < 0 ||
+          optionPrice > 1_000_000_000
         ) {
           toast.error(
-            `Penyesuaian harga opsi "${optionName}" harus berupa bilangan bulat.`,
+            `Harga opsi "${optionName}" harus berupa bilangan bulat Rp 0 sampai Rp 1.000.000.000.`,
           );
           return;
         }
-        parsedOptions.push({ name: optionName, priceAdjustment });
+        parsedOptions.push({
+          name: optionName,
+          priceAdjustment: optionPrice - numericPrice,
+        });
       }
       if (
         new Set(
@@ -243,7 +256,7 @@ function MenuFormFields({
               </select>
             </div>
             <div>
-              <label htmlFor="m-price">Harga dasar (Rp) *</label>
+              <label htmlFor="m-price">Harga dasar / acuan varian (Rp) *</label>
               <input
                 id="m-price"
                 type="number"
@@ -260,12 +273,13 @@ function MenuFormFields({
               <div>
                 <h4>Opsi varian / ukuran</h4>
                 <p>
-                  Harga akhir = harga dasar + penyesuaian dari satu opsi tiap
-                  grup. Nilai negatif memberi potongan.
+                  Isi harga jual tiap opsi. Sistem menyimpan selisihnya dari
+                  harga dasar secara otomatis.
                 </p>
                 <p>
-                  Varian yang terdeteksi dari nama, deskripsi, atau tag juga
-                  ditampilkan di sini.
+                  Jika ada beberapa grup, harga akhir = harga dasar + selisih
+                  opsi terpilih. Harga dasar tetap dipakai untuk menu tanpa
+                  varian.
                 </p>
               </div>
               <button
@@ -277,7 +291,7 @@ function MenuFormFields({
                     ...current,
                     {
                       name: "",
-                      options: [{ name: "", priceAdjustment: "0" }],
+                      options: [{ name: "", price: variantPriceDefault }],
                     },
                   ])
                 }
@@ -372,18 +386,18 @@ function MenuFormFields({
                         </div>
                         <div>
                           <label
-                            htmlFor={`m-variant-adjustment-${groupIndex}-${optionIndex}`}
+                            htmlFor={`m-variant-price-${groupIndex}-${optionIndex}`}
                           >
-                            Penyesuaian harga (Rp)
+                            Harga jual opsi (Rp)
                           </label>
                           <input
-                            id={`m-variant-adjustment-${groupIndex}-${optionIndex}`}
+                            id={`m-variant-price-${groupIndex}-${optionIndex}`}
                             required
                             type="number"
-                            min={-1_000_000_000}
+                            min={0}
                             max={1_000_000_000}
                             step={1}
-                            value={option.priceAdjustment}
+                            value={option.price}
                             onChange={(event) =>
                               setVariants((current) =>
                                 current.map((item, itemIndex) =>
@@ -395,8 +409,7 @@ function MenuFormFields({
                                             entryIndex === optionIndex
                                               ? {
                                                   ...entry,
-                                                  priceAdjustment:
-                                                    event.target.value,
+                                                  price: event.target.value,
                                                 }
                                               : entry,
                                         ),
@@ -445,7 +458,7 @@ function MenuFormFields({
                                 ...item,
                                 options: [
                                   ...item.options,
-                                  { name: "", priceAdjustment: "0" },
+                                  { name: "", price: variantPriceDefault },
                                 ],
                               }
                             : item,

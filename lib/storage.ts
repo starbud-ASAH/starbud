@@ -33,9 +33,11 @@ import {
   updateGalleryItemApi,
 } from "./api/client";
 import { imageFileToPublicUrl } from "./supabaseStorage";
-import type { GalleryRecord } from "./repositories/gallery";
-import type { StoryStepRecord } from "./repositories/settings";
-import type { HeroSlideRecord } from "./repositories/content";
+import type {
+  GalleryRecord,
+  HeroSlideRecord,
+  StoryStepRecord,
+} from "./types/content";
 
 export interface AiArchiveItem {
   id: string;

@@ -1,95 +1,136 @@
 "use client";
 
 import { useEffect } from "react";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-const REVEAL_SELECTORS = [
+gsap.registerPlugin(ScrollTrigger);
+
+const HERO_SELECTOR = [
+  ".home-hero-title",
+  ".home-hero-lead",
+  ".home-hero-description",
+  ".home-hero-img",
+  ".home-hero-meta-item",
+  ".gallery-hero-copy",
+  ".gallery-hero-wave",
+  ".loc-hero",
+  ".faq-intro",
+  ".cer-hero-content",
+  ".menu-featured .menu-section-head",
+  ".menu-featured-grid",
+  ".news-index-heading",
+  ".news-detail > h1",
+  ".news-detail-date",
+  ".news-detail-image",
+  ".news-detail-summary",
+].join(",");
+
+const REVEAL_SELECTOR = [
   ".home-story-grid",
-  ".home-menu-sec",
+  ".home-menu-head",
   ".home-promo-banner",
-  ".home-news-section",
-  ".home-gallery-sec",
-  ".gallery-content",
+  ".home-news-heading",
+  ".home-gallery-head",
+  ".gallery-pagination",
   ".faq-contact",
-  ".cer-timeline-title",
+  ".cer-timeline-head",
   ".cer-cta-sec",
-  ".loc-ledger",
-];
+  ".menu-catalog .menu-section-head",
+  ".menu-catalog-description",
+  ".menu-filter",
+  ".menu-category-head",
+  ".menu-help-inner",
+  ".news-index-toolbar",
+  ".news-index-pagination",
+  ".news-detail-body",
+  ".news-detail-footer",
+].join(",");
 
 const STAGGER_GROUPS = [
   { container: ".home-menu-grid", items: ".home-mc" },
   { container: ".home-gallery-bento", items: ".home-gallery-card" },
+  { container: ".home-news-grid", items: ".home-news-article" },
   { container: ".faq-list", items: ".faq-item" },
   {
     container: ".loc-main-grid",
     items: ".loc-map-column, .loc-info-column",
   },
-  { container: ".loc-fac-list", items: ".loc-fac-row" },
+  { container: ".menu-list", items: ".menu-card" },
 ];
 
 export function usePublicScrollAnimations() {
   useEffect(() => {
     const main = document.querySelector<HTMLElement>("main");
-    if (
-      !main ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      typeof IntersectionObserver === "undefined"
-    ) {
-      return;
-    }
+    if (!main) return;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) return;
-          entry.target.classList.add("is-scroll-visible");
-          observer.unobserve(entry.target);
+    const media = gsap.matchMedia();
+
+    media.add("(prefers-reduced-motion: no-preference)", () => {
+      const heroElements = gsap.utils.toArray<HTMLElement>(
+        HERO_SELECTOR,
+        main,
+      );
+      if (heroElements.length) {
+        gsap.from(heroElements, {
+          y: 30,
+          autoAlpha: 0,
+          duration: 0.9,
+          ease: "power3.out",
+          stagger: 0.08,
+          delay: 0.05,
+          clearProps: "opacity,visibility,transform",
         });
-      },
-      { rootMargin: "0px 0px -12% 0px" },
-    );
-    const targets: HTMLElement[] = [];
+      }
 
-    const reveal = (element: HTMLElement, delay = 0) => {
-      element.classList.add("scroll-reveal");
-      if (delay) element.style.setProperty("--scroll-reveal-delay", `${delay}ms`);
-      targets.push(element);
-      observer.observe(element);
-    };
+      gsap.utils.toArray<HTMLElement>(REVEAL_SELECTOR, main).forEach((element) => {
+        gsap.from(element, {
+          y: 26,
+          autoAlpha: 0,
+          duration: 0.75,
+          ease: "power3.out",
+          clearProps: "opacity,visibility,transform",
+          scrollTrigger: {
+            trigger: element,
+            start: "top 86%",
+            once: true,
+          },
+        });
+      });
 
-    main
-      .querySelectorAll<HTMLElement>(
-        [
-          ".home-hero-title",
-          ".home-hero-lead",
-          ".home-hero-description",
-          ".home-hero-img",
-          ".home-hero-meta-item",
-          ".gallery-hero-copy",
-          ".loc-hero",
-          ".faq-intro",
-          ".cer-hero-content",
-        ].join(","),
-      )
-      .forEach((element, index) => reveal(element, index * 60));
+      STAGGER_GROUPS.forEach(({ container, items }) => {
+        gsap.utils.toArray<HTMLElement>(container, main).forEach((group) => {
+          const children = gsap.utils.toArray<HTMLElement>(items, group);
+          if (!children.length) return;
 
-    main
-      .querySelectorAll<HTMLElement>(REVEAL_SELECTORS.join(","))
-      .forEach((element) => reveal(element));
-
-    STAGGER_GROUPS.forEach(({ container: containerSelector, items }) => {
-      main.querySelectorAll<HTMLElement>(containerSelector).forEach((container) => {
-        container
-          .querySelectorAll<HTMLElement>(items)
-          .forEach((element, index) => reveal(element, index * 60));
+          gsap.from(children, {
+            y: 22,
+            autoAlpha: 0,
+            duration: 0.7,
+            ease: "power3.out",
+            stagger: 0.07,
+            clearProps: "opacity,visibility,transform",
+            scrollTrigger: {
+              trigger: group,
+              start: "top 86%",
+              once: true,
+            },
+          });
+        });
       });
     });
 
+    const refreshFrame = window.requestAnimationFrame(() => {
+      ScrollTrigger.refresh();
+    });
+    const refreshTimer = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 350);
+
     return () => {
-      observer.disconnect();
-      targets.forEach((element) => {
-        element.classList.remove("scroll-reveal", "is-scroll-visible");
-        element.style.removeProperty("--scroll-reveal-delay");
-      });
+      window.cancelAnimationFrame(refreshFrame);
+      window.clearTimeout(refreshTimer);
+      media.revert();
     };
   }, []);
 }

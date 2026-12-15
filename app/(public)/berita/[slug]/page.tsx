@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicNewsArticle } from "@/components/public/PublicNewsArticle";
-import { getPublishedArticle } from "@/lib/server/public-news";
+import { getPublishedArticle } from "@/lib/public-news";
 
 export const instant = false;
 

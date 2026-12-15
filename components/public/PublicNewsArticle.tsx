@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { formatNewsDate } from "@/components/public/NewsCard";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/data";
-import type { NewsArticle } from "@/lib/repositories/news";
+import type { NewsArticle } from "@/lib/types/news";
 import { useSiteSettings } from "@/lib/storage";
 
 function getInstagramUrl(value: string): string {

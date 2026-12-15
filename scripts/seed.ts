@@ -130,6 +130,7 @@ async function seedMenu(
       nama: item.n,
       deskripsi: item.d,
       harga: item.p,
+      variants: item.variants ?? [],
       kategori_id: categoryIds.get(CATEGORIES[item.c]) ?? 1,
       foto_url: IMAGES[item.i],
       urutan: index + 1,
