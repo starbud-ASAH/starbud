@@ -14,10 +14,9 @@ const ADMIN_PAGE_LABELS: Record<string, string> = {
   "/admin/berita": "Kelola Berita",
   "/admin/story": "Kelola Cerita",
   "/admin/gal": "Kelola Galeri",
-  "/admin/loc": "Kelola Lokasi & Info",
+  "/admin/loc": "Info Website",
   "/admin/ai": "Ide Konten AI",
   "/admin/stat": "Analisis Produk",
-  "/admin/set": "Pengaturan",
 };
 
 export function AdminPanelShell({ children }: { children: ReactNode }) {

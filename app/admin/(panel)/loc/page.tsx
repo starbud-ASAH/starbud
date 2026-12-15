@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
 import { useAdminToast } from "@/components/admin/toast";
+import { DEFAULT_SITE_SETTINGS } from "@/lib/data";
 import { saveSiteSettings, useSiteSettings } from "@/lib/storage";
 import { waHref } from "@/lib/utils";
 
@@ -15,38 +17,73 @@ function toInstagramUrl(value: string): string {
   return `https://instagram.com/${trimmed.replace(/^@/, "")}`;
 }
 
+function parseOperatingHours(value: string) {
+  const match = value.match(/(\d{1,2})[.:](\d{2}).*?(\d{1,2})[.:](\d{2})/);
+  if (!match) return { openTime: "06:00", closeTime: "17:00" };
+  return {
+    openTime: `${match[1].padStart(2, "0")}:${match[2]}`,
+    closeTime: `${match[3].padStart(2, "0")}:${match[4]}`,
+  };
+}
+
 export default function AdminLocPage() {
   const settings = useSiteSettings();
   const toast = useAdminToast();
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isSavingHours, setIsSavingHours] = useState(false);
   const [isSavingLocation, setIsSavingLocation] = useState(false);
   const [isSavingSocial, setIsSavingSocial] = useState(false);
-  const [name, setName] = useState("");
-  const [address, setAddress] = useState("");
-  const [mapsUrl, setMapsUrl] = useState("");
-  const [instagram, setInstagram] = useState("");
-  const [phone, setPhone] = useState("");
-  const [openTime, setOpenTime] = useState("06:00");
-  const [closeTime, setCloseTime] = useState("17:00");
-  const [hydrated, setHydrated] = useState(false);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [openTimeDraft, setOpenTimeDraft] = useState<string | null>(null);
+  const [closeTimeDraft, setCloseTimeDraft] = useState<string | null>(null);
 
-  useEffect(() => {
-    setName(settings.g1 ?? "");
-    setAddress(settings.l1 ?? "");
-    setMapsUrl(settings.g7 ?? "");
-    setInstagram(settings.g6 ?? "");
-    setPhone(settings.l7 ?? "");
-    const m = (settings.l4 ?? "").match(
-      /(\d{1,2})[.:](\d{2}).*?(\d{1,2})[.:](\d{2})/,
-    );
-    if (m) {
-      setOpenTime(`${m[1].padStart(2, "0")}:${m[2]}`);
-      setCloseTime(`${m[3].padStart(2, "0")}:${m[4]}`);
+  const getValue = (key: string) =>
+    draft[key] ?? settings[key] ?? DEFAULT_SITE_SETTINGS[key] ?? "";
+  const updateDraft = (key: string, value: string) =>
+    setDraft((current) => ({ ...current, [key]: value }));
+  const clearDraft = (keys: string[]) =>
+    setDraft((current) => {
+      const next = { ...current };
+      keys.forEach((key) => delete next[key]);
+      return next;
+    });
+  const brandName = getValue("g1");
+  const tagline = getValue("g2");
+  const statusBadge = getValue("g3");
+  const footerQuote = getValue("g4");
+  const footerDescription = getValue("g5");
+  const address = getValue("l1");
+  const mapsUrl = getValue("g7");
+  const instagram = getValue("g6");
+  const phone = getValue("l7");
+  const parsedHours = parseOperatingHours(getValue("l4"));
+  const openTime = openTimeDraft ?? parsedHours.openTime;
+  const closeTime = closeTimeDraft ?? parsedHours.closeTime;
+  const isSaving =
+    isSavingProfile || isSavingHours || isSavingLocation || isSavingSocial;
+
+  const handleSaveProfile = async () => {
+    if (isSaving) return;
+    setIsSavingProfile(true);
+    const saved = await saveSiteSettings({
+      ...settings,
+      g1: brandName.trim(),
+      g2: tagline.trim(),
+      g3: statusBadge.trim(),
+      g4: footerQuote.trim(),
+      g5: footerDescription.trim(),
+    });
+    setIsSavingProfile(false);
+    if (!saved) {
+      toast.error("Identitas dan konten footer gagal disimpan. Periksa koneksi lalu coba lagi.");
+      return;
     }
-    setHydrated(true);
-  }, [settings]);
+    clearDraft(["g1", "g2", "g3", "g4", "g5"]);
+    toast.success("Identitas dan konten footer berhasil disimpan.");
+  };
 
   const handleSaveHours = async () => {
+    if (isSaving) return;
     setIsSavingHours(true);
     const [oh, om] = openTime.split(":");
     const [ch, cm] = closeTime.split(":");
@@ -63,14 +100,16 @@ export default function AdminLocPage() {
       toast.error("Jam operasional gagal disimpan. Periksa koneksi lalu coba lagi.");
       return;
     }
+    setOpenTimeDraft(null);
+    setCloseTimeDraft(null);
     toast.success("Jam operasional berhasil disimpan.");
   };
 
   const handleSaveLocation = async () => {
+    if (isSaving) return;
     setIsSavingLocation(true);
     const saved = await saveSiteSettings({
       ...settings,
-      g1: name.trim(),
       l1: address.trim(),
       h5: address.trim(),
       g7: mapsUrl.trim(),
@@ -80,10 +119,12 @@ export default function AdminLocPage() {
       toast.error("Informasi lokasi gagal disimpan. Periksa koneksi lalu coba lagi.");
       return;
     }
+    clearDraft(["l1", "g7"]);
     toast.success("Informasi lokasi berhasil disimpan.");
   };
 
   const handleSaveSocial = async () => {
+    if (isSaving) return;
     setIsSavingSocial(true);
     const saved = await saveSiteSettings({
       ...settings,
@@ -95,22 +136,9 @@ export default function AdminLocPage() {
       toast.error("Tautan sosial media gagal disimpan. Periksa koneksi lalu coba lagi.");
       return;
     }
+    clearDraft(["g6", "l7"]);
     toast.success("Tautan sosial media berhasil disimpan.");
   };
-
-  if (!hydrated) {
-    return (
-      <AdminPage
-        className="loc-admin-page"
-        title="Kelola Lokasi & Info"
-        description="Memuat..."
-      >
-        <section className="pn loc-card">
-          <p>Memuat data lokasi...</p>
-        </section>
-      </AdminPage>
-    );
-  }
 
   const instagramUrl = toInstagramUrl(instagram);
   const whatsappUrl = waHref(phone);
@@ -119,33 +147,101 @@ export default function AdminLocPage() {
   return (
     <AdminPage
       className="loc-admin-page"
-      title="Kelola Lokasi & Info"
-      description="Atur lokasi, jam operasional, dan tautan sosial media."
+      title="Info Website"
+      description="Kelola identitas, informasi lokasi, kontak, dan konten footer."
+      action={
+        <Link className="btn o" href="/" target="_blank" rel="noreferrer">
+          Tinjau Website
+        </Link>
+      }
     >
       <div className="loc-admin-layout">
         <div className="loc-admin-main-column">
           <section className="pn loc-card">
             <header className="loc-card-heading">
               <div>
-                <h3>Informasi Lokasi</h3>
-                <p>Nama kedai, alamat, dan tautan peta.</p>
+                <h3>Identitas Website &amp; Footer</h3>
+                <p>Nama brand, tagline, status navigasi, dan teks footer.</p>
               </div>
             </header>
             <div className="loc-field-grid">
               <div className="loc-field">
-                <label htmlFor="loc-name">Nama Lokasi</label>
+                <label htmlFor="site-brand-name">Nama Brand / Kedai</label>
                 <input
-                  id="loc-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  id="site-brand-name"
+                  value={brandName}
+                  disabled={isSaving}
+                  onChange={(e) => updateDraft("g1", e.target.value)}
                 />
               </div>
+              <div className="loc-field">
+                <label htmlFor="site-tagline">Tagline</label>
+                <input
+                  id="site-tagline"
+                  value={tagline}
+                  disabled={isSaving}
+                  onChange={(e) => updateDraft("g2", e.target.value)}
+                />
+              </div>
+              <div className="loc-field is-wide">
+                <label htmlFor="site-status-badge">Status Badge Operasional</label>
+                <input
+                  id="site-status-badge"
+                  value={statusBadge}
+                  disabled={isSaving}
+                  onChange={(e) => updateDraft("g3", e.target.value)}
+                />
+                <small className="loc-field-hint">
+                  Contoh: Buka Sekarang · Sampai 17.00.
+                </small>
+              </div>
+              <div className="loc-field">
+                <label htmlFor="site-footer-quote">Kutipan Footer</label>
+                <input
+                  id="site-footer-quote"
+                  value={footerQuote}
+                  disabled={isSaving}
+                  onChange={(e) => updateDraft("g4", e.target.value)}
+                />
+              </div>
+              <div className="loc-field is-wide">
+                <label htmlFor="site-footer-description">Deskripsi Footer</label>
+                <textarea
+                  id="site-footer-description"
+                  rows={4}
+                  value={footerDescription}
+                  disabled={isSaving}
+                  onChange={(e) => updateDraft("g5", e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="loc-card-actions">
+              <button
+                type="button"
+                className="btn d"
+                disabled={isSaving}
+                onClick={handleSaveProfile}
+              >
+                {isSavingProfile ? "Menyimpan..." : "Simpan identitas & footer"}
+              </button>
+            </div>
+          </section>
+
+          <section className="pn loc-card">
+            <header className="loc-card-heading">
+              <div>
+                <h3>Informasi Lokasi</h3>
+                <p>Alamat dan tautan peta kedai.</p>
+              </div>
+            </header>
+            <div className="loc-field-grid">
               <div className="loc-field is-wide">
                 <label htmlFor="loc-address">Alamat</label>
                 <input
                   id="loc-address"
                   value={address}
-                  onChange={(e) => setAddress(e.target.value)}
+                  disabled={isSaving}
+                  onChange={(e) => updateDraft("l1", e.target.value)}
                 />
               </div>
               <div className="loc-field is-wide">
@@ -153,7 +249,8 @@ export default function AdminLocPage() {
                 <input
                   id="loc-maps"
                   value={mapsUrl}
-                  onChange={(e) => setMapsUrl(e.target.value)}
+                  disabled={isSaving}
+                  onChange={(e) => updateDraft("g7", e.target.value)}
                   placeholder="https://maps.google.com/..."
                 />
               </div>
@@ -162,7 +259,7 @@ export default function AdminLocPage() {
               <button
                 type="button"
                 className="btn d"
-                disabled={isSavingLocation}
+                disabled={isSaving}
                 onClick={handleSaveLocation}
               >
                 {isSavingLocation ? "Menyimpan..." : "Simpan"}
@@ -185,7 +282,8 @@ export default function AdminLocPage() {
                   <input
                     type="time"
                     value={openTime}
-                    onChange={(e) => setOpenTime(e.target.value)}
+                    disabled={isSaving}
+                    onChange={(e) => setOpenTimeDraft(e.target.value)}
                   />
                 </label>
                 <label className="loc-time-field">
@@ -193,7 +291,8 @@ export default function AdminLocPage() {
                   <input
                     type="time"
                     value={closeTime}
-                    onChange={(e) => setCloseTime(e.target.value)}
+                    disabled={isSaving}
+                    onChange={(e) => setCloseTimeDraft(e.target.value)}
                   />
                 </label>
               </div>
@@ -202,7 +301,7 @@ export default function AdminLocPage() {
               <button
                 type="button"
                 className="btn d"
-                disabled={isSavingHours}
+                disabled={isSaving}
                 onClick={handleSaveHours}
               >
                 {isSavingHours ? "Menyimpan..." : "Simpan"}
@@ -225,7 +324,8 @@ export default function AdminLocPage() {
                 <input
                   id="loc-instagram"
                   value={instagram}
-                  onChange={(e) => setInstagram(e.target.value)}
+                  disabled={isSaving}
+                  onChange={(e) => updateDraft("g6", e.target.value)}
                   placeholder="@warkopstarbud"
                 />
                 <small className="loc-field-hint">
@@ -237,7 +337,8 @@ export default function AdminLocPage() {
                 <input
                   id="loc-phone"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  disabled={isSaving}
+                  onChange={(e) => updateDraft("l7", e.target.value)}
                   placeholder="+62 812-…"
                 />
               </div>
@@ -246,7 +347,7 @@ export default function AdminLocPage() {
               <button
                 type="button"
                 className="btn d"
-                disabled={isSavingSocial}
+                disabled={isSaving}
                 onClick={handleSaveSocial}
               >
                 {isSavingSocial ? "Menyimpan..." : "Simpan"}

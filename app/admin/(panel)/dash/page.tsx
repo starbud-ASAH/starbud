@@ -241,10 +241,10 @@ export default function AdminDashPage() {
                   →
                 </span>
               </Link>
-              <Link href="/admin/set" className="ov-more-link">
+              <Link href="/admin/loc" className="ov-more-link">
                 <span>
-                  <b>Pengaturan website</b>
-                  <small>Kelola identitas dan tautan.</small>
+                  <b>Info website</b>
+                  <small>Kelola identitas, lokasi, dan kontak.</small>
                 </span>
                 <span className="ov-more-arrow" aria-hidden="true">
                   →
