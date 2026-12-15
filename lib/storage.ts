@@ -215,10 +215,27 @@ function syncMenuFromStorage(event: StorageEvent) {
   }
 }
 
+function syncGalleryFromStorage(event: StorageEvent) {
+  if (event.key !== CACHE_KEYS.gallery || !event.newValue) return;
+
+  try {
+    const gallery: unknown = JSON.parse(event.newValue);
+    if (!Array.isArray(gallery)) {
+      throw new Error("Format cache galeri tidak valid.");
+    }
+
+    state.gallery = gallery as GalleryRecord[];
+    emit();
+  } catch (error) {
+    console.error("[storage] gagal menyinkronkan galeri antar tab:", error);
+  }
+}
+
 function start() {
   if (started) return;
   started = true;
   window.addEventListener("storage", syncMenuFromStorage);
+  window.addEventListener("storage", syncGalleryFromStorage);
   hydrateFromCache();
   emit();
   void bootstrap();
@@ -476,7 +493,10 @@ export async function saveHeroSlides(slides: HeroSlideRecord[]): Promise<boolean
   writeCache(CACHE_KEYS.heroSlides, slides);
   emit();
   try {
-    const saved = await saveHeroSlidesData(slides);
+    const payload = slides.map(({ id, ...slide }) =>
+      id < 0 ? slide : { id, ...slide },
+    );
+    const saved = await saveHeroSlidesData(payload);
     state.heroSlides = saved.items as HeroSlideRecord[];
     writeCache(CACHE_KEYS.heroSlides, state.heroSlides);
     emit();
