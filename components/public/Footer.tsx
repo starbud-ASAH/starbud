@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/BrandLogo";
 import { DEFAULT_SITE_SETTINGS, NAV_LINKS } from "@/lib/data";
 import { useSiteSettings } from "@/lib/storage";
@@ -21,6 +22,7 @@ function getInstagramLabel(value: string): string {
 }
 
 export function Footer() {
+  const pathname = usePathname();
   const settings = useSiteSettings();
   const brand = settings.g1 || DEFAULT_SITE_SETTINGS.g1;
   const tagline = settings.g2 || DEFAULT_SITE_SETTINGS.g2;
@@ -50,6 +52,7 @@ export function Footer() {
   const googleMapsEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(
     mapsQuery,
   )}&output=embed`;
+  const mapLoading = pathname === "/lokasi" ? "eager" : "lazy";
 
   return (
     <footer className="ft">
@@ -108,7 +111,7 @@ export function Footer() {
               className="ft-map-iframe"
               src={googleMapsEmbedUrl}
               title={`Peta lokasi ${brand}`}
-              loading="lazy"
+              loading={mapLoading}
               referrerPolicy="no-referrer-when-downgrade"
             />
           </div>

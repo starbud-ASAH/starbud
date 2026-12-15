@@ -242,7 +242,7 @@ export default function LokasiPage() {
                 className="loc-map-iframe"
                 src={googleMapsEmbedUrl}
                 title={`Peta ${formatBrandTitle(brand)} di Google Maps`}
-                loading="lazy"
+                loading="eager"
                 referrerPolicy="no-referrer-when-downgrade"
                 allowFullScreen
               />
