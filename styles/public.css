@@ -2504,6 +2504,10 @@ html[data-theme="light"] .loc-reservation-copy {
     border-color 0.2s ease;
 }
 
+.cer-step-row:first-child .cer-card {
+  top: -32px;
+}
+
 .cer-card:hover {
   border-color: var(--menu-border-strong);
 }
@@ -2548,6 +2552,15 @@ html[data-theme="light"] .loc-reservation-copy {
   color: var(--menu-muted);
   font-size: 13.5px;
   line-height: 1.62;
+}
+
+.cer-card-footer {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--menu-border);
+  color: var(--menu-accent);
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 /* 3. Section Penutup Cerita: Pure dark background with centered content */

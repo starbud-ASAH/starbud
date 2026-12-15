@@ -498,7 +498,10 @@ export async function saveStorySteps(steps: StoryStepRecord[]): Promise<boolean>
   writeCache(CACHE_KEYS.storySteps, steps);
   emit();
   try {
-    const saved = await saveStoryStepsData(steps);
+    const payload = steps.map(({ id, ...step }) =>
+      id < 0 ? step : { id, ...step },
+    );
+    const saved = await saveStoryStepsData(payload);
     state.storySteps = saved.items as StoryStepRecord[];
     writeCache(CACHE_KEYS.storySteps, state.storySteps);
     emit();

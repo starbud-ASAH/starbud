@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { IMAGES, STORY_STEPS } from "@/lib/data";
+import { IMAGES, MAX_STORY_STEPS, STORY_STEPS } from "@/lib/data";
 import {
   type StoryStepRecord,
   saveStorySteps,
@@ -61,6 +61,7 @@ export function StoryStepsEditor({
   const addStep = () => {
     setDraft((prev) => {
       const base = prev ?? source;
+      if (base.length >= MAX_STORY_STEPS) return base;
       return [
         ...base,
         {
@@ -242,8 +243,19 @@ export function StoryStepsEditor({
       </div>
 
       <div className="story-step-footer">
-        <button type="button" className="btn o" onClick={addStep}>
-          Tambah tahap
+        <button
+          type="button"
+          className="btn o"
+          onClick={addStep}
+          disabled={
+            saving ||
+            uploadingIndex !== null ||
+            items.length >= MAX_STORY_STEPS
+          }
+        >
+          {items.length >= MAX_STORY_STEPS
+            ? `Maksimal ${MAX_STORY_STEPS} tahap`
+            : "Tambah tahap"}
         </button>
         <button
           type="button"

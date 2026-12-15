@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { IMAGES, type ImageKey } from "@/lib/data";
+import { IMAGES, MAX_STORY_STEPS, type ImageKey } from "@/lib/data";
 import { serverEnv } from "./env";
 import { HttpError } from "./http";
 
@@ -387,7 +387,10 @@ export const storyStepsPayloadSchema = z.object({
       required_error: "Daftar langkah cerita wajib diisi.",
       invalid_type_error: "Daftar langkah cerita tidak valid.",
     })
-    .max(20, "Jumlah langkah cerita maksimal 20."),
+    .max(
+      MAX_STORY_STEPS,
+      `Jumlah langkah cerita maksimal ${MAX_STORY_STEPS}.`,
+    ),
 });
 
 export const activitySchema = z.object({

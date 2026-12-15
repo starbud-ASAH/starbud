@@ -27,7 +27,7 @@ export default function AdminStoryPage() {
     },
     {
       title: "Tahapan proses kopi",
-      description: "Urutan, teks, dan foto tiap tahap.",
+      description: "Tambahkan dan atur hingga 20 tahap, termasuk teks dan foto.",
       badge: "Tahapan",
       fields: [],
       content: <StoryStepsEditor embedded />,

@@ -338,6 +338,8 @@ export interface StoryStep {
   footer: string;
 }
 
+export const MAX_STORY_STEPS = 20;
+
 export const STORY_STEPS: StoryStep[] = [
   {
     title: "Biji Kopi Pilihan",

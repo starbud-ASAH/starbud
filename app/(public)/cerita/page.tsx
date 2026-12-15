@@ -268,7 +268,9 @@ export default function CeritaPage() {
       case 4:
         return "cer-step-row step-left step-left-indented-2";
       default:
-        return "cer-step-row step-left";
+        return index % 2 === 0
+          ? "cer-step-row step-left"
+          : "cer-step-row step-right";
     }
   };
 
@@ -381,13 +383,13 @@ export default function CeritaPage() {
               Proses Pengolahan Kopi
             </h2>
             <p className="cer-timeline-subtitle">
-              Lima tahapan yang dilalui setiap biji kopi sebelum diseduh menjadi
+              {steps.length} tahap yang dilalui setiap biji kopi sebelum diseduh menjadi
               sajian hangat di meja kedai.
             </p>
           </div>
 
           <div className="cer-timeline-wrap">
-            {/* 5 Tahapan Kopi */}
+            {/* Tahapan kopi */}
             {steps.map((step, i) => {
               return (
                 <div
@@ -426,6 +428,9 @@ export default function CeritaPage() {
                     </div>
                     <h3 className="cer-card-title">{step.title}</h3>
                     <p className="cer-card-desc">{step.description}</p>
+                    {step.footer ? (
+                      <p className="cer-card-footer">{step.footer}</p>
+                    ) : null}
                   </div>
                 </div>
               );
