@@ -22,6 +22,21 @@ export class ApiRequestError extends Error {
   }
 }
 
+let refreshInFlight: Promise<void> | null = null;
+
+function refreshAdminSession(): Promise<void> {
+  if (!refreshInFlight) {
+    refreshInFlight = request<void>(
+      "/api/auth/refresh",
+      { method: "POST" },
+      false,
+    ).finally(() => {
+      refreshInFlight = null;
+    });
+  }
+  return refreshInFlight;
+}
+
 function getFallbackErrorMessage(status: number): string {
   if (status === 401) return "Sesi Anda telah berakhir. Silakan masuk kembali.";
   if (status === 403) return "Anda tidak memiliki akses untuk tindakan ini.";
@@ -30,7 +45,11 @@ function getFallbackErrorMessage(status: number): string {
   return "Permintaan tidak dapat diproses.";
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  refreshOnUnauthorized = true,
+): Promise<T> {
   const resolvedPath =
     path.startsWith("/api/") && !path.startsWith("/api/v1/")
       ? path.replace(/^\/api\//, "/api/v1/")
@@ -60,6 +79,19 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
         );
       }
       const status = error.response.status;
+      if (status === 401 && refreshOnUnauthorized) {
+        try {
+          await refreshAdminSession();
+          return request<T>(path, init, false);
+        } catch (refreshError) {
+          if (
+            refreshError instanceof ApiRequestError &&
+            refreshError.status !== 401
+          ) {
+            throw refreshError;
+          }
+        }
+      }
       const data: unknown = error.response.data;
       const errorObj =
         data &&
@@ -88,10 +120,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export async function apiLogin(email: string, password: string) {
-  const data = await request<{ admin: { sub: string; email: string; role: "admin" } }>("/api/auth/login", {
-    method: "POST",
-    body: JSON.stringify({ email, password }),
-  });
+  const data = await request<{
+    admin: { sub: string; email: string; role: "admin" };
+  }>(
+    "/api/auth/login",
+    {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    },
+    false,
+  );
   return data;
 }
 
@@ -100,7 +138,7 @@ export async function apiMe() {
 }
 
 export async function apiLogout() {
-  await request<void>("/api/auth/logout", { method: "POST" });
+  await request<void>("/api/auth/logout", { method: "POST" }, false);
 }
 
 export async function fetchAdminBootstrap() {

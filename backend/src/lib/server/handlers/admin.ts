@@ -359,16 +359,6 @@ export async function postAiContentIdeaHandler(request: NextRequest) {
     );
   }
 
-  const declaredMime =
-    image.type === "image/jpg" ? "image/jpeg" : image.type.toLowerCase();
-  if (declaredMime && declaredMime !== detectedMime) {
-    throw new HttpError(
-      400,
-      "Format file tidak sesuai dengan isi gambarnya.",
-      "INVALID_FILE",
-    );
-  }
-
   const briefValue = form.get("brief");
   const brief = typeof briefValue === "string" ? briefValue.trim() : "";
   if (brief.length > 1000) {
@@ -447,13 +437,6 @@ export async function postUploadHandler(request: NextRequest) {
     throw new HttpError(
       400,
       "Isi file bukan gambar yang didukung. Gunakan JPG, PNG, WEBP, GIF, atau AVIF.",
-      "INVALID_FILE",
-    );
-  }
-  if (file.type && file.type !== detectedMime) {
-    throw new HttpError(
-      400,
-      "Format file tidak sesuai dengan isi gambarnya.",
       "INVALID_FILE",
     );
   }

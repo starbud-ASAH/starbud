@@ -141,7 +141,7 @@ export default function AdminDashPage() {
       eyebrow: "Beranda",
       label: "Slide hero",
       value: String(slides.filter((slide) => slide.aktif).length),
-      href: "/admin/story",
+      href: "/admin/home",
     },
   ];
 
@@ -199,9 +199,6 @@ export default function AdminDashPage() {
                 <h3 id="ov-activity-title">Aktivitas terbaru</h3>
                 <p>Perubahan konten yang tercatat.</p>
               </div>
-              <Link href="/admin/home" className="ov-section-link">
-                Kelola konten
-              </Link>
             </div>
 
             {logs.length ? (

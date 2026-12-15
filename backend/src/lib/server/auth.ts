@@ -4,6 +4,7 @@ import { supabaseAdmin } from "./supabase-admin";
 import type { AppRequest, AppResponse } from "./web-http";
 
 export const AUTH_COOKIE_NAME = "starbud_admin";
+export const AUTH_REFRESH_COOKIE_NAME = "starbud_admin_refresh";
 export const ADMIN_ROLE = "admin";
 
 export interface AdminClaims {
@@ -68,13 +69,26 @@ export const authCookieOptions = {
   maxAge: 60 * 60,
 };
 
+const refreshCookieOptions = {
+  ...authCookieOptions,
+  maxAge: 60 * 60 * 24 * 30,
+};
+
 export function setAuthCookie(response: AppResponse, token: string) {
   response.cookies.set(AUTH_COOKIE_NAME, token, authCookieOptions);
+}
+
+export function setRefreshCookie(response: AppResponse, token: string) {
+  response.cookies.set(AUTH_REFRESH_COOKIE_NAME, token, refreshCookieOptions);
 }
 
 export function clearAuthCookie(response: AppResponse) {
   response.cookies.set(AUTH_COOKIE_NAME, "", {
     ...authCookieOptions,
+    maxAge: 0,
+  });
+  response.cookies.set(AUTH_REFRESH_COOKIE_NAME, "", {
+    ...refreshCookieOptions,
     maxAge: 0,
   });
 }

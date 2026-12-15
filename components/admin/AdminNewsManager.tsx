@@ -18,7 +18,7 @@ import type { NewsArticle, NewsInput, NewsStatus } from "@/lib/types/news";
 
 type NewsStatusFilter = "all" | NewsStatus;
 
-const NEWS_CATEGORIES = ["Promo", "Menu Starbud", "Kegiatan", "Lokasi"];
+const NEWS_CATEGORIES = ["Promo", "Cerita"];
 const NEWS_PAGE_SIZE = 10;
 
 function slugify(value: string) {
@@ -263,19 +263,24 @@ function NewsEditorModal({
 
             <label>
               Kategori *
-              <input
+              <select
                 required
-                maxLength={80}
-                list="news-category-options"
                 value={category}
                 onChange={(event) => setCategory(event.target.value)}
-                placeholder="Pilih atau tulis kategori"
-              />
-              <datalist id="news-category-options">
+              >
+                <option value="" disabled>
+                  Pilih kategori
+                </option>
+                {existing?.category &&
+                !NEWS_CATEGORIES.includes(existing.category) ? (
+                  <option value={existing.category}>{existing.category}</option>
+                ) : null}
                 {NEWS_CATEGORIES.map((item) => (
-                  <option value={item} key={item} />
+                  <option value={item} key={item}>
+                    {item}
+                  </option>
                 ))}
-              </datalist>
+              </select>
             </label>
 
             <label>
