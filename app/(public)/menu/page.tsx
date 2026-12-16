@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { usePublicShell } from "@/components/public/PublicShellContext";
+import ReflectiveMenuCard from "@/components/public/ReflectiveCard/ReflectiveMenuCard";
 import {
   getMenuImageSrc,
   getMenuStartingPrice,
@@ -370,35 +371,42 @@ export default function MenuPage() {
                           }
                         }}
                       >
-                        <img
-                          className="menu-card-photo"
-                          src={getMenuImageSrc(item)}
-                          alt={item.n}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                        <div className="menu-card-body">
-                          <div className="menu-card-title">
-                            <h4>{item.n}</h4>
-                            <strong>
-                              {variants.length ? "Mulai " : ""}
-                              {rp(getMenuStartingPrice(item))}
-                            </strong>
-                          </div>
-                          <p className="menu-card-desc">{item.d}</p>
-                          <div className="menu-card-foot">
-                            {metaLabel ? (
-                              <span className="menu-card-meta">
-                                {metaLabel}
+                        <ReflectiveMenuCard
+                          className="menu-card-surface"
+                          contentClassName="menu-card-content"
+                          radius={12}
+                          tiltStrength={7}
+                        >
+                          <img
+                            className="menu-card-photo"
+                            src={getMenuImageSrc(item)}
+                            alt={item.n}
+                            loading="lazy"
+                            decoding="async"
+                          />
+                          <div className="menu-card-body">
+                            <div className="menu-card-title">
+                              <h4>{item.n}</h4>
+                              <strong>
+                                {variants.length ? "Mulai " : ""}
+                                {rp(getMenuStartingPrice(item))}
+                              </strong>
+                            </div>
+                            <p className="menu-card-desc">{item.d}</p>
+                            <div className="menu-card-foot">
+                              {metaLabel ? (
+                                <span className="menu-card-meta">
+                                  {metaLabel}
+                                </span>
+                              ) : (
+                                <span />
+                              )}
+                              <span className="menu-card-action">
+                                {variants.length ? "Pilih varian" : "Lihat detail"}
                               </span>
-                            ) : (
-                              <span />
-                            )}
-                            <span className="menu-card-action">
-                              {variants.length ? "Pilih varian" : "Lihat detail"}
-                            </span>
+                            </div>
                           </div>
-                        </div>
+                        </ReflectiveMenuCard>
                       </article>
                     );
                   })}

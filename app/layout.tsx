@@ -43,8 +43,8 @@ export const metadata: Metadata = {
   creator: siteName,
   publisher: siteName,
   icons: {
-    icon: [{ url: "/images/logo.webp", type: "image/webp" }],
-    shortcut: "/images/logo.jpg",
+    icon: [{ url: "/images/logo.png", type: "image/png" }],
+    shortcut: "/images/logo.png",
     apple: "/images/logo.webp",
   },
   openGraph: {

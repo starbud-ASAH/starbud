@@ -6,6 +6,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { NewsCard } from "@/components/public/NewsCard";
 import { usePublishedNews } from "@/components/public/usePublishedNews";
+import ReflectiveMenuCard from "@/components/public/ReflectiveCard/ReflectiveMenuCard";
 import { usePublicShell } from "@/components/public/PublicShellContext";
 import {
   DEFAULT_SITE_SETTINGS,
@@ -186,15 +187,22 @@ export default function HomePage() {
                     <div className="home-mc-thumb">
                       <img src={getMenuImageSrc(m)} alt={m.n} loading="lazy" decoding="async" />
                     </div>
-                    <h3 className="home-mc-name">{m.n}</h3>
-                    <p className="home-mc-desc">{m.d}</p>
-                    {metaLabel ? (
-                      <div className="home-mc-meta">{metaLabel}</div>
-                    ) : null}
-                    <div className="home-mc-price">
-                      {getMenuVariantGroups(m).length ? "Mulai " : ""}
-                      Rp{getMenuStartingPrice(m).toLocaleString("id-ID")}
-                    </div>
+                    <ReflectiveMenuCard
+                      className="home-mc-surface"
+                      contentClassName="home-mc-content"
+                      radius={10}
+                      tiltStrength={9}
+                    >
+                      <h3 className="home-mc-name">{m.n}</h3>
+                      <p className="home-mc-desc">{m.d}</p>
+                      {metaLabel ? (
+                        <div className="home-mc-meta">{metaLabel}</div>
+                      ) : null}
+                      <div className="home-mc-price">
+                        {getMenuVariantGroups(m).length ? "Mulai " : ""}
+                        Rp{getMenuStartingPrice(m).toLocaleString("id-ID")}
+                      </div>
+                    </ReflectiveMenuCard>
                   </article>
                 );
               })}
@@ -238,6 +246,9 @@ export default function HomePage() {
               <h2 className="home-news-title" id="home-news-title">
                 Berita Starbud
               </h2>
+              <Link href="/berita" className="home-gallery-btn">
+                Lihat Berita Selengkapnya →
+              </Link>
             </div>
 
             {newsHasError ? (

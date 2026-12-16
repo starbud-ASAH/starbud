@@ -2013,9 +2013,9 @@ html[data-theme=light] .home-ops-grid .card b {
 }
 
 html[data-theme="light"] .home-mc {
-  background: #ffffff;
+  background: transparent;
   color: #1f1b18;
-  box-shadow: 0 6px 22px rgba(31, 27, 24, 0.1);
+  box-shadow: none;
 }
 
 html[data-theme="light"] .home-mc-name,
@@ -3263,23 +3263,64 @@ html[data-theme="light"] {
   margin-top: 20px;
 }
 
-.menu-card {
-  display: grid;
+.menu-reflective-host {
+  position: relative;
   min-width: 0;
-  grid-template-columns: 112px minmax(0, 1fr);
-  overflow: hidden;
-  border: 1px solid var(--menu-border);
+}
+
+.menu-reflective-host > .menu-reflective-card {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+}
+
+.menu-reflective-content {
+  width: 100%;
+  height: 100%;
+}
+
+.menu-reflective-card.is-fallback .reflective-card__body {
+  background:
+    radial-gradient(120% 100% at 15% 0%, rgba(255, 255, 255, 0.6), transparent 52%),
+    radial-gradient(90% 90% at 100% 100%, rgba(140, 110, 89, 0.08), transparent 55%),
+    var(--rc-base);
+}
+
+.menu-card {
+  display: flex;
+  min-width: 0;
+  overflow: visible;
+  border: 0;
   border-radius: 12px;
-  background: var(--menu-surface);
-  transition: border-color 180ms ease, background 180ms ease;
+  background: transparent;
 }
 
 .menu-card:hover {
-  border-color: var(--menu-border-strong);
+  border-color: transparent;
 }
 
 .menu-card.is-selectable {
   cursor: pointer;
+}
+
+.menu-card-surface {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 138px;
+}
+
+.menu-card-content {
+  --menu-ink: #1f1b18;
+  --menu-muted: #6f675f;
+  --menu-faint: #7f766d;
+  --menu-accent: #8c6e59;
+  --menu-surface-quiet: #efeae3;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-height: 138px;
 }
 
 .menu-card-photo {
@@ -3649,8 +3690,9 @@ html[data-theme="light"] {
     margin-top: 40px;
   }
 
-  .menu-card {
+  .menu-card-content {
     grid-template-columns: 96px minmax(0, 1fr);
+    min-height: 128px;
   }
 
   .menu-card-photo {
@@ -4022,33 +4064,47 @@ html[data-theme="light"] {
 }
 
 .home-mc {
-  background: #1f1b18;
-  color: #f6f4f1;
+  position: relative;
+  color: #1f1b18;
   border: 0;
-  border-radius: 10px;
-  padding: 0 22px 26px;
   text-align: center;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  min-width: 0;
   min-height: 280px;
-  transition: transform 0.18s ease, background-color 0.18s ease;
 }
 
-.home-mc:hover {
-  transform: translateY(-2px);
-  background: #25201c;
+.home-mc-surface {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  min-height: 280px;
+}
+
+.home-mc-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 108px 22px 26px;
+  text-align: center;
 }
 
 .home-mc-thumb {
+  position: absolute;
+  top: -48px;
+  left: 50%;
+  z-index: 3;
   width: 140px;
   height: 140px;
-  margin-top: -48px;
-  margin-bottom: 18px;
+  margin: 0;
+  transform: translateX(-50%);
   border-radius: 8px;
   overflow: hidden;
   background: #2a2420;
   border: 0;
+  box-shadow: 0 18px 30px -14px rgba(0, 0, 0, 0.7), 0 6px 14px -6px rgba(0, 0, 0, 0.5);
   flex-shrink: 0;
 }
 
@@ -4068,7 +4124,7 @@ html[data-theme="light"] {
   font-size: 18px;
   font-weight: 500;
   line-height: 1.25;
-  color: #f6f4f1;
+  color: #1f1b18;
   max-width: 190px;
   margin: 0 auto;
 }
@@ -4076,7 +4132,7 @@ html[data-theme="light"] {
 .home-mc-desc {
   font-size: 12.5px;
   line-height: 1.5;
-  color: #a8a29e;
+  color: #6f675f;
   margin: 10px 0 14px;
 }
 
@@ -4085,7 +4141,7 @@ html[data-theme="light"] {
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #d6d3d1;
+  color: #6f675f;
   margin-bottom: 14px;
 }
 
@@ -4095,7 +4151,7 @@ html[data-theme="light"] {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
-  color: #f6f4f1;
+  color: #1f1b18;
 }
 
 /* 4. Banner Promo 5% */
