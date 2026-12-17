@@ -395,6 +395,12 @@ export function AdminNewsManager({
     }
   }, []);
 
+  useEffect(() => {
+    if (initialItems.length === 0) {
+      void loadItems();
+    }
+  }, [initialItems.length, loadItems]);
+
   const filteredItems = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     return items.filter((item) => {
