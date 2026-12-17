@@ -1,15 +1,15 @@
 import { Router } from "express";
-import { bridge } from "../lib/express-bridge";
+import { bridge } from "../lib/express-bridge.js";
 import {
   deleteNewsHandler,
   getNewsHandler as getAdminNewsHandler,
   patchNewsHandler,
   postNewsHandler,
-} from "../lib/server/handlers/admin";
+} from "../lib/server/handlers/admin.js";
 import {
   getNewsBySlugHandler as getPublicNewsBySlugHandler,
   getNewsHandler as getPublicNewsHandler,
-} from "../lib/server/handlers/public";
+} from "../lib/server/handlers/public.js";
 
 export const newsRouter = Router();
 

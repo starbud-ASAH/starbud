@@ -1,34 +1,34 @@
-import type { AppRequest as NextRequest } from "../web-http";
-import { AppResponse as NextResponse } from "../web-http";
-import { CHATBOT_FALLBACK_SUGGESTIONS, getChatbotReply } from "../../../lib/chatbot";
-import { INITIAL_MENU, type MenuItem } from "../../../lib/data";
-import { recordChatInference } from "../../../lib/repositories/ai";
-import { loadHeroSlides, loadPromo } from "../../../lib/repositories/content";
+import type { AppRequest as NextRequest } from "../web-http.js";
+import { AppResponse as NextResponse } from "../web-http.js";
+import { CHATBOT_FALLBACK_SUGGESTIONS, getChatbotReply } from "../../../lib/chatbot.js";
+import { INITIAL_MENU, type MenuItem } from "../../../lib/data.js";
+import { recordChatInference } from "../../../lib/repositories/ai.js";
+import { loadHeroSlides, loadPromo } from "../../../lib/repositories/content.js";
 import {
   addFavorite,
   loadFavorites,
   removeFavorite,
-} from "../../../lib/repositories/favorites";
-import { loadGallery } from "../../../lib/repositories/gallery";
-import { loadMenu } from "../../../lib/repositories/menu";
-import { loadNews, loadPublishedNewsBySlug } from "../../../lib/repositories/news";
+} from "../../../lib/repositories/favorites.js";
+import { loadGallery } from "../../../lib/repositories/gallery.js";
+import { loadMenu } from "../../../lib/repositories/menu.js";
+import { loadNews, loadPublishedNewsBySlug } from "../../../lib/repositories/news.js";
 import {
   loadSiteSettings,
   loadStorySteps,
-} from "../../../lib/repositories/settings";
-import { requestChatbotReply } from "../chatbot";
-import { getBootstrapData } from "../content";
-import { HttpError, readJson } from "../http";
-import { clientIp, rateLimit, rateLimitResponse } from "../rate-limit";
+} from "../../../lib/repositories/settings.js";
+import { requestChatbotReply } from "../chatbot.js";
+import { getBootstrapData } from "../content.js";
+import { HttpError, readJson } from "../http.js";
+import { clientIp, rateLimit, rateLimitResponse } from "../rate-limit.js";
 import {
   chatSchema,
   favoriteSchema,
   parseWith,
   slugSchema,
   visitorIdSchema,
-} from "../schemas";
-import { optionalVisitorId, parseId } from "../validators";
-import { supabaseAdmin } from "../supabase-admin";
+} from "../schemas.js";
+import { optionalVisitorId, parseId } from "../validators.js";
+import { supabaseAdmin } from "../supabase-admin.js";
 
 export async function getBootstrapHandler(request: NextRequest) {
   const visitorId = optionalVisitorId(

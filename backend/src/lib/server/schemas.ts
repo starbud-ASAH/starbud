@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { IMAGES, MAX_STORY_STEPS, type ImageKey } from "../../lib/data";
-import { serverEnv } from "./env";
-import { HttpError } from "./http";
+import { IMAGES, MAX_STORY_STEPS, type ImageKey } from "../../lib/data.js";
+import { serverEnv } from "./env.js";
+import { HttpError } from "./http.js";
 
 const SUPABASE_ORIGIN = new URL(serverEnv.supabaseUrl).origin;
 

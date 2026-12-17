@@ -1,7 +1,7 @@
-import { serverEnv } from "./env";
-import { HttpError } from "./http";
-import { supabaseAdmin } from "./supabase-admin";
-import type { AppRequest, AppResponse } from "./web-http";
+import { serverEnv } from "./env.js";
+import { HttpError } from "./http.js";
+import { supabaseAdmin } from "./supabase-admin.js";
+import type { AppRequest, AppResponse } from "./web-http.js";
 
 export const AUTH_COOKIE_NAME = "starbud_admin";
 export const AUTH_REFRESH_COOKIE_NAME = "starbud_admin_refresh";
