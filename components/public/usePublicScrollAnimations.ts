@@ -51,7 +51,6 @@ const STAGGER_GROUPS = [
   { container: ".home-menu-grid", items: ".home-mc" },
   { container: ".home-gallery-bento", items: ".home-gallery-card" },
   { container: ".home-news-grid", items: ".home-news-article" },
-  { container: ".faq-list", items: ".faq-item" },
   {
     container: ".loc-main-grid",
     items: ".loc-map-column, .loc-info-column",

@@ -410,7 +410,7 @@ export default function CeritaPage() {
                       <span className="cer-badge" aria-hidden="true">
                         {String(i + 1).padStart(2, "0")}
                       </span>
-                      <div className="cer-circle-frame">
+                      <div className="cer-circle-frame reflect-image">
                         <img
                           src={step.mediaUrl}
                           alt={step.title}
@@ -443,7 +443,7 @@ export default function CeritaPage() {
         ══════════════════════════════════════════ */}
         <section className="cer-cta-sec">
           <div className="cer-cta-container">
-            <div className="cer-cta-avatar" ref={closingCircleRef}>
+            <div className="cer-cta-avatar reflect-image" ref={closingCircleRef}>
               <img
                 src={s7}
                 alt="Foto penutup cerita Starbud"
@@ -459,13 +459,13 @@ export default function CeritaPage() {
             </p>
             <div className="cer-cta-btns">
               <Link
-                className="menu-btn menu-btn-primary"
+                className="menu-btn menu-btn-primary reflect-button"
                 href="/menu"
               >
                 Jelajahi menu
               </Link>
               <Link
-                className="menu-btn menu-btn-secondary"
+                className="menu-btn menu-btn-secondary reflect-button"
                 href="/galeri"
               >
                 Galeri suasana

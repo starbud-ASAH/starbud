@@ -108,7 +108,9 @@
 
 @media (max-width: 860px) {
   .gallery-hero {
-    height: 210px;
+    min-height: 220px;
+    height: auto;
+    padding: 36px 0 54px;
   }
 
   .gallery-hero-wave {

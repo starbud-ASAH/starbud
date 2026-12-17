@@ -1,32 +1,10 @@
-import type { Metadata } from "next";
 import { NewsIndexClient } from "@/components/public/NewsIndexClient";
 import { getPublishedNews } from "@/lib/public-news";
+import { createPublicPageMetadata } from "@/lib/public-page-meta";
 
 export const instant = false;
 
-export const metadata: Metadata = {
-  title: "Berita",
-  description:
-    "Kabar terbaru, promo, kegiatan, dan cerita dari Warkop Starbud Citra Niaga.",
-  alternates: {
-    canonical: "/berita",
-  },
-  openGraph: {
-    type: "website",
-    locale: "id_ID",
-    url: "/berita",
-    siteName: "Warkop Starbud",
-    title: "Berita Warkop Starbud",
-    description:
-      "Kabar terbaru, promo, kegiatan, dan cerita dari Warkop Starbud Citra Niaga.",
-    images: [
-      {
-        url: "/images/logo.webp",
-        alt: "Logo Warkop Starbud",
-      },
-    ],
-  },
-};
+export const metadata = createPublicPageMetadata("berita");
 
 export default async function NewsIndexPage() {
   const result = await getPublishedNews();

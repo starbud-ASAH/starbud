@@ -120,7 +120,7 @@
 .reflective-card__value {
   overflow: hidden;
   color: var(--rc-ink);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--sb-font-body, inherit);
   font-size: 15px;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.02em;

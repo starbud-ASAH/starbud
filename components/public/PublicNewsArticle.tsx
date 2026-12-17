@@ -1,12 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { formatNewsDate } from "@/components/public/NewsCard";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/data";
 import type { NewsArticle } from "@/lib/types/news";
 import { useSiteSettings } from "@/lib/storage";
+
+const subscribeNoop = () => () => {};
 
 function getInstagramUrl(value: string): string {
   const trimmed = value.trim();
@@ -15,18 +18,17 @@ function getInstagramUrl(value: string): string {
   return `https://instagram.com/${trimmed.replace(/^@/, "")}`;
 }
 
-function getPageUrl(slug: string): string {
-  if (typeof window === "undefined") return "";
-  return `${window.location.origin}/berita/${slug}`;
-}
-
 export function PublicNewsArticle({ article }: { article: NewsArticle }) {
   usePublicScrollAnimations();
   const settings = useSiteSettings();
   const instagram = settings.g6 || DEFAULT_SITE_SETTINGS.g6;
   const instagramUrl = getInstagramUrl(instagram);
   const [shareMessage, setShareMessage] = useState("");
-  const shareUrl = getPageUrl(article.slug);
+  const shareUrl = useSyncExternalStore(
+    subscribeNoop,
+    () => `${window.location.origin}/berita/${article.slug}`,
+    () => "",
+  );
 
   useEffect(() => {
     if (!shareMessage) return;
@@ -72,18 +74,28 @@ export function PublicNewsArticle({ article }: { article: NewsArticle }) {
 
   return (
     <article className="news-detail">
-      <span className="home-news-badge">{article.category}</span>
+      <Link className="news-detail-back" href="/berita">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m15 18-6-6 6-6" />
+        </svg>
+        Semua Berita
+      </Link>
+      <div className="news-detail-meta">
+        <span className="home-news-badge">{article.category}</span>
+        <p className="news-detail-date">{formatNewsDate(article.publishedAt)}</p>
+      </div>
       <h1>{article.title}</h1>
-      <p className="news-detail-date">{formatNewsDate(article.publishedAt)}</p>
-      <Image
-        className="news-detail-image"
-        src={article.imageUrl}
-        alt={article.title}
-        width={1600}
-        height={900}
-        sizes="(max-width: 900px) 100vw, 900px"
-        priority
-      />
+      <div className="news-detail-image-frame reflect-image">
+        <Image
+          className="news-detail-image"
+          src={article.imageUrl}
+          alt={article.title}
+          width={1600}
+          height={900}
+          sizes="(max-width: 900px) 100vw, 900px"
+          priority
+        />
+      </div>
       <p className="news-detail-summary">{article.summary}</p>
       <div className="news-detail-body">{article.body}</div>
 
@@ -128,7 +140,7 @@ export function PublicNewsArticle({ article }: { article: NewsArticle }) {
           </a>
           <button
             type="button"
-            className="news-detail-share-btn"
+            className="news-detail-share-btn reflect-button"
             aria-label="Bagikan berita"
             title="Bagikan berita"
             onClick={() => void handleShare()}

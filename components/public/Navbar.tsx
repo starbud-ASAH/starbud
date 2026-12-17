@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
+import PillNav from "@/components/public/PillNav/PillNav";
 import { useTheme } from "@/components/theme/ThemeProvider";
 import { DEFAULT_SITE_SETTINGS, NAV_LINKS } from "@/lib/data";
 import { useSiteSettings } from "@/lib/storage";
@@ -18,31 +19,56 @@ export function Navbar() {
   const brand = settings.g1 ?? DEFAULT_SITE_SETTINGS.g1;
   const statusBadge = settings.g3 ?? DEFAULT_SITE_SETTINGS.g3;
   const { theme, toggleTheme } = useTheme();
-  const [openPath, setOpenPath] = useState<string | null>(null);
-  const mobileOpen = openPath === pathname;
+
+  const items = NAV_LINKS.map((item) => ({
+    label: item.label,
+    href: item.href,
+  }));
+  const activeHref = NAV_LINKS.find((item) =>
+    isActivePath(pathname, item.href),
+  )?.href;
+
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 12);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
-    <nav className="sb-nav" aria-label="Navigasi utama">
+    <nav
+      className={`sb-nav${isScrolled ? " is-scrolled" : ""}`}
+      aria-label="Navigasi utama"
+    >
       <div className="w nav-bar-inner">
-        <Link className="lg" href="/">
-          <BrandLogo size={28} alt={brand} />
+        <Link href="/" className="nav-brand" aria-label={brand}>
+          <BrandLogo size={24} alt="" />
           <span>{brand}</span>
         </Link>
 
-        <div className="nav-links">
-          {NAV_LINKS.map((item) => {
-            const active = isActivePath(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                className={`l ${active ? "on" : ""}`}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
+        <div className="nav-pill-slot">
+          <PillNav
+            items={items}
+            activeHref={activeHref}
+            linkComponent={Link}
+            theme="css"
+            layout="joined"
+            itemStyle="plain"
+            hoverEffect="glide"
+            indicator="none"
+            surface="solid"
+            size="md"
+            stretch={0}
+            bounce={0.2}
+            collapse="auto"
+            intro
+            ariaLabel="Navigasi halaman"
+            className="nav-pill"
+          />
         </div>
 
         <div className="nav-actions">
@@ -52,6 +78,7 @@ export function Navbar() {
               {statusBadge}
             </span>
           ) : null}
+
           <button
             suppressHydrationWarning
             type="button"
@@ -94,63 +121,8 @@ export function Navbar() {
               </svg>
             </span>
           </button>
-          <button
-            suppressHydrationWarning
-            type="button"
-            className="nav-mobile-toggle"
-            onClick={() => setOpenPath(mobileOpen ? null : pathname)}
-            aria-label={mobileOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
-            aria-expanded={mobileOpen}
-          >
-            {mobileOpen ? (
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>
-            ) : (
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                aria-hidden="true"
-              >
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              </svg>
-            )}
-          </button>
         </div>
       </div>
-
-      {mobileOpen ? (
-        <div className="nav-mobile-drawer">
-          {NAV_LINKS.map((item) => {
-            const active = isActivePath(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                className={`nav-mobile-link ${active ? "on" : ""}`}
-                href={item.href}
-                onClick={() => setOpenPath(null)}
-                aria-current={active ? "page" : undefined}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
-      ) : null}
     </nav>
   );
 }

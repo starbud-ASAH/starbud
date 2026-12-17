@@ -154,11 +154,11 @@ export default function HomePage() {
               </div>
               <h2 className="home-story-title">{h6}</h2>
               <p className="home-story-desc">{h7}</p>
-              <Link href="/cerita" className="home-story-pill">
+              <Link href="/cerita" className="home-cta-btn reflect-button">
                 {h8}
               </Link>
             </div>
-            <div className="home-story-media">
+            <div className="home-story-media reflect-image">
               <img
                 src={h10}
                 alt="Proses sangrai kopi di wajan kayu bakar Starbud"
@@ -171,12 +171,9 @@ export default function HomePage() {
 
           {/* ─── 3. MENU ANDALAN ─── */}
           <div className="home-menu-sec">
-            <div className="home-menu-head">
-              <div className="home-menu-kicker">Pilihan Utama Pelanggan</div>
-              <h2 className="home-menu-title">Menu Andalan</h2>
-              <Link className="home-menu-all" href="/menu">
-                Buka seluruh menu ({activeItems.length} varian) →
-              </Link>
+            <div className="home-sec-head">
+              <div className="home-sec-kicker">Pilihan Utama Pelanggan</div>
+              <h2 className="home-sec-title">Menu Andalan</h2>
             </div>
 
             <div className="home-menu-grid">
@@ -207,6 +204,12 @@ export default function HomePage() {
                 );
               })}
             </div>
+
+            <div className="home-sec-footer">
+              <Link className="home-cta-btn reflect-button" href="/menu">
+                Lihat Semua Menu
+              </Link>
+            </div>
           </div>
 
           {promo.aktif ? (
@@ -224,10 +227,10 @@ export default function HomePage() {
                 <button
                   suppressHydrationWarning
                   type="button"
-                  className="home-promo-btn"
+                  className="home-cta-btn is-light reflect-button"
                   onClick={() => setPromoOpen(true)}
                 >
-                  Lihat info lebih lanjut
+                  Detail Promo
                 </button>
               </div>
               <div className="home-promo-bottom">
@@ -242,13 +245,11 @@ export default function HomePage() {
             id="berita-update"
             aria-labelledby="home-news-title"
           >
-            <div className="home-news-heading">
-              <h2 className="home-news-title" id="home-news-title">
+            <div className="home-sec-head">
+              <div className="home-sec-kicker">Kabar &amp; Cerita Terbaru</div>
+              <h2 className="home-sec-title" id="home-news-title">
                 Berita Starbud
               </h2>
-              <Link href="/berita" className="home-gallery-btn">
-                Lihat Berita Selengkapnya →
-              </Link>
             </div>
 
             {newsHasError ? (
@@ -270,29 +271,29 @@ export default function HomePage() {
                 Belum ada berita yang dipublikasikan.
               </p>
             )}
+
+            <div className="home-sec-footer">
+              <Link href="/berita" className="home-cta-btn reflect-button">
+                Semua Berita
+              </Link>
+            </div>
           </section>
 
           {/* ─── 5. GALERI STARBUD ─── */}
           <div className="home-gallery-sec">
-            <div className="home-gallery-head">
-              <div className="home-gallery-head-left">
-                <h2 className="home-gallery-title">Galeri Starbud</h2>
-                <p className="home-gallery-desc">
-                  Lihat suasana dan aktivitas di Warkop Starbud.
-                </p>
-              </div>
-              <div className="home-gallery-head-right">
-                <Link href="/galeri" className="home-gallery-btn">
-                  Jelajahi Semua Galeri →
-                </Link>
-              </div>
+            <div className="home-sec-head">
+              <div className="home-sec-kicker">Suasana Kedai</div>
+              <h2 className="home-sec-title">Galeri Starbud</h2>
+              <p className="home-sec-desc">
+                Lihat suasana dan aktivitas di Warkop Starbud.
+              </p>
             </div>
 
             <div className="home-gallery-bento">
               <button
                 suppressHydrationWarning
                 type="button"
-                className="home-gallery-card featured"
+                className="home-gallery-card featured reflect-image"
                 onClick={() => openLightbox(galLead.src)}
                 aria-label={`Perbesar foto ${galLead.title || "Meja Panjang & Sudut Kehangatan"}`}
               >
@@ -314,7 +315,7 @@ export default function HomePage() {
                 <button
                   suppressHydrationWarning
                   type="button"
-                  className="home-gallery-card"
+                  className="home-gallery-card reflect-image"
                   onClick={() => openLightbox(galTop.src)}
                   aria-label={`Perbesar foto ${galTop.title}`}
                 >
@@ -324,7 +325,7 @@ export default function HomePage() {
                 <button
                   suppressHydrationWarning
                   type="button"
-                  className="home-gallery-card"
+                  className="home-gallery-card reflect-image"
                   onClick={() => openLightbox(galBottom.src)}
                   aria-label={`Perbesar foto ${galBottom.title}`}
                 >
@@ -336,6 +337,12 @@ export default function HomePage() {
                   </div>
                 </button>
               </div>
+            </div>
+
+            <div className="home-sec-footer">
+              <Link href="/galeri" className="home-cta-btn reflect-button">
+                Semua Galeri
+              </Link>
             </div>
           </div>
         </div>
@@ -390,16 +397,16 @@ export default function HomePage() {
             <div className="home-promo-modal-actions">
               <Link
                 href="/menu"
-                className="home-promo-modal-cta"
+                className="home-promo-modal-cta reflect-button"
                 onClick={() => setPromoOpen(false)}
               >
-                Lihat Daftar Menu →
+                Lihat Daftar Menu
               </Link>
               <Dialog.Close asChild>
                 <button
                   suppressHydrationWarning
                   type="button"
-                  className="home-promo-modal-dismiss"
+                  className="home-promo-modal-dismiss reflect-button"
                 >
                   Tutup
                 </button>

@@ -1,12 +1,9 @@
 "use client";
 
 import {
-  createContext,
-  useCallback,
-  useContext,
   useEffect,
   useMemo,
-  useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
@@ -17,17 +14,27 @@ interface ThemeContextValue {
   toggleTheme: () => void;
 }
 
-const ThemeContext = createContext<ThemeContextValue>({
-  theme: "dark",
-  toggleTheme: () => {},
-});
+const STORAGE_KEY = "sb_theme";
+const listeners = new Set<() => void>();
+let currentTheme: Theme | null = null;
+let storageBound = false;
 
 function readStoredTheme(): Theme {
   try {
-    return window.localStorage.getItem("sb_theme") === "light" ? "light" : "dark";
+    return window.localStorage.getItem(STORAGE_KEY) === "light" ? "light" : "dark";
   } catch {
     return "dark";
   }
+}
+
+function getSnapshot(): Theme {
+  if (typeof window === "undefined") return "dark";
+  if (currentTheme === null) currentTheme = readStoredTheme();
+  return currentTheme;
+}
+
+function getServerSnapshot(): Theme {
+  return "dark";
 }
 
 function applyTheme(theme: Theme) {
@@ -36,49 +43,55 @@ function applyTheme(theme: Theme) {
   root.style.colorScheme = theme;
 }
 
+function notify() {
+  for (const listener of listeners) listener();
+}
+
+function bindStorage() {
+  if (storageBound || typeof window === "undefined") return;
+  storageBound = true;
+  window.addEventListener("storage", (event) => {
+    if (event.key !== null && event.key !== STORAGE_KEY) return;
+    const next = readStoredTheme();
+    if (next === getSnapshot()) return;
+    currentTheme = next;
+    applyTheme(next);
+    notify();
+  });
+}
+
+function subscribe(listener: () => void) {
+  if (typeof window === "undefined") return () => {};
+  listeners.add(listener);
+  bindStorage();
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function toggleTheme() {
+  if (typeof window === "undefined") return;
+  const next: Theme = getSnapshot() === "dark" ? "light" : "dark";
+  currentTheme = next;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, next);
+  } catch {
+    /* preferensi tetap berlaku selama sesi ini */
+  }
+  applyTheme(next);
+  notify();
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
-  const [ready, setReady] = useState(false);
-
   useEffect(() => {
-    const sync = () => {
-      setTheme(readStoredTheme());
-      setReady(true);
-    };
-    sync();
-
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === null || event.key === "sb_theme") sync();
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    bindStorage();
+    applyTheme(getSnapshot());
   }, []);
 
-  useEffect(() => {
-    if (!ready) return;
-    applyTheme(theme);
-  }, [ready, theme]);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((current) => {
-      const next: Theme = current === "dark" ? "light" : "dark";
-      try {
-        window.localStorage.setItem("sb_theme", next);
-      } catch {
-        /* preferensi tetap berlaku selama sesi ini */
-      }
-      return next;
-    });
-  }, []);
-
-  const value = useMemo(
-    () => ({ theme, toggleTheme }),
-    [theme, toggleTheme],
-  );
-
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return children;
 }
 
 export function useTheme(): ThemeContextValue {
-  return useContext(ThemeContext);
+  const theme = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useMemo(() => ({ theme, toggleTheme }), [theme]);
 }

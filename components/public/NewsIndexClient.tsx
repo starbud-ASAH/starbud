@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { NewsCard } from "@/components/public/NewsCard";
+import { PageHero } from "@/components/public/PageHero";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
+import { PUBLIC_PAGE_META } from "@/lib/public-page-meta";
 import type { NewsArticle } from "@/lib/types/news";
 
 const NEWS_PAGE_SIZE = 4;
@@ -62,29 +64,31 @@ export function NewsIndexClient({
 
   if (hasError) {
     return (
-      <section className="news-index-page">
-        <div className="w">
-          <header className="news-index-heading">
-            <p>WARKOP STARBUD · CITRA NIAGA</p>
-            <h1 className="home-news-title">Berita Starbud</h1>
-            <span>Kabar terbaru, cerita, dan informasi dari Starbud.</span>
-          </header>
-          <p className="news-state-message" role="alert">
-            Berita belum dapat dimuat. Silakan coba lagi nanti.
-          </p>
-        </div>
-      </section>
+      <div className="news-page">
+        <PageHero
+          title={PUBLIC_PAGE_META.berita.heroTitle}
+          description={PUBLIC_PAGE_META.berita.description}
+        />
+        <section className="news-index-page">
+          <div className="w">
+            <p className="news-state-message" role="alert">
+              Berita belum dapat dimuat. Silakan coba lagi nanti.
+            </p>
+          </div>
+        </section>
+      </div>
     );
   }
 
   return (
-    <section className="news-index-page">
-      <div className="w">
-        <header className="news-index-heading">
-          <p>WARKOP STARBUD · CITRA NIAGA</p>
-          <h1 className="home-news-title">Berita Starbud</h1>
-          <span>Kabar terbaru, cerita, dan informasi dari Starbud.</span>
-        </header>
+    <div className="news-page">
+      <PageHero
+        title={PUBLIC_PAGE_META.berita.heroTitle}
+        description={PUBLIC_PAGE_META.berita.description}
+      />
+
+      <section className="news-index-page">
+        <div className="w">
 
         {initialItems.length ? (
           <>
@@ -127,7 +131,7 @@ export function NewsIndexClient({
             </div>
 
             {pageItems.length ? (
-              <div className="home-news-grid">
+              <div className="home-news-grid" data-count={pageItems.length}>
                 {pageItems.map((article) => (
                   <NewsCard key={article.id} article={article} />
                 ))}
@@ -162,7 +166,7 @@ export function NewsIndexClient({
                 <div className="news-index-pagination-controls">
                   <button
                     type="button"
-                    className="news-index-page-nav"
+                    className="news-index-page-nav reflect-button"
                     aria-label="Halaman sebelumnya"
                     disabled={currentPage === 0}
                     onClick={() => setPage(currentPage - 1)}
@@ -181,9 +185,7 @@ export function NewsIndexClient({
                       <button
                         type="button"
                         key={index}
-                        className={
-                          index === currentPage ? "is-current" : undefined
-                        }
+                        className={`reflect-button${index === currentPage ? " is-current" : ""}`}
                         aria-current={index === currentPage ? "page" : undefined}
                         aria-label={`Halaman ${index + 1}`}
                         onClick={() => setPage(index)}
@@ -195,7 +197,7 @@ export function NewsIndexClient({
 
                   <button
                     type="button"
-                    className="news-index-page-nav"
+                    className="news-index-page-nav reflect-button"
                     aria-label="Halaman berikutnya"
                     disabled={currentPage >= pageCount - 1}
                     onClick={() => setPage(currentPage + 1)}
@@ -214,7 +216,8 @@ export function NewsIndexClient({
             <Link href="/">Kembali ke beranda</Link>
           </div>
         )}
-      </div>
-    </section>
+        </div>
+      </section>
+    </div>
   );
 }

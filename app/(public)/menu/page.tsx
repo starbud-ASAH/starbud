@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
@@ -25,26 +24,10 @@ const FEATURED_ORDER: Record<string, number> = {
   d: 3,
 };
 
-function formatMenuMeta(tagString: string): string {
-  return tagString
-    .split("#")
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .map((part) =>
-      part
-        .replace(/([a-z])([A-Z])/g, "$1 $2")
-        .replace(/\//g, " / ")
-        .toUpperCase(),
-    )
-    .join(" / ");
-}
+const HERO_AUTOPLAY_MS = 5000;
 
 function formatCategoryName(name: string): string {
   return name.startsWith("Jeruk") ? "Jeruk Segar" : name;
-}
-
-function padNumber(value: number): string {
-  return String(value).padStart(2, "0");
 }
 
 const MENU_CATEGORY_EVENT = "starbud-menu-category";
@@ -95,6 +78,7 @@ export default function MenuPage() {
   const [selectedFeaturedId, setSelectedFeaturedId] = useState<number | null>(
     null,
   );
+  const [isHeroPaused, setIsHeroPaused] = useState(false);
   const [selectedMenuItem, setSelectedMenuItem] = useState<MenuItem | null>(
     null,
   );
@@ -133,6 +117,7 @@ export default function MenuPage() {
     .filter((item) => item.fav)
     .slice(0, 4)
     .sort((a, b) => (FEATURED_ORDER[a.i] ?? 99) - (FEATURED_ORDER[b.i] ?? 99));
+  const topFavoriteIds = topFavorites.map((item) => item.id).join(",");
   const featuredItem =
     topFavorites.find((item) => item.id === selectedFeaturedId) ??
     topFavorites[0];
@@ -155,7 +140,25 @@ export default function MenuPage() {
         `${group.name}: ${group.options[selectedVariantIndexes[index] ?? 0]?.name ?? ""}`,
     )
     .join(" / ");
-  const totalActiveMenu = menu.filter((item) => item.on).length;
+
+  useEffect(() => {
+    if (!topFavoriteIds || isHeroPaused || selectedMenuItem) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ids = topFavoriteIds.split(",").map(Number);
+    if (ids.length < 2) return;
+
+    const timer = window.setInterval(() => {
+      setSelectedFeaturedId((currentId) => {
+        const currentIndex = currentId === null ? 0 : ids.indexOf(currentId);
+        const nextIndex =
+          currentIndex < 0 ? 0 : (currentIndex + 1) % ids.length;
+        return ids[nextIndex];
+      });
+    }, HERO_AUTOPLAY_MS);
+
+    return () => window.clearInterval(timer);
+  }, [topFavoriteIds, featuredItem?.id, isHeroPaused, selectedMenuItem]);
 
   const moveFeatured = (direction: -1 | 1) => {
     if (topFavorites.length < 2) return;
@@ -166,143 +169,127 @@ export default function MenuPage() {
 
   return (
     <>
-      <section className="menu-featured">
-        <div className="w">
-          <div className="menu-section-head">
-            <h2>Menu andalan</h2>
-            <Link className="menu-inline-link" href="#menu-lengkap">
-              Lihat semua {totalActiveMenu} menu
-            </Link>
-          </div>
+      <section className="menu-featured" aria-label="Menu andalan">
+        <h1 className="menu-hero-sr">Menu andalan</h1>
 
-          {featuredItem ? (
-            <div className="menu-featured-grid">
-              <figure className="menu-featured-photo" key={featuredItem.id}>
-                <img
-                  src={getMenuImageSrc(featuredItem)}
-                  alt={featuredItem.n}
-                  loading="lazy"
-                  decoding="async"
-                />
-              </figure>
+        {featuredItem ? (
+          <div
+            className="menu-hero"
+            role="region"
+            aria-roledescription="carousel"
+            aria-label="Slide menu andalan"
+            onPointerEnter={(event) => {
+              if (event.pointerType === "mouse") setIsHeroPaused(true);
+            }}
+            onPointerLeave={(event) => {
+              if (event.pointerType === "mouse") setIsHeroPaused(false);
+            }}
+          >
+            <div className="menu-hero-track">
+              {topFavorites.map((item) => {
+                const isActive = item.id === featuredItem.id;
+                return (
+                  <div
+                    key={item.id}
+                    className={`menu-hero-slide${isActive ? " is-active" : ""}`}
+                    aria-hidden={!isActive}
+                  >
+                    <img
+                      src={getMenuImageSrc(item)}
+                      alt={isActive ? item.n : ""}
+                      loading="eager"
+                      decoding="async"
+                    />
+                  </div>
+                );
+              })}
+            </div>
 
-              <div className="menu-featured-panel">
-                <div className="menu-featured-copy">
-                  <p className="menu-meta">
-                    {formatCategoryName(
-                      categories[featuredItem.c] ?? "Menu andalan",
-                    )}
-                  </p>
-                  <h3>{featuredItem.n}</h3>
-                  <p className="menu-featured-desc">{featuredItem.d}</p>
-                  <p className="menu-featured-price">
-                    {getMenuVariantGroups(featuredItem).length ? "Mulai " : ""}
+            <div className="menu-hero-scrim" aria-hidden="true" />
+
+            <div className="menu-hero-content">
+              <div className="menu-hero-copy">
+                <p className="menu-hero-kicker">
+                  {formatCategoryName(
+                    categories[featuredItem.c] ?? "Menu andalan",
+                  )}
+                </p>
+                <h2 className="menu-hero-title">{featuredItem.n}</h2>
+                <p className="menu-hero-desc">{featuredItem.d}</p>
+
+                <div className="menu-hero-actions">
+                  <span className="menu-hero-price">
+                    {getMenuVariantGroups(featuredItem).length
+                      ? "Mulai dari "
+                      : ""}
                     {rp(getMenuStartingPrice(featuredItem))}
-                  </p>
+                  </span>
                   <button
-                    className="menu-inline-link menu-detail-link"
+                    className="menu-hero-cta"
                     type="button"
                     onClick={() => openMenuDetails(featuredItem)}
                   >
-                    {getMenuVariantGroups(featuredItem).length
-                      ? "Pilih varian"
-                      : "Lihat detail"}
+                    Lihat detail
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h14M13 6l6 6-6 6" />
+                    </svg>
                   </button>
                 </div>
+              </div>
 
-                <div className="menu-featured-controls">
-                  <span className="menu-featured-count">
-                    <b>{padNumber(featuredIndex + 1)}</b> /{" "}
-                    {padNumber(topFavorites.length)}
-                  </span>
-                  <div className="menu-pager">
+              {topFavorites.length > 1 ? (
+                <div className="menu-hero-controls">
+                  <div
+                    className="menu-hero-dots"
+                    role="group"
+                    aria-label="Pilih slide menu andalan"
+                  >
+                    {topFavorites.map((item) => {
+                      const isActive = item.id === featuredItem.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={`menu-hero-dot${isActive ? " is-active" : ""}`}
+                          onClick={() => setSelectedFeaturedId(item.id)}
+                          aria-label={`Tampilkan ${item.n}`}
+                          aria-pressed={isActive}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <div className="menu-hero-arrows">
                     <button
-                      className="menu-icon-btn"
+                      className="menu-hero-arrow"
                       type="button"
-                      aria-label="Menu andalan sebelumnya"
+                      aria-label="Slide menu andalan sebelumnya"
                       onClick={() => moveFeatured(-1)}
-                      disabled={topFavorites.length < 2}
                     >
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M15 5l-7 7 7 7" />
                       </svg>
                     </button>
                     <button
-                      className="menu-icon-btn"
+                      className="menu-hero-arrow"
                       type="button"
-                      aria-label="Menu andalan berikutnya"
+                      aria-label="Slide menu andalan berikutnya"
                       onClick={() => moveFeatured(1)}
-                      disabled={topFavorites.length < 2}
                     >
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M9 5l7 7-7 7" />
                       </svg>
                     </button>
                   </div>
                 </div>
-
-                {topFavorites.length > 1 ? (
-                  <ul className="menu-featured-list">
-                    {topFavorites.map((item, index) =>
-                      item.id === featuredItem.id ? null : (
-                        <li key={item.id}>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedFeaturedId(item.id)}
-                            aria-label={`Tampilkan ${item.n}`}
-                          >
-                            <span className="menu-featured-list-index">
-                              {padNumber(index + 1)}
-                            </span>
-                            <img src={getMenuImageSrc(item)} alt="" loading="lazy" decoding="async" />
-                            <span className="menu-featured-list-name">
-                              {item.n}
-                            </span>
-                            <span className="menu-featured-list-price">
-                              {rp(item.p)}
-                            </span>
-                          </button>
-                        </li>
-                      ),
-                    )}
-                  </ul>
-                ) : null}
-              </div>
+              ) : null}
             </div>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </section>
 
-      <section className="menu-catalog" id="menu-lengkap">
+      <section className="menu-catalog">
         <div className="w">
-          <div className="menu-section-head menu-catalog-head">
-            <h2>Menu lengkap</h2>
-            <p className="menu-catalog-description">
-              Seduhan arang kayu, teh wangi kopitiam, dan camilan untuk
-              menemani waktu luang.
-            </p>
-          </div>
-
           <div
             className="menu-filter"
             role="group"
@@ -354,7 +341,6 @@ export default function MenuPage() {
                 </div>
                 <div className="menu-list">
                   {items.map((item) => {
-                    const metaLabel = formatMenuMeta(item.t);
                     const variants = getMenuVariantGroups(item);
                     return (
                       <article
@@ -374,37 +360,36 @@ export default function MenuPage() {
                         <ReflectiveMenuCard
                           className="menu-card-surface"
                           contentClassName="menu-card-content"
-                          radius={12}
+                          radius={14}
                           tiltStrength={7}
                         >
-                          <img
-                            className="menu-card-photo"
-                            src={getMenuImageSrc(item)}
-                            alt={item.n}
-                            loading="lazy"
-                            decoding="async"
-                          />
+                          <div className="menu-card-media">
+                            <img
+                              className="menu-card-photo"
+                              src={getMenuImageSrc(item)}
+                              alt={item.n}
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          </div>
                           <div className="menu-card-body">
-                            <div className="menu-card-title">
-                              <h4>{item.n}</h4>
-                              <strong>
+                            <div className="menu-card-meta">
+                              <span className="menu-card-badge">
+                                {formatCategoryName(categoryName)}
+                              </span>
+                              <span className="menu-card-price">
                                 {variants.length ? "Mulai " : ""}
                                 {rp(getMenuStartingPrice(item))}
-                              </strong>
-                            </div>
-                            <p className="menu-card-desc">{item.d}</p>
-                            <div className="menu-card-foot">
-                              {metaLabel ? (
-                                <span className="menu-card-meta">
-                                  {metaLabel}
-                                </span>
-                              ) : (
-                                <span />
-                              )}
-                              <span className="menu-card-action">
-                                {variants.length ? "Pilih varian" : "Lihat detail"}
                               </span>
                             </div>
+                            <h4>{item.n}</h4>
+                            <p className="menu-card-desc">{item.d}</p>
+                            <span className="menu-card-action">
+                              Lihat detail
+                              <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M5 12h14M13 6l6 6-6 6" />
+                              </svg>
+                            </span>
                           </div>
                         </ReflectiveMenuCard>
                       </article>

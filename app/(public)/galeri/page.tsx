@@ -6,8 +6,10 @@ import { createPortal } from "react-dom";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { scrollSmoothTo } from "@/components/public/PublicSmoothScroll";
+import { PageHero } from "@/components/public/PageHero";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { GALLERY_ITEMS, IMAGES } from "@/lib/data";
+import { PUBLIC_PAGE_META } from "@/lib/public-page-meta";
 import { useGalleryItems, type GalleryRecord } from "@/lib/storage";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -40,10 +42,6 @@ function useMounted() {
 
 export default function GaleriPage() {
   usePublicScrollAnimations();
-
-  useEffect(() => {
-    document.title = "Galeri · Warkop Starbud";
-  }, []);
 
   const galleryItems = useGalleryItems();
   const items = galleryItems.length ? galleryItems : FALLBACK_GALLERY;
@@ -145,24 +143,10 @@ export default function GaleriPage() {
 
   return (
     <div className="gallery-page">
-      <header className="gallery-hero">
-        <div className="gallery-hero-copy">
-          <h1>DOKUMENTASI STARBUD</h1>
-          <p className="gallery-hero-description">
-            Lebih dari sekadar tempat menikmati kopi, Warkop Starbud menjadi
-            ruang untuk bertemu, berbagi cerita, dan menciptakan kebersamaan
-            dalam suasana santai.
-          </p>
-        </div>
-        <svg
-          className="gallery-hero-wave"
-          viewBox="0 0 1440 120"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-        >
-          <path d="M0 8C170 62 350 72 535 40C710 10 840 12 1010 35C1185 60 1300 42 1440 0V120H0V8Z" />
-        </svg>
-      </header>
+      <PageHero
+        title={PUBLIC_PAGE_META.galeri.heroTitle}
+        description={PUBLIC_PAGE_META.galeri.description}
+      />
 
       <section className="gallery-content" aria-label="Dokumentasi suasana Starbud">
         <div className="gallery-grid" ref={gridRef}>
@@ -194,7 +178,9 @@ export default function GaleriPage() {
                   setSelectedIndex(galleryIndex);
                 }}
               >
-                <img src={g.src} alt={title} loading="lazy" decoding="async" />
+                <span className="gallery-frame-media reflect-image">
+                  <img src={g.src} alt={title} loading="lazy" decoding="async" />
+                </span>
               </button>
             );
           })}
@@ -209,7 +195,7 @@ export default function GaleriPage() {
             <div className="gallery-pagination-controls">
               <button
                 type="button"
-                className="gallery-page-nav"
+                className="gallery-page-nav reflect-button"
                 aria-label="Halaman sebelumnya"
                 disabled={pageIndex === 0}
                 onClick={() => goToPage(pageIndex - 1)}
@@ -236,7 +222,7 @@ export default function GaleriPage() {
                     <button
                       key={idx}
                       type="button"
-                      className={`gallery-page-num${isCurrent ? " is-active" : ""}`}
+                      className={`gallery-page-num reflect-button${isCurrent ? " is-active" : ""}`}
                       aria-label={`Halaman ${idx + 1}`}
                       aria-current={isCurrent ? "page" : undefined}
                       onClick={() => goToPage(idx)}
@@ -249,7 +235,7 @@ export default function GaleriPage() {
 
               <button
                 type="button"
-                className="gallery-page-nav"
+                className="gallery-page-nav reflect-button"
                 aria-label="Halaman berikutnya"
                 disabled={pageIndex >= pageCount - 1}
                 onClick={() => goToPage(pageIndex + 1)}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { PageHero } from "@/components/public/PageHero";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/data";
+import { PUBLIC_PAGE_META } from "@/lib/public-page-meta";
 import { useSiteSettings } from "@/lib/storage";
 import { waHref } from "@/lib/utils";
 
@@ -184,10 +185,6 @@ function getFacilityIcon(name: string) {
 export default function LokasiPage() {
   usePublicScrollAnimations();
 
-  useEffect(() => {
-    document.title = "Lokasi & Info · Warkop Starbud";
-  }, []);
-
   const settings = useSiteSettings();
 
   const brand = settings.g1 ?? DEFAULT_SITE_SETTINGS.g1;
@@ -227,13 +224,12 @@ export default function LokasiPage() {
 
   return (
     <div className="loc-page">
+      <PageHero
+        title={PUBLIC_PAGE_META.lokasi.heroTitle}
+        description={PUBLIC_PAGE_META.lokasi.description}
+      />
+
       <div className="loc-container">
-        <header className="loc-hero">
-          <div className="loc-eyebrow">
-            <span>Lokasi &amp; Info</span>
-          </div>
-          <h1 className="loc-title">Temukan {formatBrandTitle(brand)}</h1>
-        </header>
 
         <section className="loc-main-grid" aria-label="Peta, jadwal, dan fasilitas kedai">
           <div className="loc-map-column">
@@ -257,7 +253,7 @@ export default function LokasiPage() {
                 href={googleMapsHref}
                 target="_blank"
                 rel="noreferrer"
-                className="loc-primary-btn"
+                className="loc-primary-btn reflect-button"
               >
                 <span>Buka Peta</span>
                 <span aria-hidden="true">→</span>
@@ -300,7 +296,7 @@ export default function LokasiPage() {
                   Reservasi Rombongan
                 </span>
                 <a
-                  className="loc-primary-btn full"
+                  className="loc-primary-btn full reflect-button"
                   href={waHref(phone)}
                   target="_blank"
                   rel="noreferrer"

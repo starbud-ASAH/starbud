@@ -324,7 +324,10 @@ const compile = (gl, type, source) => {
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.error(gl.getShaderInfoLog(shader));
+    if (!gl.isContextLost()) {
+      const info = gl.getShaderInfoLog(shader);
+      if (info) console.error(info);
+    }
     gl.deleteShader(shader);
     return null;
   }
@@ -347,7 +350,10 @@ const link = (gl, fragmentSource) => {
   gl.deleteShader(vertex);
   gl.deleteShader(fragment);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-    console.error(gl.getProgramInfoLog(program));
+    if (!gl.isContextLost()) {
+      const info = gl.getProgramInfoLog(program);
+      if (info) console.error(info);
+    }
     gl.deleteProgram(program);
     return null;
   }
@@ -383,7 +389,7 @@ const createRenderer = canvas => {
     stencil: false,
     powerPreference: 'default'
   });
-  if (!gl) return null;
+  if (!gl || gl.isContextLost()) return null;
   const captureProgram = link(gl, CAPTURE);
   const blurProgram = link(gl, BLUR);
   const plateProgram = link(gl, PLATE);
