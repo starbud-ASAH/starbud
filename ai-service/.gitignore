@@ -4,8 +4,5 @@ __pycache__/
 .env
 .pytest_cache/
 
-models/*
-!models/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
+models/hf_cache/
 data/external/
