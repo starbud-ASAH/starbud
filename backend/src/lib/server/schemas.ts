@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IMAGES, MAX_STORY_STEPS, type ImageKey } from "@/lib/data";
+import { IMAGES, MAX_STORY_STEPS, type ImageKey } from "../../lib/data";
 import { serverEnv } from "./env";
 import { HttpError } from "./http";
 

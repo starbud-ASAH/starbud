@@ -1,12 +1,12 @@
 import { Router } from "express";
-import { bridge } from "@/lib/express-bridge";
+import { bridge } from "../lib/express-bridge";
 import {
   deleteGalleryHandler,
   getGalleryHandler as getAdminGalleryHandler,
   patchGalleryHandler,
   postGalleryHandler,
-} from "@/lib/server/handlers/admin";
-import { getGalleryHandler as getPublicGalleryHandler } from "@/lib/server/handlers/public";
+} from "../lib/server/handlers/admin";
+import { getGalleryHandler as getPublicGalleryHandler } from "../lib/server/handlers/public";
 
 export const galleriesRouter = Router();
 

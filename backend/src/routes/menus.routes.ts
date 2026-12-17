@@ -1,10 +1,10 @@
 import { Router } from "express";
-import { bridge } from "@/lib/express-bridge";
+import { bridge } from "../lib/express-bridge";
 import {
   getMenuHandler as getAdminMenuHandler,
   putMenuHandler,
-} from "@/lib/server/handlers/admin";
-import { getMenuHandler as getPublicMenuHandler } from "@/lib/server/handlers/public";
+} from "../lib/server/handlers/admin";
+import { getMenuHandler as getPublicMenuHandler } from "../lib/server/handlers/public";
 
 export const menusRouter = Router();
 

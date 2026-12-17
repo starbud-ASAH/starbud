@@ -1,11 +1,11 @@
 import { Router } from "express";
-import { bridge } from "@/lib/express-bridge";
+import { bridge } from "../lib/express-bridge";
 import {
   loginHandler,
   logoutHandler,
   meHandler,
   refreshHandler,
-} from "@/lib/server/handlers/auth";
+} from "../lib/server/handlers/auth";
 
 export const authRouter = Router();
 

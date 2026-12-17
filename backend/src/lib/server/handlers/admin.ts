@@ -5,40 +5,40 @@ import { AppResponse as NextResponse, type AppRequest as NextRequest } from "../
 import {
   loadActivityLogs,
   persistActivityLog,
-} from "@/lib/repositories/activity";
+} from "../../../lib/repositories/activity";
 import {
   loadAiArchive,
   loadChatInferences,
   persistAiArchive,
-} from "@/lib/repositories/ai";
+} from "../../../lib/repositories/ai";
 import {
   loadHeroSlides,
   loadPromo,
   saveHeroSlides,
   savePromo,
   type HeroSlideRecord,
-} from "@/lib/repositories/content";
+} from "../../../lib/repositories/content";
 import {
   createGalleryItem,
   deleteGalleryItem,
   loadGallery,
   updateGalleryItem,
-} from "@/lib/repositories/gallery";
-import { loadMenu, persistMenu } from "@/lib/repositories/menu";
+} from "../../../lib/repositories/gallery";
+import { loadMenu, persistMenu } from "../../../lib/repositories/menu";
 import {
   createNews,
   deleteNews as deleteNewsRecord,
   loadNews,
   NewsNotFoundError,
   updateNews,
-} from "@/lib/repositories/news";
+} from "../../../lib/repositories/news";
 import {
   loadSiteSettings,
   loadStorySteps,
   persistSiteSettings,
   persistStorySteps,
   type StoryStepRecord,
-} from "@/lib/repositories/settings";
+} from "../../../lib/repositories/settings";
 import { requireAdmin } from "../auth";
 import { requestContentIdea } from "../ai-content";
 import { getBootstrapData } from "../content";

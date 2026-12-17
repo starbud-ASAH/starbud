@@ -1,12 +1,12 @@
 import { Router } from "express";
-import { bridge } from "@/lib/express-bridge";
+import { bridge } from "../lib/express-bridge";
 import {
   getAiArchiveHandler,
   getChatInferenceHistoryHandler,
   postAiArchiveHandler,
   postAiContentIdeaHandler,
-} from "@/lib/server/handlers/admin";
-import { postChatHandler } from "@/lib/server/handlers/public";
+} from "../lib/server/handlers/admin";
+import { postChatHandler } from "../lib/server/handlers/public";
 
 export const aiRouter = Router();
 

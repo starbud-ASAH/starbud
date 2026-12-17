@@ -1,21 +1,21 @@
 import type { AppRequest as NextRequest } from "../web-http";
 import { AppResponse as NextResponse } from "../web-http";
-import { CHATBOT_FALLBACK_SUGGESTIONS, getChatbotReply } from "@/lib/chatbot";
-import { INITIAL_MENU, type MenuItem } from "@/lib/data";
-import { recordChatInference } from "@/lib/repositories/ai";
-import { loadHeroSlides, loadPromo } from "@/lib/repositories/content";
+import { CHATBOT_FALLBACK_SUGGESTIONS, getChatbotReply } from "../../../lib/chatbot";
+import { INITIAL_MENU, type MenuItem } from "../../../lib/data";
+import { recordChatInference } from "../../../lib/repositories/ai";
+import { loadHeroSlides, loadPromo } from "../../../lib/repositories/content";
 import {
   addFavorite,
   loadFavorites,
   removeFavorite,
-} from "@/lib/repositories/favorites";
-import { loadGallery } from "@/lib/repositories/gallery";
-import { loadMenu } from "@/lib/repositories/menu";
-import { loadNews, loadPublishedNewsBySlug } from "@/lib/repositories/news";
+} from "../../../lib/repositories/favorites";
+import { loadGallery } from "../../../lib/repositories/gallery";
+import { loadMenu } from "../../../lib/repositories/menu";
+import { loadNews, loadPublishedNewsBySlug } from "../../../lib/repositories/news";
 import {
   loadSiteSettings,
   loadStorySteps,
-} from "@/lib/repositories/settings";
+} from "../../../lib/repositories/settings";
 import { requestChatbotReply } from "../chatbot";
 import { getBootstrapData } from "../content";
 import { HttpError, readJson } from "../http";

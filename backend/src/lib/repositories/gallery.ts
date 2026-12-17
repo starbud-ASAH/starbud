@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { GALLERY_ITEMS, IMAGES } from "@/lib/data";
+import { GALLERY_ITEMS, IMAGES } from "../../lib/data";
 
 export interface GalleryRecord {
   id: number;
