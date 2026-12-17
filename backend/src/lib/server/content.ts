@@ -6,22 +6,22 @@ import {
   type MenuItem,
   type PromoBeranda,
   type SiteSettings,
-} from "@/lib/data";
-import { loadActivityLogs } from "@/lib/repositories/activity";
-import { loadAiArchive, type AiArchiveRow } from "@/lib/repositories/ai";
+} from "../../lib/data";
+import { loadActivityLogs } from "../../lib/repositories/activity";
+import { loadAiArchive, type AiArchiveRow } from "../../lib/repositories/ai";
 import {
   loadHeroSlides,
   loadPromo,
   type HeroSlideRecord,
-} from "@/lib/repositories/content";
-import { loadFavorites } from "@/lib/repositories/favorites";
-import { loadGallery, type GalleryRecord } from "@/lib/repositories/gallery";
-import { loadMenu } from "@/lib/repositories/menu";
+} from "../../lib/repositories/content";
+import { loadFavorites } from "../../lib/repositories/favorites";
+import { loadGallery, type GalleryRecord } from "../../lib/repositories/gallery";
+import { loadMenu } from "../../lib/repositories/menu";
 import {
   loadSiteSettings,
   loadStorySteps,
   type StoryStepRecord,
-} from "@/lib/repositories/settings";
+} from "../../lib/repositories/settings";
 import { supabaseAdmin } from "./supabase-admin";
 
 export interface AppData {
