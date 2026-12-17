@@ -1,5 +1,5 @@
-import { serverEnv } from "./env";
-import { HttpError } from "./http";
+import { serverEnv } from "./env.js";
+import { HttpError } from "./http.js";
 
 interface ContentIdeaPayload {
   success?: boolean;

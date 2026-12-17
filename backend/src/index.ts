@@ -1,11 +1,11 @@
 import cors from "cors";
 import express, { Router } from "express";
-import { aiRouter } from "./routes/ai.routes";
-import { authRouter } from "./routes/auth.routes";
-import { contentRouter } from "./routes/content.routes";
-import { galleriesRouter } from "./routes/galleries.routes";
-import { menusRouter } from "./routes/menus.routes";
-import { newsRouter } from "./routes/news.routes";
+import { aiRouter } from "./routes/ai.routes.js";
+import { authRouter } from "./routes/auth.routes.js";
+import { contentRouter } from "./routes/content.routes.js";
+import { galleriesRouter } from "./routes/galleries.routes.js";
+import { menusRouter } from "./routes/menus.routes.js";
+import { newsRouter } from "./routes/news.routes.js";
 
 const PORT = Number(process.env.PORT || process.env.BACKEND_PORT || 4000);
 const ALLOWED_ORIGINS = (

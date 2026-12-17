@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { AppResponse as NextResponse, type AppRequest as NextRequest } from "../web-http";
+import { AppResponse as NextResponse, type AppRequest as NextRequest } from "../web-http.js";
 import {
   ADMIN_ROLE,
   AUTH_REFRESH_COOKIE_NAME,
@@ -8,16 +8,16 @@ import {
   requireAdmin,
   setAuthCookie,
   setRefreshCookie,
-} from "../auth";
-import { serverEnv } from "../env";
-import { HttpError, readJson } from "../http";
+} from "../auth.js";
+import { serverEnv } from "../env.js";
+import { HttpError, readJson } from "../http.js";
 import {
   clientIp,
   rateLimit,
   rateLimitResponse,
   resetRateLimit,
-} from "../rate-limit";
-import { loginSchema, parseWith } from "../schemas";
+} from "../rate-limit.js";
+import { loginSchema, parseWith } from "../schemas.js";
 
 const LOGIN_WINDOW_MS = 15 * 60_000;
 

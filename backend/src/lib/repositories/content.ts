@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { DEFAULT_PROMO, HERO_SLIDES, type PromoBeranda } from "../../lib/data";
+import { DEFAULT_PROMO, HERO_SLIDES, type PromoBeranda } from "../../lib/data.js";
 
 export interface HeroSlideRecord {
   id: number;

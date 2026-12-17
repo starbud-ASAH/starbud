@@ -1,51 +1,51 @@
 import { randomUUID } from "node:crypto";
 import { SignJWT } from "jose";
-import { revalidateTag } from "../web-http";
-import { AppResponse as NextResponse, type AppRequest as NextRequest } from "../web-http";
+import { revalidateTag } from "../web-http.js";
+import { AppResponse as NextResponse, type AppRequest as NextRequest } from "../web-http.js";
 import {
   loadActivityLogs,
   persistActivityLog,
-} from "../../../lib/repositories/activity";
+} from "../../../lib/repositories/activity.js";
 import {
   loadAiArchive,
   loadChatInferences,
   persistAiArchive,
-} from "../../../lib/repositories/ai";
+} from "../../../lib/repositories/ai.js";
 import {
   loadHeroSlides,
   loadPromo,
   saveHeroSlides,
   savePromo,
   type HeroSlideRecord,
-} from "../../../lib/repositories/content";
+} from "../../../lib/repositories/content.js";
 import {
   createGalleryItem,
   deleteGalleryItem,
   loadGallery,
   updateGalleryItem,
-} from "../../../lib/repositories/gallery";
-import { loadMenu, persistMenu } from "../../../lib/repositories/menu";
+} from "../../../lib/repositories/gallery.js";
+import { loadMenu, persistMenu } from "../../../lib/repositories/menu.js";
 import {
   createNews,
   deleteNews as deleteNewsRecord,
   loadNews,
   NewsNotFoundError,
   updateNews,
-} from "../../../lib/repositories/news";
+} from "../../../lib/repositories/news.js";
 import {
   loadSiteSettings,
   loadStorySteps,
   persistSiteSettings,
   persistStorySteps,
   type StoryStepRecord,
-} from "../../../lib/repositories/settings";
-import { requireAdmin } from "../auth";
-import { requestContentIdea } from "../ai-content";
-import { getBootstrapData } from "../content";
-import { serverEnv } from "../env";
-import { HttpError, readJson } from "../http";
-import { detectImageMime, mediaConfig } from "../media";
-import { clientIp, rateLimit, rateLimitResponse } from "../rate-limit";
+} from "../../../lib/repositories/settings.js";
+import { requireAdmin } from "../auth.js";
+import { requestContentIdea } from "../ai-content.js";
+import { getBootstrapData } from "../content.js";
+import { serverEnv } from "../env.js";
+import { HttpError, readJson } from "../http.js";
+import { detectImageMime, mediaConfig } from "../media.js";
+import { clientIp, rateLimit, rateLimitResponse } from "../rate-limit.js";
 import {
   activitySchema,
   aiArchiveSchema,
@@ -58,9 +58,9 @@ import {
   promoPayloadSchema,
   settingsPayloadSchema,
   storyStepsPayloadSchema,
-} from "../schemas";
-import { parseId } from "../validators";
-import { supabaseAdmin } from "../supabase-admin";
+} from "../schemas.js";
+import { parseId } from "../validators.js";
+import { supabaseAdmin } from "../supabase-admin.js";
 
 const DASHBOARD_BASE_URL =
   "https://dashboard-starbud-capstone-a26-cs029.streamlit.app/?embed=true";

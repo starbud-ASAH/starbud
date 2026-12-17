@@ -2,8 +2,8 @@ import {
   getMenuStartingPrice,
   getMenuVariantGroups,
   type MenuItem,
-} from "./data";
-import { rp } from "./utils";
+} from "./data.js";
+import { rp } from "./utils.js";
 
 export const CHATBOT_GREETING =
   "Halo! Saya asisten Starbud. Tanya jam buka, lokasi, menu, atau minta rekomendasi seduhan.";
