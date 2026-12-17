@@ -1,0 +1,77 @@
+"use client";
+
+import { HeroSlidesEditor } from "@/components/admin/HeroSlidesEditor";
+import {
+  SettingsFormPage,
+  type SettingsSection,
+} from "@/components/admin/SettingsFormPage";
+import { StoryStepsEditor } from "@/components/admin/StoryStepsEditor";
+import { DEFAULT_SITE_SETTINGS } from "@/lib/data";
+
+export default function AdminStoryPage() {
+  const sections: SettingsSection[] = [
+    {
+      title: "Hero cerita",
+      description: "Pengantar cerita dan foto cover.",
+      badge: "Halaman cerita",
+      className: "is-hero-story",
+      fields: [
+        {
+          key: "s3",
+          label: "Isi Cerita Singkat",
+          defaultValue: DEFAULT_SITE_SETTINGS.s3,
+          multiline: true,
+        },
+      ],
+      content: <HeroSlidesEditor embedded />,
+    },
+    {
+      title: "Tahapan proses kopi",
+      description: "Tambahkan dan atur hingga 20 tahap, termasuk teks dan foto.",
+      badge: "Tahapan",
+      fields: [],
+      content: <StoryStepsEditor embedded />,
+    },
+    {
+      title: "Penutup cerita",
+      description: "",
+      variant: "closing",
+      icon: (
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" />
+          <circle cx="12" cy="12" r="2.5" />
+        </svg>
+      ),
+      fields: [
+        {
+          key: "s7",
+          label: "Foto Penutup Cerita",
+          defaultValue: DEFAULT_SITE_SETTINGS.s7,
+          type: "image",
+        },
+        {
+          key: "s5",
+          label: "Slogan Penutup",
+          defaultValue: DEFAULT_SITE_SETTINGS.s5,
+        },
+        {
+          key: "s6",
+          label: "Deskripsi Singkat Penutup",
+          defaultValue: DEFAULT_SITE_SETTINGS.s6,
+          multiline: true,
+          rows: 2,
+        },
+      ],
+    },
+  ];
+
+  return (
+    <SettingsFormPage
+      title="Kelola Cerita Kopi"
+      subtitle="Narasi dan foto halaman Cerita."
+      sections={sections}
+      publicLink
+      saveAtBottom
+    />
+  );
+}
