@@ -74,6 +74,10 @@ app.use((_req, res) => {
   });
 });
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`[backend] Starbud Express API listening on http://0.0.0.0:${PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`[backend] Starbud Express API listening on http://0.0.0.0:${PORT}`);
+  });
+}
+
+export default app;
