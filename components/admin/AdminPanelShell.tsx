@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/admin/AdminShell";
 import { AdminConfirmProvider } from "@/components/admin/confirm";
 import { AdminToastProvider } from "@/components/admin/toast";
+import { apiMe } from "@/lib/api/client";
 import { setAdminSession, syncAdminData } from "@/lib/storage";
 
 const ADMIN_PAGE_LABELS: Record<string, string> = {
@@ -21,6 +22,7 @@ const ADMIN_PAGE_LABELS: Record<string, string> = {
 
 export function AdminPanelShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -35,9 +37,27 @@ export function AdminPanelShell({ children }: { children: ReactNode }) {
   }, [currentPage]);
 
   useEffect(() => {
-    setAdminSession(true);
-    void syncAdminData();
-  }, []);
+    let active = true;
+    apiMe()
+      .then((admin) => {
+        if (!active) return;
+        if (!admin) {
+          setAdminSession(false);
+          router.replace("/admin");
+          return;
+        }
+        setAdminSession(true);
+        void syncAdminData();
+      })
+      .catch(() => {
+        if (!active) return;
+        setAdminSession(false);
+        router.replace("/admin");
+      });
+    return () => {
+      active = false;
+    };
+  }, [router]);
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 1023px)");

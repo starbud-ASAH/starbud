@@ -38,10 +38,6 @@ export default function AdminLoginPage() {
     };
   }, [router]);
 
-  useEffect(() => {
-    if (!checking && isLoggedIn) router.replace("/admin/dash");
-  }, [checking, isLoggedIn, router]);
-
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
