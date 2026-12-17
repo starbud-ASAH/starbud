@@ -26,6 +26,7 @@ export function AdminPanelShell({ children }: { children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
   const currentPage = pathname.startsWith("/admin/menu")
     ? "Kelola Menu"
     : pathname.startsWith("/admin/berita")
@@ -47,6 +48,7 @@ export function AdminPanelShell({ children }: { children: ReactNode }) {
           return;
         }
         setAdminSession(true);
+        setAuthChecked(true);
         void syncAdminData();
       })
       .catch(() => {
@@ -118,6 +120,10 @@ export function AdminPanelShell({ children }: { children: ReactNode }) {
     if (isMobile) setSidebarOpen(true);
     else persistCollapsed(!sidebarCollapsed);
   };
+
+  if (!authChecked) {
+    return null;
+  }
 
   return (
     <div className={`ad${sidebarCollapsed ? " is-collapsed" : ""}`}>
