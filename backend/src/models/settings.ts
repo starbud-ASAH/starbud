@@ -5,7 +5,7 @@ import {
   IMAGES,
   STORY_STEPS,
   type SiteSettings,
-} from "../../lib/data.js";
+} from "../lib/data.js";
 
 const LEGACY_STORY_TITLE = "Mengenal Kopi Starbud Lebih Dekat";
 const LEGACY_STORY_QUOTE =

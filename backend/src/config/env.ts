@@ -37,7 +37,7 @@ const envSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message:
-          "SUPABASE_URL atau NEXT_PUBLIC_SUPABASE_URL wajib diisi di .env.local.",
+          "SUPABASE_URL atau NEXT_PUBLIC_SUPABASE_URL wajib diisi di .env.",
         path: ["SUPABASE_URL"],
       });
     }

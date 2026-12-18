@@ -6,23 +6,23 @@ import {
   type MenuItem,
   type PromoBeranda,
   type SiteSettings,
-} from "../../lib/data.js";
-import { loadActivityLogs } from "../../lib/repositories/activity.js";
-import { loadAiArchive, type AiArchiveRow } from "../../lib/repositories/ai.js";
+} from "../lib/data.js";
+import { loadActivityLogs } from "../models/activity.js";
+import { loadAiArchive, type AiArchiveRow } from "../models/ai.js";
 import {
   loadHeroSlides,
   loadPromo,
   type HeroSlideRecord,
-} from "../../lib/repositories/content.js";
-import { loadFavorites } from "../../lib/repositories/favorites.js";
-import { loadGallery, type GalleryRecord } from "../../lib/repositories/gallery.js";
-import { loadMenu } from "../../lib/repositories/menu.js";
+} from "../models/content.js";
+import { loadFavorites } from "../models/favorites.js";
+import { loadGallery, type GalleryRecord } from "../models/gallery.js";
+import { loadMenu } from "../models/menu.js";
 import {
   loadSiteSettings,
   loadStorySteps,
   type StoryStepRecord,
-} from "../../lib/repositories/settings.js";
-import { supabaseAdmin } from "./supabase-admin.js";
+} from "../models/settings.js";
+import { supabaseAdmin } from "../config/supabase.js";
 
 export interface AppData {
   menu: MenuItem[];

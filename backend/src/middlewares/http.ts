@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { AppResponse as NextResponse, type AppRequest as NextRequest } from "./web-http.js";
+import { AppResponse as NextResponse, type AppRequest as NextRequest } from "../lib/web-http.js";
 
 export const MAX_JSON_BYTES = 512 * 1024;
 
