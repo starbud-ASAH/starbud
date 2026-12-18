@@ -1,4 +1,4 @@
-import { serverEnv } from "./env.js";
+import { serverEnv } from "../config/env.js";
 
 export interface ChatbotEngineResponse {
   status?: string;

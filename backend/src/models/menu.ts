@@ -6,7 +6,7 @@ import {
   type ImageKey,
   type MenuItem,
   normalizeMenuVariants,
-} from "../../lib/data.js";
+} from "../lib/data.js";
 
 interface MenuRow {
   id: number;

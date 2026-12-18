@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { bridge } from "../lib/express-bridge.js";
+import { bridge } from "../middlewares/express-bridge.js";
 import {
   getActivityHandler,
   getBootstrapHandler as getAdminBootstrapHandler,
@@ -14,7 +14,7 @@ import {
   putPromoHandler,
   putSettingsHandler,
   putStoryStepsHandler,
-} from "../lib/server/handlers/admin.js";
+} from "../controllers/admin.controller.js";
 import {
   deleteFavoriteHandler,
   getBootstrapHandler as getPublicBootstrapHandler,
@@ -24,7 +24,7 @@ import {
   getSettingsHandler as getPublicSettingsHandler,
   getStoryStepsHandler as getPublicStoryStepsHandler,
   postFavoriteHandler,
-} from "../lib/server/handlers/public.js";
+} from "../controllers/public.controller.js";
 
 export const contentRouter = Router();
 

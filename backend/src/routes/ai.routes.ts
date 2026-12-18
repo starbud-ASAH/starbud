@@ -1,12 +1,12 @@
 import { Router } from "express";
-import { bridge } from "../lib/express-bridge.js";
+import { bridge } from "../middlewares/express-bridge.js";
 import {
   getAiArchiveHandler,
   getChatInferenceHistoryHandler,
   postAiArchiveHandler,
   postAiContentIdeaHandler,
-} from "../lib/server/handlers/admin.js";
-import { postChatHandler } from "../lib/server/handlers/public.js";
+} from "../controllers/admin.controller.js";
+import { postChatHandler } from "../controllers/public.controller.js";
 
 export const aiRouter = Router();
 

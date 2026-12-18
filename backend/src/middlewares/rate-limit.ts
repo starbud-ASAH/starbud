@@ -1,4 +1,4 @@
-import { AppResponse as NextResponse, type AppRequest as NextRequest } from "./web-http.js";
+import { AppResponse as NextResponse, type AppRequest as NextRequest } from "../lib/web-http.js";
 
 interface Bucket {
   count: number;

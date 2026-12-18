@@ -10,7 +10,7 @@ import {
   IMAGES,
   INITIAL_MENU,
   STORY_STEPS,
-} from "../lib/data.ts";
+} from "../frontend/src/lib/data.ts";
 
 function requiredEnv(name: string): string {
   const value = process.env[name];
@@ -357,7 +357,8 @@ async function seedLogs(sb: SupabaseClient) {
 }
 
 async function main() {
-  const url = requiredEnv("NEXT_PUBLIC_SUPABASE_URL");
+  const url =
+    process.env.SUPABASE_URL ?? requiredEnv("NEXT_PUBLIC_SUPABASE_URL");
   const serviceKey = requiredEnv("SUPABASE_SERVICE_ROLE_KEY");
   const reset = process.argv.includes("--reset");
   const sb = createClient(url, serviceKey, {

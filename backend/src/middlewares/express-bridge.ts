@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { assertTrustedRequest, jsonError } from "../lib/server/http.js";
-import { AppRequest } from "../lib/server/web-http.js";
+import { assertTrustedRequest, jsonError } from "./http.js";
+import { AppRequest } from "../lib/web-http.js";
 
 export type BridgeHandler = (
   request: AppRequest,
