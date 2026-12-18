@@ -134,7 +134,10 @@ export async function apiLogin(email: string, password: string) {
 }
 
 export async function apiMe() {
-  return request<{ admin: { sub: string; email: string; role: "admin" } }>("/api/auth/me");
+  return request<{
+    admin: { sub: string; email: string; role: "admin" };
+    sessionExpiresAt: number;
+  }>("/api/auth/me");
 }
 
 export async function apiLogout() {

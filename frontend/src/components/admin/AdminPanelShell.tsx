@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/admin/AdminShell";
 import { AdminConfirmProvider } from "@/components/admin/confirm";
 import { AdminToastProvider } from "@/components/admin/toast";
-import { apiMe } from "@/lib/api/client";
+import { apiLogout, apiMe } from "@/lib/api/client";
 import { setAdminSession, syncAdminData } from "@/lib/storage";
 
 const ADMIN_PAGE_LABELS: Record<string, string> = {
@@ -39,10 +39,12 @@ export function AdminPanelShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    let expiryTimer: number | undefined;
     apiMe()
-      .then((admin) => {
+      .then(({ sessionExpiresAt }) => {
         if (!active) return;
-        if (!admin) {
+        const remainingMs = sessionExpiresAt - Date.now();
+        if (remainingMs <= 0) {
           setAdminSession(false);
           router.replace("/admin");
           return;
@@ -50,6 +52,13 @@ export function AdminPanelShell({ children }: { children: ReactNode }) {
         setAdminSession(true);
         setAuthChecked(true);
         void syncAdminData();
+        expiryTimer = window.setTimeout(() => {
+          setAdminSession(false);
+          void apiLogout().catch((error) => {
+            console.error("[auth] gagal menutup sesi yang kedaluwarsa:", error);
+          });
+          router.replace("/admin");
+        }, remainingMs);
       })
       .catch(() => {
         if (!active) return;
@@ -58,6 +67,7 @@ export function AdminPanelShell({ children }: { children: ReactNode }) {
       });
     return () => {
       active = false;
+      if (expiryTimer !== undefined) window.clearTimeout(expiryTimer);
     };
   }, [router]);
 

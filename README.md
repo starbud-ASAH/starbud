@@ -36,7 +36,7 @@ Proyek ini menerapkan arsitektur **decoupled** dengan pemisahan peran antar laya
 ```
 
 - **Frontend (`frontend/src/app/`, `frontend/src/components/`, `frontend/src/styles/`):** Next.js 16 (App Router) dengan bundler Turbopack, Tailwind CSS v4, `@radix-ui/react-dialog`, animasi GSAP (`ScrollTrigger` & `ScrollToPlugin`), dan **Axios** (`frontend/src/lib/api/client.ts`) untuk seluruh *networking calls*.
-- **Backend (`backend/src/index.ts`, `backend/src/routes/`, `backend/src/controllers/`):** Server **Express** terpisah pada port `4000` dengan CORS (`credentials: true`), validasi skema **Zod**, rate limiting, autentikasi cookie `httpOnly`, serta endpoint RESTful berstandar `/api/v1/*`.
+- **Backend (`backend/src/index.ts`, `backend/src/routes/`, `backend/src/controllers/`):** Server **Express** terpisah pada port `4000` dengan CORS (`credentials: true`), validasi skema **Zod**, rate limiting, autentikasi cookie `httpOnly` dengan batas sesi admin absolut 8 jam, serta endpoint RESTful berstandar `/api/v1/*`.
 - **AI Service (`ai-service/`):** Layanan **FastAPI** pada port `8000` yang melayani chatbot RAG (`intfloat/multilingual-e5-small` + FAISS + TF-IDF), klasifikasi intent, dan analisis sentimen. Frontend tidak pernah memanggil AI service secara langsung; seluruh panggilan melewati backend dan riwayat inferensi dicatat ke database.
 
 ---

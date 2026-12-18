@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently -n backend,web -c blue,green \"npm run backend:dev\" \"next dev\"",
+    "dev": "next dev",
     "dev:web": "next dev",
     "backend:dev": "npm --prefix backend run dev",
     "backend:start": "npm --prefix backend run start",

@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { serverEnv } from "../config/env.js";
 import { HttpError } from "./http.js";
 import { supabaseAdmin } from "../config/supabase.js";
@@ -5,6 +6,8 @@ import type { AppRequest, AppResponse } from "../lib/web-http.js";
 
 export const AUTH_COOKIE_NAME = "starbud_admin";
 export const AUTH_REFRESH_COOKIE_NAME = "starbud_admin_refresh";
+export const AUTH_SESSION_COOKIE_NAME = "starbud_admin_session";
+export const ADMIN_SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
 export const ADMIN_ROLE = "admin";
 
 export interface AdminClaims {
@@ -29,6 +32,14 @@ function readToken(request: AppRequest): string | null {
 }
 
 export async function requireAdmin(request: AppRequest): Promise<AdminClaims> {
+  if (getAdminSessionExpiresAt(request) === null) {
+    throw new HttpError(
+      401,
+      "Sesi admin telah berakhir. Silakan masuk kembali.",
+      "UNAUTHORIZED",
+    );
+  }
+
   const token = readToken(request);
   if (!token) {
     throw new HttpError(401, "Sesi admin diperlukan.", "UNAUTHORIZED");
@@ -82,6 +93,57 @@ export function setRefreshCookie(response: AppResponse, token: string) {
   response.cookies.set(AUTH_REFRESH_COOKIE_NAME, token, refreshCookieOptions);
 }
 
+export function createAdminSessionExpiresAt(): number {
+  return Date.now() + ADMIN_SESSION_MAX_AGE_SECONDS * 1000;
+}
+
+export function getAdminSessionExpiresAt(
+  request: AppRequest,
+): number | null {
+  const value = request.cookies.get(AUTH_SESSION_COOKIE_NAME)?.value;
+  const [expiresAtValue, signature, ...rest] = value?.split(".") ?? [];
+  if (
+    rest.length > 0 ||
+    !expiresAtValue ||
+    !signature ||
+    !/^\d+$/.test(expiresAtValue) ||
+    !/^[a-f0-9]{64}$/i.test(signature)
+  ) {
+    return null;
+  }
+
+  const expiresAt = Number(expiresAtValue);
+  if (!Number.isSafeInteger(expiresAt) || expiresAt <= Date.now()) return null;
+
+  const expected = createHmac("sha256", serverEnv.supabaseServiceRoleKey)
+    .update(`starbud-admin-session:${expiresAtValue}`)
+    .digest();
+  const actual = Buffer.from(signature, "hex");
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) {
+    return null;
+  }
+
+  return expiresAt;
+}
+
+export function setAdminSessionCookie(
+  response: AppResponse,
+  expiresAt: number,
+) {
+  const expiresAtValue = String(expiresAt);
+  const signature = createHmac("sha256", serverEnv.supabaseServiceRoleKey)
+    .update(`starbud-admin-session:${expiresAtValue}`)
+    .digest("hex");
+  response.cookies.set(
+    AUTH_SESSION_COOKIE_NAME,
+    `${expiresAtValue}.${signature}`,
+    {
+      ...authCookieOptions,
+      maxAge: Math.max(0, Math.floor((expiresAt - Date.now()) / 1000)),
+    },
+  );
+}
+
 export function clearAuthCookie(response: AppResponse) {
   response.cookies.set(AUTH_COOKIE_NAME, "", {
     ...authCookieOptions,
@@ -89,6 +151,10 @@ export function clearAuthCookie(response: AppResponse) {
   });
   response.cookies.set(AUTH_REFRESH_COOKIE_NAME, "", {
     ...refreshCookieOptions,
+    maxAge: 0,
+  });
+  response.cookies.set(AUTH_SESSION_COOKIE_NAME, "", {
+    ...authCookieOptions,
     maxAge: 0,
   });
 }

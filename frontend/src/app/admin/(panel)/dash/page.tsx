@@ -147,7 +147,7 @@ export default function AdminDashPage() {
 
   return (
     <AdminPage
-      title="Selamat Datang, Pak Budi"
+      title="Selamat Datang"
       description="Ringkasan konten yang sedang tampil di website."
     >
       <div className="ov-dashboard">
