@@ -35,7 +35,7 @@ Proyek ini menerapkan arsitektur **decoupled** dengan pemisahan peran antar laya
                             └──────────────────────────────┘                            └──────────────────────────────┘
 ```
 
-- **Frontend (`app/`, `components/`, `styles/`):** Next.js 16 (App Router) dengan bundler Turbopack, Tailwind CSS v4, `@radix-ui/react-dialog`, animasi GSAP (`ScrollTrigger` & `ScrollToPlugin`), dan **Axios** (`lib/api/client.ts`) untuk seluruh *networking calls*.
+- **Frontend (`frontend/src/app/`, `frontend/src/components/`, `frontend/src/styles/`):** Next.js 16 (App Router) dengan bundler Turbopack, Tailwind CSS v4, `@radix-ui/react-dialog`, animasi GSAP (`ScrollTrigger` & `ScrollToPlugin`), dan **Axios** (`frontend/src/lib/api/client.ts`) untuk seluruh *networking calls*.
 - **Backend (`backend/src/index.ts`, `backend/src/routes/`, `backend/src/lib/`):** Server **Express** terpisah pada port `4000` dengan CORS (`credentials: true`), validasi skema **Zod**, rate limiting, autentikasi cookie `httpOnly`, serta endpoint RESTful berstandar `/api/v1/*`.
 - **AI Service (`ai-service/`):** Layanan **FastAPI** pada port `8000` yang melayani chatbot RAG (`intfloat/multilingual-e5-small` + FAISS + TF-IDF), klasifikasi intent, dan analisis sentimen. Frontend tidak pernah memanggil AI service secara langsung; seluruh panggilan melewati backend dan riwayat inferensi dicatat ke database.
 
@@ -45,21 +45,29 @@ Proyek ini menerapkan arsitektur **decoupled** dengan pemisahan peran antar laya
 
 ```text
 starbud/
-├── app/
-│   ├── (public)/               # Halaman user: Beranda, Menu, Cerita, Galeri, Lokasi, Berita, FAQ
-│   ├── admin/                  # Login & panel admin CMS (Menu, Berita, Galeri, Cerita, Analitik, AI)
-│   └── api/                    # Route handler fallback Next.js (saat NEXT_PUBLIC_API_BASE_URL kosong)
-├── components/
-│   ├── public/                 # Navbar, Footer, NewsCard, PublicShellContext (Chatbot), PublicSmoothScroll
-│   └── admin/                  # Komponen panel admin, editor slide/promo/story, form menu
-├── lib/
-│   ├── api/client.ts           # HTTP client terpusat berbasis Axios (mengarah ke /api/v1/*)
-│   ├── repositories/           # Akses data persisten Supabase (menu, berita, galeri, settings, ai, dll.)
-│   ├── server/                 # Logika backend: env, auth, http, schemas (Zod), rate-limit, chatbot, handlers
-│   ├── chatbot.ts              # Fallback lokal jika layanan AI offline
-│   └── data.ts                 # Konstanta & data default aplikasi
-├── server/
-│   └── index.ts                # Entry point Express Backend API (/api/v1/* & /health)
+├── frontend/                   # Aplikasi Next.js (port 3000)
+│   ├── src/
+│   │   ├── app/                # App Router: (public), admin, globals.css
+│   │   ├── components/         # Komponen UI public & admin
+│   │   ├── lib/                # api/client.ts (Axios), helper, tipe data
+│   │   ├── types/              # Tipe TypeScript
+│   │   └── styles/             # public.css, admin.css, responsive.css
+│   ├── public/                 # Aset statis
+│   ├── next.config.ts
+│   ├── tsconfig.json
+│   ├── eslint.config.mjs
+│   ├── .env.local              # NEXT_PUBLIC_* (tidak di-commit)
+│   └── package.json
+├── backend/                    # Aplikasi Express.js (port 4000)
+│   ├── api/index.ts            # Entry point serverless Vercel
+│   ├── src/
+│   │   ├── routes/             # Definisi rute /api/v1/*
+│   │   ├── lib/                # server/handlers, repositories, schemas, auth, dll.
+│   │   └── index.ts            # Entry point Express (/api/v1/* & /health)
+│   ├── vercel.json
+│   ├── .env                    # PORT, CORS_ORIGIN, SUPABASE_*, token AI (tidak di-commit)
+│   ├── tsconfig.json
+│   └── package.json
 ├── ai-service/
 │   ├── api_chatbot.py          # REST API FastAPI chatbot, intent, & sentiment
 │   ├── chatbot_engine.py       # Engine Hybrid FAISS RAG + guardrails
@@ -67,8 +75,8 @@ starbud/
 │   └── data/processed/         # knowledge_base.json
 ├── supabase/
 │   └── migrations/             # Skema tabel CMS, berita, dan chatbot_inference_logs
-├── styles/                     # public.css, admin.css, responsive.css
 ├── scripts/                    # ai-setup.mjs, ai-dev.mjs, ai-check.mjs, seed.ts
+├── package.json                # Orkestrator root (concurrently)
 ├── DESIGN.md                   # Pedoman sistem desain & tipografi Warkop Starbud
 └── FS-QUEST.md                 # Checklist kriteria utama & side quest proyek
 ```
@@ -80,18 +88,32 @@ starbud/
 ### 1. Instalasi & Environment
 
 ```bash
-npm install
-npm run ai:setup     # membuat ai-service/.venv dan install dependencies Python
-npm run ai:check     # memastikan seluruh artefak model AI tersedia
+npm install                  # orkestrator root
+npm --prefix frontend install
+npm --prefix backend install
+npm run ai:setup             # membuat ai-service/.venv dan install dependencies Python
+npm run ai:check             # memastikan seluruh artefak model AI tersedia
 ```
 
-Salin `.env.example` menjadi `.env.local`, lalu isi kredensial Supabase dan URL backend:
+Salin env example di masing-masing aplikasi:
+
+- `frontend/.env.example` → `frontend/.env.local` (variabel `NEXT_PUBLIC_*`)
+- `backend/.env.example` → `backend/.env` (variabel server/rahasia)
 
 ```env
+# frontend/.env.local
 NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 NEXT_PUBLIC_API_BASE_URL=http://localhost:4000
+```
+
+```env
+# backend/.env
+PORT=4000
+CORS_ORIGIN=http://localhost:3000,http://127.0.0.1:3000
+SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+DASHBOARD_TICKET_SECRET=minimal-32-karakter-ubah-di-produksi
 ```
 
 ### 2. Menjalankan Semua Layanan (Decoupled)
@@ -103,7 +125,7 @@ npm run dev:all
 Perintah di atas menjalankan tiga proses sekaligus:
 - **Express Backend:** `http://127.0.0.1:4000` (`npm run backend:dev`)
 - **FastAPI AI Service:** `http://127.0.0.1:8000` (`npm run ai:dev`)
-- **Next.js Frontend:** `http://localhost:3000` (`npm run dev`)
+- **Next.js Frontend:** `http://localhost:3000` (`npm run dev:web`)
 
 ### 3. Perintah Lain & Migrasi Database
 
@@ -121,16 +143,16 @@ npx supabase db push # terapkan migrasi di supabase/migrations/
 
 | Kategori | Poin Side Quest | Implementasi di Proyek |
 |---|---|---|
-| **Arsitektur & Teknologi** | Arsitektur *decoupled* (Frontend & Backend terpisah) | Frontend Next.js (`:3000`) terpisah dari Backend Express (`:4000`) di [server/index.ts](server/index.ts), terhubung via jaringan. |
-| **Arsitektur & Teknologi** | *Module bundler* untuk Frontend | Next.js 16 dengan Turbopack / Webpack di [next.config.ts](next.config.ts). |
-| **Arsitektur & Teknologi** | *CSS Framework* & *Modern UI Components* | Tailwind CSS v4 ([app/globals.css](app/globals.css)) + `@radix-ui/react-dialog` ([app/(public)/page.tsx](app/(public)/page.tsx)). |
-| **Arsitektur & Teknologi** | *HTTP Library* Axios | Seluruh *networking calls* frontend memakai instance `axios` dengan `withCredentials: true` di [lib/api/client.ts](lib/api/client.ts). |
-| **Integrasi & Data** | Penyimpanan data *persistent* | Supabase PostgreSQL & Storage melalui modul di `lib/repositories/*` dan migrasi di `supabase/migrations/*`. |
-| **Integrasi & Data** | RESTful API Express berkonvensi `/api/v1/resource` | Express router di [server/index.ts](server/index.ts) melayani `/api/v1/public/*`, `/api/v1/admin/*`, dan `/api/v1/auth/*`. |
-| **Integrasi & Data** | Simpan riwayat hasil inferensi Gen AI ke database | Tabel `chatbot_inference_logs` ([migrasi](supabase/migrations/20261215000000_create_chatbot_inference_logs.sql)), `recordChatInference()` di [lib/repositories/ai.ts](lib/repositories/ai.ts), dipanggil otomatis di `postChatHandler`, dan dapat dibaca di `GET /api/v1/admin/ai/history`. |
-| **Integrasi & Data** | Back-End sebagai penghubung ke layanan Gen AI | [lib/server/chatbot.ts](lib/server/chatbot.ts) & [lib/server/ai-content.ts](lib/server/ai-content.ts) memanggil FastAPI dari sisi server sehingga URL/token AI tetap rahasia. |
-| **Integrasi & Data** | Front-End menampilkan hasil Data Science | Panel admin menampilkan analitik penjualan & produk ([app/admin/(panel)/stat/page.tsx](app/admin/(panel)/stat/page.tsx)) serta generator konten AI ([app/admin/(panel)/ai/page.tsx](app/admin/(panel)/ai/page.tsx)). |
-| **Keandalan** | *Schema Validation* | Validasi payload request memakai **Zod** di [lib/server/schemas.ts](lib/server/schemas.ts). |
-| **Keandalan** | Penanganan kegagalan aplikasi & layanan AI | Error HTTP/jaringan dipetakan ke pesan ramah di `ApiRequestError` ([lib/api/client.ts](lib/api/client.ts)), dan chatbot otomatis memakai fallback lokal ([lib/chatbot.ts](lib/chatbot.ts)) bila AI service tidak aktif. |
-| **Pengalaman Pengguna** | Antarmuka responsif & identitas desain jelas | Tata letak responsif Mobile/Tablet/Desktop di [styles/public.css](styles/public.css) & [styles/responsive.css](styles/responsive.css) mengikuti sistem desain di [DESIGN.md](DESIGN.md). |
-| **Kolaborasi & Distribusi** | Kontrak API dengan tim Gen AI | Endpoint & payload kontrak didokumentasikan di [ai-service/README.md](ai-service/README.md) dan tipe `ChatbotEngineResponse` di [lib/server/chatbot.ts](lib/server/chatbot.ts). |
+| **Arsitektur & Teknologi** | Arsitektur *decoupled* (Frontend & Backend terpisah) | Frontend Next.js (`frontend/`, `:3000`) terpisah dari Backend Express (`backend/`, `:4000`) di [backend/src/index.ts](backend/src/index.ts), terhubung via jaringan. |
+| **Arsitektur & Teknologi** | *Module bundler* untuk Frontend | Next.js 16 dengan Turbopack / Webpack di [frontend/next.config.ts](frontend/next.config.ts). |
+| **Arsitektur & Teknologi** | *CSS Framework* & *Modern UI Components* | Tailwind CSS v4 ([frontend/src/app/globals.css](frontend/src/app/globals.css)) + `@radix-ui/react-dialog` ([frontend/src/app/(public)/page.tsx](frontend/src/app/(public)/page.tsx)). |
+| **Arsitektur & Teknologi** | *HTTP Library* Axios | Seluruh *networking calls* frontend memakai instance `axios` dengan `withCredentials: true` di [frontend/src/lib/api/client.ts](frontend/src/lib/api/client.ts). |
+| **Integrasi & Data** | Penyimpanan data *persistent* | Supabase PostgreSQL & Storage melalui modul di `backend/src/lib/repositories/*` dan migrasi di `supabase/migrations/*`. |
+| **Integrasi & Data** | RESTful API Express berkonvensi `/api/v1/resource` | Express router di [backend/src/index.ts](backend/src/index.ts) melayani `/api/v1/*`, termasuk `/api/v1/auth/*`, `/api/v1/news`, `/api/v1/menus`, dan `/api/v1/galleries`. |
+| **Integrasi & Data** | Simpan riwayat hasil inferensi Gen AI ke database | Tabel `chatbot_inference_logs` ([migrasi](supabase/migrations/20261215000000_create_chatbot_inference_logs.sql)), `recordChatInference()` di [backend/src/lib/repositories/ai.ts](backend/src/lib/repositories/ai.ts), dipanggil otomatis di `postChatHandler`, dan dapat dibaca di `GET /api/v1/admin/ai/history`. |
+| **Integrasi & Data** | Back-End sebagai penghubung ke layanan Gen AI | [backend/src/lib/server/chatbot.ts](backend/src/lib/server/chatbot.ts) & [backend/src/lib/server/ai-content.ts](backend/src/lib/server/ai-content.ts) memanggil FastAPI dari sisi server sehingga URL/token AI tetap rahasia. |
+| **Integrasi & Data** | Front-End menampilkan hasil Data Science | Panel admin menampilkan analitik penjualan & produk ([frontend/src/app/admin/(panel)/stat/page.tsx](frontend/src/app/admin/(panel)/stat/page.tsx)) serta generator konten AI ([frontend/src/app/admin/(panel)/ai/page.tsx](frontend/src/app/admin/(panel)/ai/page.tsx)). |
+| **Keandalan** | *Schema Validation* | Validasi payload request memakai **Zod** di [backend/src/lib/server/schemas.ts](backend/src/lib/server/schemas.ts). |
+| **Keandalan** | Penanganan kegagalan aplikasi & layanan AI | Error HTTP/jaringan dipetakan ke pesan ramah di `ApiRequestError` ([frontend/src/lib/api/client.ts](frontend/src/lib/api/client.ts)), dan chatbot otomatis memakai fallback lokal ([frontend/src/lib/chatbot.ts](frontend/src/lib/chatbot.ts)) bila AI service tidak aktif. |
+| **Pengalaman Pengguna** | Antarmuka responsif & identitas desain jelas | Tata letak responsif Mobile/Tablet/Desktop di [frontend/src/styles/public.css](frontend/src/styles/public.css) & [frontend/src/styles/responsive.css](frontend/src/styles/responsive.css) mengikuti sistem desain di [DESIGN.md](DESIGN.md). |
+| **Kolaborasi & Distribusi** | Kontrak API dengan tim Gen AI | Endpoint & payload kontrak didokumentasikan di [ai-service/README.md](ai-service/README.md) dan tipe `ChatbotEngineResponse` di [backend/src/lib/server/chatbot.ts](backend/src/lib/server/chatbot.ts). |
