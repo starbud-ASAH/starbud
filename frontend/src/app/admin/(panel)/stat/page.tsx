@@ -1,15 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
 import { AdminNotice } from "@/components/admin/ui";
 import { ApiRequestError, fetchDashboardTicket } from "@/lib/api/client";
 
+const MAKS_RETRY_TOLAK = 2;
+
 export default function AdminStatPage() {
   const [iframeUrl, setIframeUrl] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const retryRef = useRef(0);
 
-  const muatTiket = useCallback(async () => {
+  const muatTiket = useCallback(async (resetRetry = false) => {
+    if (resetRetry) {
+      retryRef.current = 0;
+    }
     try {
       const data = await fetchDashboardTicket();
       setIframeUrl(data.url);
@@ -25,20 +31,43 @@ export default function AdminStatPage() {
 
   useEffect(() => {
     const id = window.setTimeout(() => {
-      void muatTiket();
+      void muatTiket(true);
     }, 0);
     return () => window.clearTimeout(id);
   }, [muatTiket]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      if (event.data?.type === "starbud:dashboard-akses-ditolak") {
-        muatTiket();
+      if (event.data?.type !== "starbud:dashboard-akses-ditolak") {
+        return;
       }
+
+      if (iframeUrl) {
+        try {
+          const expectedOrigin = new URL(iframeUrl).origin;
+          if (event.origin !== expectedOrigin) {
+            return;
+          }
+        } catch {
+        }
+      }
+
+      if (retryRef.current >= MAKS_RETRY_TOLAK) {
+        const alasan =
+          typeof event.data?.alasan === "string" ? ` (${event.data.alasan})` : "";
+        setErrorMsg(
+          `Tiket dashboard ditolak berulang kali${alasan}. Periksa kesamaan DASHBOARD_TICKET_SECRET di Vercel dan Streamlit.`,
+        );
+        return;
+      }
+
+      retryRef.current += 1;
+      void muatTiket(false);
     };
+
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [muatTiket]);
+  }, [iframeUrl, muatTiket]);
 
   return (
     <AdminPage title="Analisis Produk & Dinamika Penjualan">
@@ -62,7 +91,7 @@ export default function AdminStatPage() {
               style={{ marginTop: 12 }}
               onClick={() => {
                 setErrorMsg(null);
-                void muatTiket();
+                void muatTiket(true);
               }}
             >
               Coba lagi
