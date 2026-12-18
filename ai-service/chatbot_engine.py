@@ -242,7 +242,7 @@ class StarbudChatbotEngine:
             intent_r, kat_r, ans_r = SINGLE_ROUTES[norm_q]
             return {"status": "success", "route": "deterministic", "intent": intent_r, "kategori": kat_r, "skor_kemiripan": 1.0, "jawaban": ans_r, "suggested_questions": FOLLOW_UP_BY_INTENT.get(intent_r, []), "generation_mode": "deterministic_kb", "latency_ms": round((time.perf_counter() - t0) * 1000, 2)}
 
-        # pertanyaan menu non-katalog
+        # Tangani pertanyaan menu non-katalog secara jujur tanpa salah cocok ke item lain
         non_catalog_ask = any(re.search(rf"\b{re.escape(it)}\b", norm_q) for it in FORBIDDEN_INVENTED_ITEMS)
         if non_catalog_ask:
             return {

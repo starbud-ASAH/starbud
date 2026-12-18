@@ -53,7 +53,6 @@ contentRouter.delete(
   ),
 );
 contentRouter.post("/uploads", bridge((req) => postUploadHandler(req)));
-contentRouter.get("/dashboard-ticket", bridge((req) => getDashboardTicketHandler(req)));
 
 // Role-scoped compatibility routes
 contentRouter.get("/public/bootstrap", bridge((req) => getPublicBootstrapHandler(req)));
