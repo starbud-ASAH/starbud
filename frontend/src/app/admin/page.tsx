@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
 import { useAdminToast } from "@/components/admin/toast";
 import { AdminNotice } from "@/components/admin/ui";
-import { apiLogin, ApiRequestError, apiMe } from "@/lib/api/client";
-import { hasAdminSessionHint, setAdminSession } from "@/lib/storage";
+import { apiLogin, ApiRequestError } from "@/lib/api/client";
+import { setAdminSession } from "@/lib/storage";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -16,38 +16,7 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
-  const [checking, setChecking] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    if (!hasAdminSessionHint()) {
-      setAdminSession(false);
-      queueMicrotask(() => {
-        if (!cancelled) setChecking(false);
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
-    (async () => {
-      try {
-        const { sessionExpiresAt } = await apiMe();
-        if (!cancelled) {
-          setAdminSession(true, sessionExpiresAt);
-          router.replace("/admin/dash");
-          return;
-        }
-      } catch {
-        setAdminSession(false);
-      } finally {
-        if (!cancelled) setChecking(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -73,16 +42,6 @@ export default function AdminLoginPage() {
       setSubmitting(false);
     }
   };
-
-  if (checking) {
-    return (
-      <main className="lgn">
-        <div className="lgn-panel" role="status" aria-live="polite">
-          Memeriksa sesi…
-        </div>
-      </main>
-    );
-  }
 
   return (
     <main className="lgn">
