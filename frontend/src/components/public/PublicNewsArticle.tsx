@@ -121,23 +121,6 @@ export function PublicNewsArticle({ article }: { article: NewsArticle }) {
               />
             </svg>
           </a>
-          <a
-            href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
-              shareUrl,
-            )}`}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Bagikan berita ke Facebook"
-            title="Bagikan ke Facebook"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M14 8.5h2.5V5H14c-2.2 0-3.5 1.4-3.5 3.6V11H8v3.5h2.5V21H14v-6.5h2.6l.4-3.5h-3V8.9c0-.3.2-.4.4-.4Z"
-                fill="currentColor"
-                stroke="none"
-              />
-            </svg>
-          </a>
           <button
             type="button"
             className="news-detail-share-btn reflect-button"

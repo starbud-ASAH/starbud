@@ -5,9 +5,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AdminSidebar } from "@/components/admin/AdminShell";
 import { AdminConfirmProvider } from "@/components/admin/confirm";
-import { AdminToastProvider } from "@/components/admin/toast";
-import { apiMe } from "@/lib/api/client";
-import { setAdminSession, syncAdminData } from "@/lib/storage";
+import { apiLogout, apiMe } from "@/lib/api/client";
+import {
+  hasAdminSessionHint,
+  setAdminSession,
+  syncAdminData,
+} from "@/lib/storage";
 
 const ADMIN_PAGE_LABELS: Record<string, string> = {
   "/admin/dash": "Overview",
@@ -39,17 +42,31 @@ export function AdminPanelShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    let expiryTimer: number | undefined;
+    if (!hasAdminSessionHint()) {
+      setAdminSession(false);
+      router.replace("/admin");
+      return;
+    }
     apiMe()
-      .then((admin) => {
+      .then(({ sessionExpiresAt }) => {
         if (!active) return;
-        if (!admin) {
+        const remainingMs = sessionExpiresAt - Date.now();
+        if (remainingMs <= 0) {
           setAdminSession(false);
           router.replace("/admin");
           return;
         }
-        setAdminSession(true);
+        setAdminSession(true, sessionExpiresAt);
         setAuthChecked(true);
         void syncAdminData();
+        expiryTimer = window.setTimeout(() => {
+          setAdminSession(false);
+          void apiLogout().catch((error) => {
+            console.error("[auth] gagal menutup sesi yang kedaluwarsa:", error);
+          });
+          router.replace("/admin");
+        }, remainingMs);
       })
       .catch(() => {
         if (!active) return;
@@ -58,6 +75,7 @@ export function AdminPanelShell({ children }: { children: ReactNode }) {
       });
     return () => {
       active = false;
+      if (expiryTimer !== undefined) window.clearTimeout(expiryTimer);
     };
   }, [router]);
 
@@ -128,60 +146,58 @@ export function AdminPanelShell({ children }: { children: ReactNode }) {
   return (
     <div className={`ad${sidebarCollapsed ? " is-collapsed" : ""}`}>
       <AdminConfirmProvider>
-        <AdminToastProvider>
-          {sidebarOpen ? (
+        {sidebarOpen ? (
+          <button
+            type="button"
+            className="sb-backdrop"
+            aria-label="Tutup menu navigasi"
+            onClick={() => setSidebarOpen(false)}
+          />
+        ) : null}
+        <AdminSidebar
+          isOpen={sidebarOpen}
+          collapsed={sidebarCollapsed}
+          onClose={closeSidebar}
+          onNavigate={navigateSidebar}
+          onToggleCollapse={() => persistCollapsed(!sidebarCollapsed)}
+        />
+        <div>
+          <div className="tb">
             <button
               type="button"
-              className="sb-backdrop"
-              aria-label="Tutup menu navigasi"
-              onClick={() => setSidebarOpen(false)}
-            />
-          ) : null}
-          <AdminSidebar
-            isOpen={sidebarOpen}
-            collapsed={sidebarCollapsed}
-            onClose={closeSidebar}
-            onNavigate={navigateSidebar}
-            onToggleCollapse={() => persistCollapsed(!sidebarCollapsed)}
-          />
-          <div>
-            <div className="tb">
-              <button
-                type="button"
-                className="tb-menu-toggle"
-                aria-label={
-                  isMobile
+              className="tb-menu-toggle"
+              aria-label={
+                isMobile
+                  ? "Buka menu navigasi"
+                  : sidebarCollapsed
                     ? "Buka menu navigasi"
-                    : sidebarCollapsed
-                      ? "Buka menu navigasi"
-                      : "Tutup menu navigasi"
-                }
-                aria-controls="admin-sidebar"
-                aria-expanded={isMobile ? sidebarOpen : !sidebarCollapsed}
-                onClick={toggleSidebar}
-              >
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                  <path d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              </button>
-              <div className="tb-crumb">
-                <Link href="/admin/dash">Beranda Pengelola</Link>
-                <span aria-hidden="true">/</span>
-                <b>{currentPage}</b>
-              </div>
-              <div className="tb-account">
-                <b>Admin</b>
-                <span className="tb-avatar" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <circle cx="12" cy="8" r="3.2" />
-                    <path d="M5.5 20c.6-3.4 3.1-5.2 6.5-5.2s5.9 1.8 6.5 5.2" />
-                  </svg>
-                </span>
-              </div>
+                    : "Tutup menu navigasi"
+              }
+              aria-controls="admin-sidebar"
+              aria-expanded={isMobile ? sidebarOpen : !sidebarCollapsed}
+              onClick={toggleSidebar}
+            >
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+            <div className="tb-crumb">
+              <Link href="/admin/dash">Beranda Pengelola</Link>
+              <span aria-hidden="true">/</span>
+              <b>{currentPage}</b>
             </div>
-            {children}
+            <div className="tb-account">
+              <b>Admin</b>
+              <span className="tb-avatar" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="8" r="3.2" />
+                  <path d="M5.5 20c.6-3.4 3.1-5.2 6.5-5.2s5.9 1.8 6.5 5.2" />
+                </svg>
+              </span>
+            </div>
           </div>
-        </AdminToastProvider>
+          {children}
+        </div>
       </AdminConfirmProvider>
     </div>
   );

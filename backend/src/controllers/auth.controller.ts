@@ -4,9 +4,12 @@ import {
   ADMIN_ROLE,
   AUTH_REFRESH_COOKIE_NAME,
   clearAuthCookie,
+  createAdminSessionExpiresAt,
+  getAdminSessionExpiresAt,
   hasAdminRole,
   requireAdmin,
   setAuthCookie,
+  setAdminSessionCookie,
   setRefreshCookie,
 } from "../middlewares/auth.js";
 import { serverEnv } from "../config/env.js";
@@ -90,26 +93,30 @@ export async function loginHandler(request: NextRequest) {
   resetRateLimit(ipKey);
   resetRateLimit(emailKey);
 
+  const sessionExpiresAt = createAdminSessionExpiresAt();
   const response = NextResponse.json({
     admin: {
       sub: data.user.id,
       email: data.user.email ?? email,
       role: ADMIN_ROLE,
     },
+    sessionExpiresAt,
   });
   setAuthCookie(response, data.session.access_token);
   setRefreshCookie(response, data.session.refresh_token);
+  setAdminSessionCookie(response, sessionExpiresAt);
   return response;
 }
 
 export async function refreshHandler(request: NextRequest) {
+  const sessionExpiresAt = getAdminSessionExpiresAt(request);
   const refreshToken = request.cookies.get(AUTH_REFRESH_COOKIE_NAME)?.value;
-  if (!refreshToken) {
+  if (!refreshToken || sessionExpiresAt === null) {
     const response = NextResponse.json(
       {
         error: {
           code: "UNAUTHORIZED",
-          message: "Sesi admin diperlukan.",
+          message: "Sesi admin telah berakhir. Silakan masuk kembali.",
         },
       },
       { status: 401 },
@@ -166,15 +173,28 @@ export async function refreshHandler(request: NextRequest) {
       email: data.user.email ?? "",
       role: ADMIN_ROLE,
     },
+    sessionExpiresAt,
   });
   setAuthCookie(response, data.session.access_token);
   setRefreshCookie(response, data.session.refresh_token);
+  setAdminSessionCookie(response, sessionExpiresAt);
   return response;
 }
 
 export async function meHandler(request: NextRequest) {
+  const sessionExpiresAt = getAdminSessionExpiresAt(request);
+  if (sessionExpiresAt === null) {
+    throw new HttpError(
+      401,
+      "Sesi admin telah berakhir. Silakan masuk kembali.",
+      "UNAUTHORIZED",
+    );
+  }
   const admin = await requireAdmin(request);
-  return NextResponse.json({ admin });
+  return NextResponse.json({
+    admin,
+    sessionExpiresAt,
+  });
 }
 
 export function logoutHandler() {

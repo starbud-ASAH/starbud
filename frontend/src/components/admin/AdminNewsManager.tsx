@@ -4,7 +4,11 @@ import Image from "next/image";
 import { memo, useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
 import { useAdminConfirm } from "@/components/admin/confirm";
-import { AdminFilePicker, AdminNotice } from "@/components/admin/ui";
+import {
+  AdminFilePicker,
+  AdminNotice,
+  AdminSelect,
+} from "@/components/admin/ui";
 import { useAdminToast } from "@/components/admin/toast";
 import { formatNewsDate } from "@/components/public/NewsCard";
 import {
@@ -20,6 +24,14 @@ type NewsStatusFilter = "all" | NewsStatus;
 
 const NEWS_CATEGORIES = ["Promo", "Cerita"];
 const NEWS_PAGE_SIZE = 10;
+const NEWS_STATUS_OPTIONS = [
+  { value: "draft", label: "Draft" },
+  { value: "published", label: "Published" },
+] as const;
+const NEWS_STATUS_FILTER_OPTIONS = [
+  { value: "all", label: "Semua berita" },
+  ...NEWS_STATUS_OPTIONS,
+] as const;
 
 function slugify(value: string) {
   return value
@@ -123,8 +135,6 @@ function NewsEditorModal({
 }) {
   const toast = useAdminToast();
   const [title, setTitle] = useState(existing?.title ?? "");
-  const [slug, setSlug] = useState(existing?.slug ?? "");
-  const [slugEdited, setSlugEdited] = useState(false);
   const [category, setCategory] = useState(existing?.category ?? "");
   const [summary, setSummary] = useState(existing?.summary ?? "");
   const [body, setBody] = useState(existing?.body ?? "");
@@ -132,6 +142,12 @@ function NewsEditorModal({
   const [status, setStatus] = useState<NewsStatus>(existing?.status ?? "draft");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const categoryOptions = [
+    ...(existing?.category && !NEWS_CATEGORIES.includes(existing.category)
+      ? [{ value: existing.category, label: existing.category }]
+      : []),
+    ...NEWS_CATEGORIES.map((item) => ({ value: item, label: item })),
+  ];
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -169,7 +185,7 @@ function NewsEditorModal({
 
     const input: NewsInput = {
       title: title.trim(),
-      slug: slugify(slug),
+      slug: existing?.slug || slugify(title),
       category: category.trim(),
       summary: summary.trim(),
       body: body.trim(),
@@ -233,66 +249,38 @@ function NewsEditorModal({
 
         <form className="news-form" onSubmit={(event) => void handleSubmit(event)}>
           <div className="news-form-fields">
-            <label>
+            <label className="news-form-wide">
               Judul berita *
               <input
                 required
                 maxLength={200}
                 value={title}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  setTitle(value);
-                  if (!slugEdited) setSlug(slugify(value));
-                }}
+                onChange={(event) => setTitle(event.target.value)}
               />
             </label>
 
-            <label>
-              Slug URL *
-              <input
-                required
-                maxLength={200}
-                value={slug}
-                onChange={(event) => {
-                  setSlug(slugify(event.target.value));
-                  setSlugEdited(true);
-                }}
-              />
-              <small>Alamat berita: /berita/{slug || "judul-berita"}</small>
-            </label>
-
-            <label>
-              Kategori *
-              <select
-                required
+            <div className="news-field">
+              <label htmlFor="news-category">Kategori *</label>
+              <AdminSelect
+                id="news-category"
                 value={category}
-                onChange={(event) => setCategory(event.target.value)}
-              >
-                <option value="" disabled>
-                  Pilih kategori
-                </option>
-                {existing?.category &&
-                !NEWS_CATEGORIES.includes(existing.category) ? (
-                  <option value={existing.category}>{existing.category}</option>
-                ) : null}
-                {NEWS_CATEGORIES.map((item) => (
-                  <option value={item} key={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={categoryOptions}
+                onChange={setCategory}
+                placeholder="Pilih kategori"
+                disabled={saving || uploading}
+              />
+            </div>
 
-            <label>
-              Status publikasi *
-              <select
+            <div className="news-field">
+              <label htmlFor="news-status">Status publikasi *</label>
+              <AdminSelect
+                id="news-status"
                 value={status}
-                onChange={(event) => setStatus(event.target.value as NewsStatus)}
-              >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-              </select>
-            </label>
+                options={NEWS_STATUS_OPTIONS}
+                onChange={(value) => setStatus(value as NewsStatus)}
+                disabled={saving || uploading}
+              />
+            </div>
 
             <label className="news-form-wide">
               Ringkasan *
@@ -479,21 +467,18 @@ export function AdminNewsManager({
       }
     >
       <div className="menu-toolbar">
-        <label className="menu-toolbar-select">
-          <span className="visually-hidden">Filter status berita</span>
-          <select
-            aria-label="Filter status berita"
+        <div className="menu-toolbar-select toolbar-filter-select">
+          <AdminSelect
+            id="news-status-filter"
             value={statusFilter}
-            onChange={(event) => {
-              setStatusFilter(event.target.value as NewsStatusFilter);
+            options={NEWS_STATUS_FILTER_OPTIONS}
+            onChange={(value) => {
+              setStatusFilter(value as NewsStatusFilter);
               setPage(1);
             }}
-          >
-            <option value="all">Semua berita</option>
-            <option value="draft">Draft</option>
-            <option value="published">Published</option>
-          </select>
-        </label>
+            ariaLabel="Filter status berita"
+          />
+        </div>
         <div className="menu-toolbar-tools">
           <label className="menu-search">
             <svg viewBox="0 0 20 20" aria-hidden="true">

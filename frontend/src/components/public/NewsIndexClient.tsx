@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { NewsCard } from "@/components/public/NewsCard";
 import { PageHero } from "@/components/public/PageHero";
+import { PublicSelect } from "@/components/public/PublicSelect";
 import { usePublicScrollAnimations } from "@/components/public/usePublicScrollAnimations";
 import { PUBLIC_PAGE_META } from "@/lib/public-page-meta";
 import type { NewsArticle } from "@/lib/types/news";
@@ -110,24 +111,24 @@ export function NewsIndexClient({
                 />
               </label>
 
-              <label className="news-index-filter">
-                <span className="visually-hidden">Filter kategori berita</span>
-                <select
-                  aria-label="Filter kategori berita"
+              <div className="news-index-filter">
+                <PublicSelect
+                  id="news-category-filter"
+                  ariaLabel="Filter kategori berita"
                   value={category}
-                  onChange={(event) => {
-                    setCategory(event.target.value);
+                  options={[
+                    { value: "all", label: "Semua kategori" },
+                    ...categories.map(([name]) => ({
+                      value: name,
+                      label: name,
+                    })),
+                  ]}
+                  onChange={(nextValue) => {
+                    setCategory(nextValue);
                     setPage(1);
                   }}
-                >
-                  <option value="all">Semua kategori</option>
-                  {categories.map(([name]) => (
-                    <option value={name} key={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                />
+              </div>
             </div>
 
             {pageItems.length ? (

@@ -123,7 +123,7 @@ export default function AdminStatPage() {
             />
           </>
         ) : (
-          <p>Menyiapkan tiket akses dashboard...</p>
+          <p>Sedang memuat dashboard analisis produk…</p>
         )}
       </div>
     </AdminPage>

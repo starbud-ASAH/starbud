@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AdminPage } from "./AdminShell";
 import { useAdminToast } from "./toast";
-import { AdminFilePicker, AdminNotice } from "./ui";
+import { AdminFilePicker, AdminNotice, AdminSelect } from "./ui";
 import {
   getMenuImageSrc,
   getMenuVariantGroups,
@@ -43,6 +43,10 @@ function MenuFormFields({
   const router = useRouter();
   const toast = useAdminToast();
   const categories = useMenuCategories();
+  const categoryOptions = categories.map((label, index) => ({
+    value: String(index),
+    label,
+  }));
   const [name, setName] = useState(existing?.n ?? "");
   const [category, setCategory] = useState(existing?.c ?? 0);
   const [price, setPrice] = useState(existing ? String(existing.p) : "");
@@ -243,17 +247,12 @@ function MenuFormFields({
           <div className="menu-form-grid">
             <div>
               <label htmlFor="m-cat">Kategori</label>
-              <select
+              <AdminSelect
                 id="m-cat"
-                value={category}
-                onChange={(e) => setCategory(Number(e.target.value))}
-              >
-                {categories.map((c, i) => (
-                  <option key={`${c}-${i}`} value={i}>
-                    {c}
-                  </option>
-                ))}
-              </select>
+                value={String(category)}
+                options={categoryOptions}
+                onChange={(value) => setCategory(Number(value))}
+              />
             </div>
             <div>
               <label htmlFor="m-price">Harga dasar / acuan varian (Rp) *</label>

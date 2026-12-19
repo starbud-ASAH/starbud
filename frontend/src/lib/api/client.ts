@@ -122,6 +122,7 @@ async function request<T>(
 export async function apiLogin(email: string, password: string) {
   const data = await request<{
     admin: { sub: string; email: string; role: "admin" };
+    sessionExpiresAt: number;
   }>(
     "/api/auth/login",
     {
@@ -134,7 +135,10 @@ export async function apiLogin(email: string, password: string) {
 }
 
 export async function apiMe() {
-  return request<{ admin: { sub: string; email: string; role: "admin" } }>("/api/auth/me");
+  return request<{
+    admin: { sub: string; email: string; role: "admin" };
+    sessionExpiresAt: number;
+  }>("/api/auth/me");
 }
 
 export async function apiLogout() {
@@ -234,6 +238,31 @@ export async function updateAdminNews(id: number, input: NewsInput) {
 }
 export async function deleteAdminNews(id: number) {
   return request<void>(`/api/admin/news/${id}`, { method: "DELETE" });
+}
+export interface AiArchiveRecord {
+  id: number;
+  h: string;
+  c: string;
+  t: string;
+  f: string;
+}
+export async function fetchAiArchive() {
+  const data = await request<{ items: AiArchiveRecord[] }>("/api/admin/ai");
+  return data.items;
+}
+export async function createAiArchiveItem(
+  item: Omit<AiArchiveRecord, "id">,
+) {
+  const data = await request<{ item: AiArchiveRecord }>("/api/admin/ai", {
+    method: "POST",
+    body: JSON.stringify({ item }),
+  });
+  return data.item;
+}
+export async function deleteAiArchiveItem(id: string) {
+  return request<void>(`/api/admin/ai/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
 }
 export async function saveMenuData(items: unknown[]) {
   return request<{ items: unknown[]; categories: string[] }>("/api/admin/menu", {
