@@ -552,9 +552,27 @@ const PillNav = ({
       }
       const parent = root.parentElement;
       if (!parent) return;
+      const host = parent.parentElement;
       const styles = getComputedStyle(parent);
-      const available =
+      let available =
         parent.clientWidth - (parseFloat(styles.paddingLeft) || 0) - (parseFloat(styles.paddingRight) || 0);
+      if (host && host !== document.body) {
+        const hostStyles = getComputedStyle(host);
+        const laidOutRow = hostStyles.display.includes('flex') || hostStyles.display.includes('grid');
+        if (laidOutRow && host.children.length > 1) {
+          const columnGap = parseFloat(hostStyles.columnGap) || 0;
+          const siblingWidth = Array.from(host.children)
+            .filter(child => child !== parent)
+            .reduce((total, child) => total + (child instanceof HTMLElement ? child.getBoundingClientRect().width : 0), 0);
+          const hostAvailable =
+            host.clientWidth -
+            (parseFloat(hostStyles.paddingLeft) || 0) -
+            (parseFloat(hostStyles.paddingRight) || 0) -
+            siblingWidth -
+            columnGap * (host.children.length - 1);
+          if (hostAvailable > 0) available = hostAvailable;
+        }
+      }
       const listWidth = measureListRef.current?.offsetWidth ?? 0;
       const pad = readVar(root, '--pn-pad');
       const gap = readVar(root, '--pn-gap');
@@ -569,6 +587,8 @@ const PillNav = ({
     };
     evaluate();
     const observer = new ResizeObserver(evaluate);
+    const host = root.parentElement?.parentElement;
+    if (host && host !== document.body) observer.observe(host);
     if (root.parentElement) observer.observe(root.parentElement);
     if (logoRef.current) observer.observe(logoRef.current);
     observer.observe(measureEl);

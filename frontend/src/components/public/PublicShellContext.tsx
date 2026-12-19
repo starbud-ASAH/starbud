@@ -87,19 +87,6 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
     ];
   }, []);
 
-  const openBot = useCallback(
-    (forceOpen?: boolean) => {
-      setBotOpen((prev) => {
-        const next = forceOpen !== undefined ? forceOpen : !prev;
-        if (next) {
-          setMessages((curr) => ensureGreeting(curr));
-        }
-        return next;
-      });
-    },
-    [ensureGreeting],
-  );
-
   const getFallbackMenu = useCallback(async () => {
     if (fallbackMenuRef.current) return fallbackMenuRef.current;
     try {
@@ -174,6 +161,24 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
     setMessages(ensureGreeting([]));
   }, [ensureGreeting]);
 
+  const closeBot = useCallback(() => {
+    setBotOpen(false);
+    resetChat();
+  }, [resetChat]);
+
+  const openBot = useCallback(
+    (forceOpen?: boolean) => {
+      const next = forceOpen !== undefined ? forceOpen : !botOpen;
+      if (!next) {
+        closeBot();
+        return;
+      }
+      setBotOpen(true);
+      setMessages((curr) => ensureGreeting(curr));
+    },
+    [botOpen, closeBot, ensureGreeting],
+  );
+
   const openLightbox = useCallback((src: string) => {
     setLightboxSrc(src);
   }, []);
@@ -187,11 +192,11 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!botOpen) return;
     const handleEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") setBotOpen(false);
+      if (event.key === "Escape") closeBot();
     };
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
-  }, [botOpen]);
+  }, [botOpen, closeBot]);
 
   useEffect(() => {
     if (!botOpen) return;
@@ -229,7 +234,7 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
       <div
         id="bot-backdrop"
         className={botOpen ? "on" : ""}
-        onClick={() => setBotOpen(false)}
+        onClick={closeBot}
         aria-hidden="true"
       />
 
@@ -277,7 +282,7 @@ export function PublicShellProvider({ children }: { children: ReactNode }) {
             <button
               type="button"
               className="bot-close"
-              onClick={() => setBotOpen(false)}
+              onClick={closeBot}
               aria-label="Tutup chatbot"
             >
               ✕
