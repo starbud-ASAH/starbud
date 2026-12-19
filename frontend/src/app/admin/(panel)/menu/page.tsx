@@ -5,6 +5,7 @@ import { useState } from "react";
 import { AdminPage } from "@/components/admin/AdminShell";
 import { useAdminConfirm } from "@/components/admin/confirm";
 import { useAdminToast } from "@/components/admin/toast";
+import { AdminSelect } from "@/components/admin/ui";
 import {
   getMenuImageSrc,
   getMenuStartingPrice,
@@ -87,10 +88,14 @@ export default function AdminMenuPage() {
     toast.success(`Menu "${item.n}" berhasil dihapus.`);
   };
 
-  const statusOptions: { value: MenuStatusFilter; label: string; count: number }[] = [
-    { value: "all", label: "Semua status", count: menu.length },
-    { value: "active", label: "Aktif", count: activeCount },
-    { value: "inactive", label: "Nonaktif", count: inactiveCount },
+  const statusOptions: {
+    value: MenuStatusFilter;
+    label: string;
+    meta: string;
+  }[] = [
+    { value: "all", label: "Semua status", meta: String(menu.length) },
+    { value: "active", label: "Aktif", meta: String(activeCount) },
+    { value: "inactive", label: "Nonaktif", meta: String(inactiveCount) },
   ];
 
   return (
@@ -175,30 +180,18 @@ export default function AdminMenuPage() {
           ))}
         </div>
         <div className="menu-toolbar-tools">
-          <details className="menu-status-filter">
-            <summary aria-label="Filter status menu" title="Filter status">
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M3 4h14l-5.5 6.2v4.3l-3 1.5v-5.8L3 4Z" />
-              </svg>
-            </summary>
-            <div className="menu-status-options">
-              {statusOptions.map((option) => (
-                <button
-                  type="button"
-                  key={option.value}
-                  className={status === option.value ? "is-selected" : ""}
-                  aria-pressed={status === option.value}
-                  onClick={() => {
-                    setStatus(option.value);
-                    setCurrentPage(0);
-                  }}
-                >
-                  {option.label}
-                  <span>{option.count}</span>
-                </button>
-              ))}
-            </div>
-          </details>
+          <div className="toolbar-filter-select">
+            <AdminSelect
+              id="menu-status-filter"
+              value={status}
+              options={statusOptions}
+              onChange={(value) => {
+                setStatus(value as MenuStatusFilter);
+                setCurrentPage(0);
+              }}
+              ariaLabel="Filter status menu"
+            />
+          </div>
           <label className="menu-search">
             <svg viewBox="0 0 20 20" aria-hidden="true">
               <circle cx="8.5" cy="8.5" r="5.5" />

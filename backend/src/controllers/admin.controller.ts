@@ -7,6 +7,7 @@ import {
   persistActivityLog,
 } from "../models/activity.js";
 import {
+  deleteAiArchive,
   loadAiArchive,
   loadChatInferences,
   persistAiArchive,
@@ -287,8 +288,18 @@ export async function getChatInferenceHistoryHandler(request: NextRequest) {
 export async function postAiArchiveHandler(request: NextRequest) {
   await requireAdmin(request);
   const { item } = parseWith(aiArchiveSchema, await readJson(request));
-  await persistAiArchive(supabaseAdmin, item);
-  return NextResponse.json({ ok: true, item }, { status: 201 });
+  const id = await persistAiArchive(supabaseAdmin, item);
+  return NextResponse.json({ ok: true, item: { ...item, id } }, { status: 201 });
+}
+
+export async function deleteAiArchiveHandler(
+  request: NextRequest,
+  idParam: string,
+) {
+  await requireAdmin(request);
+  const id = parseId(idParam);
+  await deleteAiArchive(supabaseAdmin, id);
+  return new NextResponse(null, { status: 204 });
 }
 
 export async function postAiContentIdeaHandler(request: NextRequest) {

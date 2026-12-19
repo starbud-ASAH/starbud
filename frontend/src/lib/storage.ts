@@ -13,9 +13,12 @@ import {
 } from "./data";
 import {
   addFavoriteItem,
+  createAiArchiveItem,
   createGalleryItemApi,
+  deleteAiArchiveItem,
   deleteGalleryItemApi,
   fetchAdminBootstrap,
+  fetchAiArchive,
   fetchBootstrap,
   fetchFavorites,
   fetchGalleryItems,
@@ -320,11 +323,26 @@ async function bootstrap() {
   emit();
 }
 
+function normalizeAiArchive(value: unknown): AiArchiveItem[] | null {
+  if (!Array.isArray(value)) return null;
+  return value.map((entry) => {
+    const row = entry as Partial<AiArchiveItem>;
+    return {
+      id: String(row.id ?? ""),
+      h: String(row.h ?? ""),
+      c: String(row.c ?? ""),
+      t: String(row.t ?? ""),
+      f: String(row.f ?? ""),
+    };
+  });
+}
+
 export async function syncAdminData(): Promise<void> {
   try {
     const data = await fetchAdminBootstrap();
-    if (Array.isArray(data.ai)) {
-      state.ai = data.ai as AiArchiveItem[];
+    const ai = normalizeAiArchive(data.ai);
+    if (ai) {
+      state.ai = ai;
       writeCache(CACHE_KEYS.ai, state.ai);
     }
     if (Array.isArray(data.logs)) {
@@ -336,6 +354,14 @@ export async function syncAdminData(): Promise<void> {
   } catch {
     /* data khusus admin dimuat ulang saat halaman dibuka */
   }
+}
+
+export async function refreshAiArchive(): Promise<void> {
+  const items = normalizeAiArchive(await fetchAiArchive());
+  if (!items) return;
+  state.ai = items;
+  writeCache(CACHE_KEYS.ai, state.ai);
+  emit();
 }
 
 function useStore<T>(selector: (snapshot: AppState) => T, serverSnapshot: T) {
@@ -539,15 +565,23 @@ export async function saveStorySteps(steps: StoryStepRecord[]): Promise<boolean>
 
 export function useAiArchive(): AiArchiveItem[] { return useStore((s) => s.ai, EMPTY_AI); }
 
-export async function prependAiArchive(item: { h: string; c: string; t: string; f: string }): Promise<void> {
-  const next: AiArchiveItem = { ...item, id: `api-${Date.now()}` };
-  state.ai = [next, ...state.ai];
+export async function prependAiArchive(item: AiArchiveDraft): Promise<void> {
+  const saved = await createAiArchiveItem(item);
+  const next: AiArchiveItem = {
+    id: String(saved.id),
+    h: saved.h,
+    c: saved.c,
+    t: saved.t,
+    f: saved.f,
+  };
+  state.ai = [next, ...state.ai.filter((entry) => entry.id !== next.id)];
   writeCache(CACHE_KEYS.ai, state.ai);
   emit();
 }
 
 export async function removeAiArchive(id: string): Promise<void> {
-  const next = state.ai.filter((i) => i.id !== id);
+  await deleteAiArchiveItem(id);
+  const next = state.ai.filter((entry) => entry.id !== id);
   state.ai = next;
   writeCache(CACHE_KEYS.ai, next);
   emit();
@@ -562,6 +596,18 @@ export function prependActivityLog(message: string) {
   emit();
 }
 
+const ADMIN_HINT_KEY = "adm_hint";
+
+export function hasAdminSessionHint(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const expiresAt = Number(window.localStorage.getItem(ADMIN_HINT_KEY));
+    return Number.isFinite(expiresAt) && expiresAt > Date.now();
+  } catch {
+    return false;
+  }
+}
+
 export function useAdminSession(): boolean {
   return useSyncExternalStore(subscribe, () => {
     if (typeof window === "undefined") return false;
@@ -573,13 +619,19 @@ export function useAdminSession(): boolean {
   }, () => false);
 }
 
-export function setAdminSession(active: boolean) {
+export function setAdminSession(active: boolean, expiresAt?: number) {
   if (typeof window === "undefined") return;
   try {
     if (active) {
       window.sessionStorage.setItem("adm", "1");
+      window.localStorage.setItem(
+        ADMIN_HINT_KEY,
+        String(expiresAt ?? Date.now() + 8 * 60 * 60 * 1000),
+      );
     } else {
       window.sessionStorage.removeItem("adm");
+      window.sessionStorage.removeItem("adm_token");
+      window.localStorage.removeItem(ADMIN_HINT_KEY);
       window.localStorage.removeItem(CACHE_KEYS.ai);
       window.localStorage.removeItem(CACHE_KEYS.logs);
       state.ai = EMPTY_AI;

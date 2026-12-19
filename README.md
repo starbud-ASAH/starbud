@@ -1,164 +1,149 @@
-# Warkop Starbud — Website & CMS UMKM Kopi Kayu Bakar
+# Warkop Starbud — Website Profil & Asisten AI UMKM
 
-## Ringkasan Proyek
+## 1. Tentang Proyek
 
-**Warkop Starbud** adalah website profil sekaligus CMS untuk **Warkop Starbud Citra Niaga, Samarinda**. Aplikasi ini menampilkan informasi usaha dan katalog menu kepada pengunjung, serta memberi pengelola panel untuk mengatur konten, memantau aktivitas, dan menggunakan chatbot AI.
+**Warkop Starbud** adalah aplikasi web untuk **Warkop Starbud Citra Niaga, Samarinda** (UMKM kedai kopi kayu bakar).
 
-**Fitur utama:**
+- **Masalah UMKM:** Pelanggan sering kesulitan melihat daftar menu terbaru beserta varian/harganya secara online dan menanyakan rekomendasi kopi di luar jam operasional, sementara pengelola kesulitan memperbarui konten promo/menu dan membuat ide konten promosi.
+- **Solusi:** Website publik yang informatif dengan **Chatbot AI** interaktif untuk pelanggan, serta **Panel Admin (CMS)** untuk pengelola agar mudah memperbarui menu, berita, galeri, membuat ide konten promosi AI, dan memantau analisis produk.
 
-- **Halaman publik:** beranda, menu interaktif dengan varian dan harga dinamis, cerita, galeri, lokasi, berita, dan FAQ.
-- **Panel admin:** pengelolaan menu, berita, galeri, konten beranda, pengaturan situs, analitik, dan generator konten AI.
-- **Chatbot AI:** tanya jawab dan rekomendasi menu berbasis Hybrid FAISS RAG, klasifikasi intent, dan analisis sentimen.
-- **Arsitektur decoupled:** Next.js sebagai frontend, Express sebagai API, FastAPI sebagai layanan AI, serta Supabase sebagai database dan storage.
-
-Data menu utama dirapikan di [`MENU.md`](MENU.md), sedangkan pedoman visual berada di [`DESIGN.md`](DESIGN.md).
-
----
-
-## Arsitektur Sistem (Decoupled)
-
-Proyek ini menerapkan arsitektur **decoupled** dengan pemisahan peran antar layanan:
-
-```text
-┌───────────────────────────┐      Axios (/api/v1/*)      ┌──────────────────────────────┐
-│  Frontend (Next.js 16)    │ ──────────────────────────▶ │  Backend API (Express)       │
-│  http://localhost:3000    │                             │  http://127.0.0.1:4000       │
-│  Tailwind CSS + Radix UI  │ ◀────────────────────────── │  Zod Validation + Auth JWT   │
-└───────────────────────────┘      JSON + httpOnly Cookie └──────────────┬───────────────┘
-                                                                         │
-                                           ┌─────────────────────────────┴─────────────────────────────┐
-                                           ▼                                                           ▼
-                            ┌──────────────────────────────┐                            ┌──────────────────────────────┐
-                            │  Database & Storage          │                            │  AI Service (FastAPI)        │
-                            │  Supabase PostgreSQL         │                            │  http://127.0.0.1:8000       │
-                            │  + Supabase Storage          │                            │  FAISS RAG + Intent/Sentimen │
-                            └──────────────────────────────┘                            └──────────────────────────────┘
-```
-
-- **Frontend (`frontend/src/app/`, `frontend/src/components/`, `frontend/src/styles/`):** Next.js 16 (App Router) dengan bundler Turbopack, Tailwind CSS v4, `@radix-ui/react-dialog`, animasi GSAP (`ScrollTrigger` & `ScrollToPlugin`), dan **Axios** (`frontend/src/lib/api/client.ts`) untuk seluruh *networking calls*.
-- **Backend (`backend/src/index.ts`, `backend/src/routes/`, `backend/src/controllers/`):** Server **Express** terpisah pada port `4000` dengan CORS (`credentials: true`), validasi skema **Zod**, rate limiting, autentikasi cookie `httpOnly` dengan batas sesi admin absolut 8 jam, serta endpoint RESTful berstandar `/api/v1/*`.
-- **AI Service (`ai-service/`):** Layanan **FastAPI** pada port `8000` yang melayani chatbot RAG (`intfloat/multilingual-e5-small` + FAISS + TF-IDF), klasifikasi intent, dan analisis sentimen. Frontend tidak pernah memanggil AI service secara langsung; seluruh panggilan melewati backend dan riwayat inferensi dicatat ke database.
+### Fitur Utama
+1. **Website Publik & Katalog Menu Interaktif:** Beranda, daftar menu dengan varian & harga dinamis, cerita usaha, galeri, berita, lokasi, dan FAQ.
+2. **Chatbot AI Pelanggan:** Tanya jawab seputar menu, jam buka, lokasi, dan rekomendasi kopi berbasis Hybrid FAISS RAG.
+3. **Panel Admin (CMS):** Login admin, kelola menu, berita, galeri, konten beranda, serta pengaturan situs.
+4. **Generator Ide Konten AI:** Membuat ide caption/konten promosi dari foto produk menggunakan layanan AI.
+5. **Analisis Produk & Penjualan:** Dasbor analitik Data Science untuk memantau performa produk.
 
 ---
 
-## Struktur Proyek
+## 2. Tech Stack (Sederhana)
 
-```text
-starbud/
-├── frontend/                   # Aplikasi Next.js (port 3000)
-│   ├── src/
-│   │   ├── app/                # App Router: (public), admin, globals.css
-│   │   ├── components/         # Komponen UI public & admin
-│   │   ├── lib/                # api/client.ts (Axios), helper, tipe data
-│   │   ├── types/              # Tipe TypeScript
-│   │   └── styles/             # public.css, admin.css, responsive.css
-│   ├── public/                 # Aset statis
-│   ├── next.config.ts
-│   ├── tsconfig.json
-│   ├── eslint.config.mjs
-│   ├── .env.local              # NEXT_PUBLIC_* (tidak di-commit)
-│   └── package.json
-├── backend/                    # Aplikasi Express.js (port 4000)
-│   ├── api/index.ts            # Entry point serverless Vercel
-│   ├── src/
-│   │   ├── config/             # env, CORS, Supabase client
-│   │   ├── controllers/        # Handler endpoint (admin, auth, public)
-│   │   ├── middlewares/        # auth, rate-limit, error/http, express bridge
-│   │   ├── models/             # Akses data Supabase (menu, news, gallery, dll.)
-│   │   ├── services/           # chat AI, konten, media
-│   │   ├── schemas/            # Validasi Zod & helper validasi
-│   │   ├── lib/                # data default, utils, web-http
-│   │   ├── routes/             # Definisi rute /api/v1/*
-│   │   └── index.ts            # Entry point Express (/api/v1/* & /health)
-│   ├── vercel.json
-│   ├── .env                    # PORT, CORS_ORIGIN, SUPABASE_*, token AI (tidak di-commit)
-│   ├── tsconfig.json
-│   └── package.json
-├── ai-service/
-│   ├── api_chatbot.py          # REST API FastAPI chatbot, intent, & sentiment
-│   ├── chatbot_engine.py       # Engine Hybrid FAISS RAG + guardrails
-│   ├── models/                 # Artefak model hasil training (.pkl, .bin, .json, hf_cache)
-│   └── data/processed/         # knowledge_base.json
-├── supabase/
-│   └── migrations/             # Skema tabel CMS, berita, dan chatbot_inference_logs
-├── scripts/                    # ai-setup.mjs, ai-dev.mjs, ai-check.mjs, seed.ts
-├── package.json                # Orkestrator root (concurrently)
-├── DESIGN.md                   # Pedoman sistem desain & tipografi Warkop Starbud
-└── FS-QUEST.md                 # Checklist kriteria utama & side quest proyek
-```
+| Bagian | Teknologi | Fungsi |
+|---|---|---|
+| **Frontend** | Next.js 16 (React, TypeScript), Tailwind CSS, Radix UI, Axios | Antarmuka publik & panel admin (decoupled, port `3000`) |
+| **Backend** | Express.js (TypeScript), Zod, JWT / httpOnly Cookie | REST API (`/api/v1/*`), validasi input, autentikasi, penghubung ke AI & DB (port `4000`) |
+| **AI Service** | Python FastAPI, FAISS, Sentence-Transformers, Scikit-learn, Gemini API | Chatbot RAG, klasifikasi intent, analisis sentimen, generator konten (port `8000`) |
+| **Database & Storage** | Supabase (PostgreSQL & Storage) | Penyimpanan data menu, berita, galeri, log aktivitas, dan gambar |
+| **Data Science Dashboard** | Streamlit | Dasbor analisis produk & dinamika penjualan |
 
 ---
 
-## Menjalankan Proyek
+## 3. Cara Menjalankan Proyek
 
-### 1. Instalasi & Environment
-
+### A. Instalasi Awal
 ```bash
-npm install                  # orkestrator root
+npm install                  # install orkestrator root
 npm --prefix frontend install
 npm --prefix backend install
-npm run ai:setup             # membuat ai-service/.venv dan install dependencies Python
-npm run ai:check             # memastikan seluruh artefak model AI tersedia
+npm run ai:setup             # buat ai-service/.venv & install dependencies Python
+npm run ai:check             # cek kelengkapan model AI
 ```
 
-Salin env example di masing-masing aplikasi:
+### B. Konfigurasi Environment
+Salin file contoh environment di masing-masing folder:
+- `frontend/.env.example` → `frontend/.env.local`
+- `backend/.env.example` → `backend/.env`
+- `ai-service/.env.example` → `ai-service/.env`
 
-- `frontend/.env.example` → `frontend/.env.local` (variabel `NEXT_PUBLIC_*`)
-- `backend/.env.example` → `backend/.env` (variabel server/rahasia)
-
-```env
-# frontend/.env.local
-NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
-NEXT_PUBLIC_API_BASE_URL=http://localhost:4000
-```
-
-```env
-# backend/.env
-PORT=4000
-CORS_ORIGIN=http://localhost:3000,http://127.0.0.1:3000
-SUPABASE_URL=https://your-project-ref.supabase.co
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-DASHBOARD_TICKET_SECRET=minimal-32-karakter-ubah-di-produksi
-```
-
-### 2. Menjalankan Semua Layanan (Decoupled)
-
+### C. Menjalankan Semua Layanan
 ```bash
 npm run dev:all
 ```
+Layanan akan berjalan bersamaan:
+- **Frontend (Next.js):** `http://localhost:3000`
+- **Backend (Express):** `http://127.0.0.1:4000`
+- **AI Service (FastAPI):** `http://127.0.0.1:8000`
 
-Perintah di atas menjalankan tiga proses sekaligus:
-- **Express Backend:** `http://127.0.0.1:4000` (`npm run backend:dev`)
-- **FastAPI AI Service:** `http://127.0.0.1:8000` (`npm run ai:dev`)
-- **Next.js Frontend:** `http://localhost:3000` (`npm run dev:web`)
-
-### 3. Perintah Lain & Migrasi Database
-
+### D. Perintah Tambahan
 ```bash
-npm run typecheck    # cek TypeScript (tsc --noEmit)
+npm run typecheck    # cek TypeScript
 npm run lint         # cek ESLint
 npm run build        # build produksi Next.js
-npm run db:seed      # seed data awal ke Supabase
-npx supabase db push # terapkan migrasi di supabase/migrations/
+npm run db:seed      # isi data awal ke Supabase
+npx supabase db push # jalankan migrasi database
 ```
 
 ---
 
-## Kesesuaian dengan Side Quest (`FS-QUEST.md`)
+## 4. Tabel Pengujian Fitur (Black-Box Testing)
 
-| Kategori | Poin Side Quest | Implementasi di Proyek |
-|---|---|---|
-| **Arsitektur & Teknologi** | Arsitektur *decoupled* (Frontend & Backend terpisah) | Frontend Next.js (`frontend/`, `:3000`) terpisah dari Backend Express (`backend/`, `:4000`) di [backend/src/index.ts](backend/src/index.ts), terhubung via jaringan. |
-| **Arsitektur & Teknologi** | *Module bundler* untuk Frontend | Next.js 16 dengan Turbopack / Webpack di [frontend/next.config.ts](frontend/next.config.ts). |
-| **Arsitektur & Teknologi** | *CSS Framework* & *Modern UI Components* | Tailwind CSS v4 ([frontend/src/app/globals.css](frontend/src/app/globals.css)) + `@radix-ui/react-dialog` ([frontend/src/app/(public)/page.tsx](frontend/src/app/(public)/page.tsx)). |
-| **Arsitektur & Teknologi** | *HTTP Library* Axios | Seluruh *networking calls* frontend memakai instance `axios` dengan `withCredentials: true` di [frontend/src/lib/api/client.ts](frontend/src/lib/api/client.ts). |
-| **Integrasi & Data** | Penyimpanan data *persistent* | Supabase PostgreSQL & Storage melalui modul di `backend/src/models/*` dan migrasi di `supabase/migrations/*`. |
-| **Integrasi & Data** | RESTful API Express berkonvensi `/api/v1/resource` | Express router di [backend/src/index.ts](backend/src/index.ts) melayani `/api/v1/*`, termasuk `/api/v1/auth/*`, `/api/v1/news`, `/api/v1/menus`, dan `/api/v1/galleries`. |
-| **Integrasi & Data** | Simpan riwayat hasil inferensi Gen AI ke database | Tabel `chatbot_inference_logs` ([migrasi](supabase/migrations/20261215000000_create_chatbot_inference_logs.sql)), `recordChatInference()` di [backend/src/models/ai.ts](backend/src/models/ai.ts), dipanggil otomatis di `postChatHandler`, dan dapat dibaca di `GET /api/v1/admin/ai/history`. |
-| **Integrasi & Data** | Back-End sebagai penghubung ke layanan Gen AI | [backend/src/services/chatbot.ts](backend/src/services/chatbot.ts) & [backend/src/services/ai-content.ts](backend/src/services/ai-content.ts) memanggil FastAPI dari sisi server sehingga URL/token AI tetap rahasia. |
-| **Integrasi & Data** | Front-End menampilkan hasil Data Science | Panel admin menampilkan analitik penjualan & produk ([frontend/src/app/admin/(panel)/stat/page.tsx](frontend/src/app/admin/(panel)/stat/page.tsx)) serta generator konten AI ([frontend/src/app/admin/(panel)/ai/page.tsx](frontend/src/app/admin/(panel)/ai/page.tsx)). |
-| **Keandalan** | *Schema Validation* | Validasi payload request memakai **Zod** di [backend/src/schemas/schemas.ts](backend/src/schemas/schemas.ts). |
-| **Keandalan** | Penanganan kegagalan aplikasi & layanan AI | Error HTTP/jaringan dipetakan ke pesan ramah di `ApiRequestError` ([frontend/src/lib/api/client.ts](frontend/src/lib/api/client.ts)), dan chatbot otomatis memakai fallback lokal ([frontend/src/lib/chatbot.ts](frontend/src/lib/chatbot.ts)) bila AI service tidak aktif. |
-| **Pengalaman Pengguna** | Antarmuka responsif & identitas desain jelas | Tata letak responsif Mobile/Tablet/Desktop di [frontend/src/styles/public.css](frontend/src/styles/public.css) & [frontend/src/styles/responsive.css](frontend/src/styles/responsive.css) mengikuti sistem desain di [DESIGN.md](DESIGN.md). |
-| **Kolaborasi & Distribusi** | Kontrak API dengan tim Gen AI | Endpoint & payload kontrak didokumentasikan di [ai-service/README.md](ai-service/README.md) dan tipe `ChatbotEngineResponse` di [backend/src/services/chatbot.ts](backend/src/services/chatbot.ts). |
+Tabel berikut digunakan sebagai panduan pengujian dan **daftar lampiran screenshot (SS)** dokumentasi:
+
+| No | Fitur | Skenario Pengujian | Input / Aksi | Hasil yang Diharapkan | Status | Lampiran Screenshot |
+|---|---|---|---|---|---|---|
+| 1 | **Halaman Publik & Menu** | Pengunjung membuka beranda dan melihat katalog menu | Buka `/` dan `/menu`, klik kategori atau varian menu | Halaman tampil rapi, daftar menu & harga dinamis muncul sesuai data database | Pass | `Tampilan Menu` *(kurang: SS Halaman Beranda `/`)* |
+| 2 | **Chatbot AI (Normal & Out-of-Scope)** | Pengunjung menanyakan rekomendasi menu & pertanyaan di luar topik | Ketik pertanyaan menu lalu kirim; coba pertanyaan di luar topik kedai | Chatbot membalas rekomendasi relevan, serta menolak/mengarahkan pertanyaan di luar scope | Pass | `Tampilan Chatbot`, `Tampilan respon chatbot pertanyaan diluar scope` |
+| 3 | **Login Admin** | Pengelola login dengan kredensial valid & tidak valid | 1) Input kredensial salah<br>2) Input kredensial admin valid | 1) Muncul pesan gagal login<br>2) Berhasil masuk ke dashboard `/admin` | Pass | `login gagal`, `login berhasil` |
+| 4 | **CMS Kelola Berita, Cerita & Galeri** | Admin menambah/mengubah berita, cerita kopi, dan galeri | Isi form di `/admin` lalu simpan, kemudian cek halaman publik | Muncul notifikasi berhasil dan perubahan langsung tampil di halaman publik | Pass | `tampilan fitur tambah berita`, `tampilan berita berhasil terbarui`, `tampilan berita bertambah di halaman publik`, `tampilan berhasil memodifikasi halaman cerita kopi`, `tampilan berhasil memodifikasi tampialn galeri pengunjung` |
+| 5 | **Validasi Input Backend (Zod)** | Mengirim data tidak valid (field kosong, harga negatif, format file salah) | Kosongkan field wajib, isi harga negatif di menu, atau upload file salah format | Backend (Zod) menolak dengan pesan error yang jelas di UI | Pass | `Eror handling pada field wajib (zod)`, `tampilan halaman menu ketika input harga negatif`, `tampilan ketika input file yang tidak sesuai format` |
+| 6 | **Generator Ide Konten AI** | Admin membuat ide konten promosi & uji saat offline | Upload gambar produk di `/admin/ai` lalu Generate (kondisi normal & offline) | Saat online hasil ide konten tampil; saat offline muncul pesan error jaringan yang jelas | Pass | `tampilan berhasil generate ide konten`, `tampilan eror tidak ada internet generate ide konten` |
+| 7 | **Analisis Produk (Dashboard)** | Admin membuka halaman statistik penjualan (loading, normal, & offline) | Buka `/admin/stat` pada kondisi normal dan offline | Menampilkan state loading, lalu grafik dashboard Streamlit; saat offline muncul pesan error | Pass | `tampilan saat load dashboard analisis produk`, `tampilan berhasil menampilkan dashboard streamlit`, `tampilan saat tidak ada internet pada analisis produk` |
+| 8 | **Responsivitas Mobile** | Mengakses aplikasi melalui browser ponsel / mode mobile | Buka URL publik di HP atau Chrome DevTools (Mobile view) | Tata letak rapi, teks terbaca, menu & chatbot tetap mudah digunakan | Pending SS | *(Belum ada — perlu tambah SS Mobile View)* |
+
+---
+
+## 5. Pemenuhan Main Quest & Side Quest
+
+### A. Main Quest (Checklist Wajib)
+
+| No | Kriteria Main Quest | Status | Bukti Implementasi |
+|---|---|---|---|
+| 1 | Menyelesaikan satu masalah UMKM yang jelas untuk pengguna spesifik | **Terpenuhi** | Website & CMS khusus untuk **Warkop Starbud Citra Niaga, Samarinda** (pengunjung & pengelola kedai). |
+| 2 | Memiliki minimal 2 fitur utama yang menjawab masalah tersebut | **Terpenuhi** | Katalog Menu Interaktif, Chatbot AI, Panel Admin CMS, Generator Ide Konten AI, dan Analisis Produk. |
+| 3 | Memberikan hasil yang sesuai dengan aksi atau input pengguna | **Terpenuhi** | Filter/varian menu, jawaban chatbot sesuai pertanyaan, CRUD CMS tersimpan & tampil di publik, hasil ide konten sesuai gambar. |
+| 4 | Memberi tanda yang jelas saat aksi berhasil, gagal, atau sedang diproses | **Terpenuhi** | Indikator loading, notifikasi sukses/gagal (`AdminNotice`, `ApiRequestError`), dan pesan error validasi di UI. |
+| 5 | Mudah digunakan pelaku UMKM dengan panduan yang jelas | **Terpenuhi** | Antarmuka bahasa Indonesia yang sederhana, navigasi jelas di panel admin, dan panduan di `README.md`. |
+| 6 | Dapat diakses publik secara online melalui browser, termasuk di ponsel | **Terpenuhi** | Di-deploy online (Vercel) dengan tata letak responsif untuk desktop dan ponsel (`responsive.css`). |
+| 7 | Mematuhi larangan (tanpa fitur "segera hadir", tanpa bocor kredensial, tanpa data pribadi nyata tanpa izin) | **Terpenuhi** | Seluruh fitur utama berfungsi, file `.env`/`.env.local` di-ignore di `.gitignore`, dan tidak ada data pribadi sensitif di repo. |
+
+### B. Side Quest (Checklist Teknis)
+
+| Kategori | Status | Poin Side Quest | Bukti di Proyek |
+|---|---|---|---|
+| **Arsitektur & Teknologi** | TRUE | Front-end dan Back-end dibangun terpisah (*decoupled*) dan terhubung via *networking call* | `frontend/` (Next.js `:3000`) terpisah dari `backend/` (Express `:4000`) di `backend/src/index.ts`. |
+| **Arsitektur & Teknologi** | TRUE | Front-end dibangun dengan *module bundler* | Next.js 16 dengan Turbopack / Webpack di `frontend/next.config.ts`. |
+| **Arsitektur & Teknologi** | TRUE | Back-end dibangun dengan Express dan URL API sesuai konvensi (`/api/v1/resource`) | Router Express di `backend/src/index.ts` melayani `/api/v1/auth/*`, `/api/v1/menus`, `/api/v1/news`, `/api/v1/galleries`, dll. |
+| **Arsitektur & Teknologi** | TRUE | Antarmuka menggunakan CSS framework dan UI component modern | Tailwind CSS v4 (`frontend/src/app/globals.css`) + `@radix-ui/react-dialog`. |
+| **Arsitektur & Teknologi** | TRUE | *Networking calls* menggunakan Axios | Instance `axios` (`withCredentials: true`) di `frontend/src/lib/api/client.ts`. |
+| **Integrasi & Data** | TRUE | Data tersimpan secara persisten | Supabase PostgreSQL & Storage melalui `backend/src/models/*` dan `supabase/migrations/*`. |
+| **Integrasi & Data** | TRUE | Layanan Gen AI diakses melalui Backend, bukan langsung dari Frontend | `backend/src/services/chatbot.ts` & `backend/src/services/ai-content.ts` memanggil FastAPI dari sisi server. |
+| **Integrasi & Data** | TRUE | Hasil tim Data Science (dasbor, prediksi, rekomendasi) tampil pada fitur relevan | Dasbor analitik produk tampil di `frontend/src/app/admin/(panel)/stat/page.tsx` & rekomendasi menu di Chatbot. |
+| **Integrasi & Data** | FALSE | Riwayat hasil layanan Gen AI tersimpan di database | Belum diaktifkan sepenuhnya di alur produksi sesuai status checklist. |
+| **Keandalan** | TRUE | Backend memvalidasi data menggunakan *schema validation* | Validasi payload menggunakan **Zod** di `backend/src/schemas/schemas.ts`. |
+| **Keandalan** | TRUE | Menangani kegagalan aplikasi maupun layanan Gen AI & Data Science dengan pesan jelas | `ApiRequestError` di `frontend/src/lib/api/client.ts` dan fallback lokal di `frontend/src/lib/chatbot.ts`. |
+| **Pengalaman Pengguna** | TRUE | Mockup dibuat sebelum pengembangan | Pedoman desain dan struktur UI didokumentasikan di `DESIGN.md`. |
+| **Pengalaman Pengguna** | TRUE | Antarmuka responsif dengan keputusan desain jelas | Tata letak responsif di `frontend/src/styles/public.css` & `frontend/src/styles/responsive.css`. |
+| **Kolaborasi & Distribusi** | TRUE | Riwayat kode dikelola dengan Git dan GitHub | Repositori GitHub `naylacamelia/starbud`. |
+| **Kolaborasi & Distribusi** | TRUE | Kontrak API disepakati dengan tim Gen AI dan Data Science sebelum pengembangan | Kontrak endpoint & payload di `ai-service/README.md` dan `ChatbotEngineResponse` di `backend/src/services/chatbot.ts`. |
+| **Kolaborasi & Distribusi** | TRUE | Aplikasi di-deploy ke layanan gratis / *free tier* | Frontend & Backend di-deploy di **Vercel** (free tier) dan database di **Supabase** (free tier). |
+
+
+
+
+
+
+
+
+lampiran (dokumentasi pengujian)
+<img width="1917" height="1078" alt="Eror handling pada field wajib (zod)" src="https://github.com/user-attachments/assets/3709e2cb-085d-40e5-b03a-ed752673b08c" />
+<img width="1917" height="1078" alt="login berhasil" src="https://github.com/user-attachments/assets/0996ed9c-4f11-422e-9ac0-5b224346d1a7" />
+
+
+<img width="1917" height="1078" alt="login gagal" src="https://github.com/user-attachments/assets/5ba3984b-938e-4ce8-bd1c-11102826b369" />
+
+<img width="1917" height="1078" alt="tampilan berhasil generate ide konten" src="https://github.com/user-attachments/assets/0b55414f-5a2a-4f0f-86a9-f30179847207" />
+<img width="1917" height="1078" alt="tampilan berhasil memodifikasi halaman cerita kopi" src="https://github.com/user-attachments/assets/bd7f5875-452a-487a-a7e4-e2505e0c3145" />
+<img width="1917" height="1078" alt="tampilan berhasil menampilkan dashboard streamlit" src="https://github.com/user-attachments/assets/92dd69f9-6022-49f4-aa90-f8dd4eb9bce2" />
+<img width="1917" height="1078" alt="tampilan berita berhasil terbarui" src="https://github.com/user-attachments/assets/cbc7a0ca-1e09-4210-9005-76281a1f6d82" />
+<img width="1917" height="1078" alt="tampilan berita berhasil terbarui" src="https://github.com/user-attachments/assets/59ad1015-54b9-4c86-9acd-5f0d388f30d6" />
+<img width="1917" height="1078" alt="tampilan berita bertambah di halaman publik" src="https://github.com/user-attachments/assets/694ba358-95b9-4b40-ae3a-0065fa078a4e" />
+<img width="1920" height="1020" alt="Tampilan Chatbot" src="https://github.com/user-attachments/assets/70af1c9b-5c2e-4108-89c5-0333baf5d69a" />
+<img width="1917" height="1078" alt="tampilan eror tidak ada internet generate ide konten" src="https://github.com/user-attachments/assets/fe7e7297-5d92-4157-910a-489d8361442d" />
+<img width="1917" height="1078" alt="tampilan fitur tambah berita" src="https://github.com/user-attachments/assets/42d6a9e3-1550-4096-8022-65ad5442c01a" />
+<img width="1917" height="1078" alt="tampilan halaman menu ketika input harga negatif" src="https://github.com/user-attachments/assets/598a1952-e297-4fff-8006-4d48171c5a4e" />
+<img width="1917" height="1078" alt="tampilan ketika input file yang tidak sesuai format" src="https://github.com/user-attachments/assets/ab5eb3ba-f684-4892-b6d4-812ccb13fc4c" />
+<img width="1920" height="1020" alt="Tampilan Menu" src="https://github.com/user-attachments/assets/11dd2a2c-e0ae-4546-9442-4bea1ca85dfc" />
+<img width="1911" height="1078" alt="Tampilan respon chatbot pertanyaan diluar scope" src="https://github.com/user-attachments/assets/f3309f99-8c38-4a5f-af19-eb11dd37bfc2" />
+<img width="1917" height="1078" alt="tampilan saat load dashboard analisis produk" src="https://github.com/user-attachments/assets/51eb6c70-3838-4820-9d12-41d23dda9255" />
+<img width="1917" height="1078" alt="tampilan saat tidak ada internet pada analisis produk" src="https://github.com/user-attachments/assets/6dc1f26b-9376-408e-85ad-9b23b47d6061" />
+<img width="1917" height="1078" alt="tampilan berhasil memodifikasi tampialn galeri pengunjung" src="https://github.com/user-attachments/assets/5303eb14-daca-439c-9970-d0d5c841875e" />

@@ -11,6 +11,7 @@ import {
 import { generateContentIdea } from "@/lib/api/client";
 import { AI_AUDIENCES, AI_FORMATS } from "@/lib/data";
 import {
+  refreshAiArchive,
   removeAiArchive,
   prependAiArchive,
   useAiArchive,
@@ -95,6 +96,10 @@ export default function AdminAiPage() {
     null,
   );
   const previewUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    void refreshAiArchive().catch(() => {});
+  }, []);
 
   useEffect(() => {
     return () => {
