@@ -76,7 +76,7 @@ export const metadata: Metadata = {
   },
 };
 
-const themeInitScript = `(function(){try{var t=window.localStorage.getItem("sb_theme")==="light"?"light":"dark";var e=document.documentElement;e.setAttribute("data-theme",t);e.style.colorScheme=t;}catch(_){}})();`;
+const themeInitScript = `(function(){var t="dark";try{var l=window.localStorage;l.removeItem("sb_theme");t=l.getItem("sb_theme_v2")==="light"?"light":"dark";}catch(_){}var e=document.documentElement;e.setAttribute("data-theme",t);e.style.colorScheme=t;})();`;
 
 const extensionAttrInitScript = `(function(){var a="fdprocessedid";function clean(node){if(!node||node.nodeType!==1)return;if(node.hasAttribute(a))node.removeAttribute(a);if(node.querySelectorAll){var list=node.querySelectorAll("["+a+"]");for(var i=0;i<list.length;i+=1)list[i].removeAttribute(a);}}function scan(){clean(document.documentElement);}try{new MutationObserver(function(records){for(var i=0;i<records.length;i+=1){var record=records[i];if(record.type==="attributes"){clean(record.target);}else{for(var j=0;j<record.addedNodes.length;j+=1)clean(record.addedNodes[j]);}}}).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:[a]});}catch(_){}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",scan,{once:true});}else{scan();}})();`;
 

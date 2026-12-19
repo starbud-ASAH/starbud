@@ -14,13 +14,15 @@ interface ThemeContextValue {
   toggleTheme: () => void;
 }
 
-const STORAGE_KEY = "sb_theme";
+const STORAGE_KEY = "sb_theme_v2";
+const LEGACY_STORAGE_KEY = "sb_theme";
 const listeners = new Set<() => void>();
 let currentTheme: Theme | null = null;
 let storageBound = false;
 
 function readStoredTheme(): Theme {
   try {
+    window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     return window.localStorage.getItem(STORAGE_KEY) === "light" ? "light" : "dark";
   } catch {
     return "dark";
